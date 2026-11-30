@@ -1,0 +1,155 @@
+Subject: PoC 1 (splitter bench) - bill of materials, simplified
+
+Hi all,
+
+Below is the simplified bill of materials for PoC 1, the conducted Spider-box bench. It is condensed from the parts list in the installation guide (111 lines). The fixed pads are totalled per part number, and on-hand devices are listed first.
+
+- Quantities include spares.
+- "TBC" = part number, rating or quantity to confirm before ordering.
+- Please mark anything we already have; I will order the rest.
+- The same list is attached as a spreadsheet (CSV).
+
+1. On hand in the lab (no purchase; please confirm)
+- 2 x Spider box 1U (2 N367 nodes, 2 sectors each), lab label GTS003: Siklu
+- 1 x Spider box 1U (1 N367 node, 4 sectors: the hub), lab label GTST002B: Siklu
+- 1 x Spider box 1U (2 N367 nodes, 2 sectors each, assumed), lab label GTST003: Siklu (TBC)
+- 8 x IP-50CX radio: Ceragon IP-50CX (TBC: frequency band)
+- 6 x MARL agent PC (mini PC, 2 x 1G NIC): lab PC
+- 6 x Traffic host, 1U server with 10G SFP+ NIC, with rails: lab server
+- 2 x Rack server: E2E controller (1U), DPIR planner (2U), with rails: lab servers
+- 1 x Bench controller PC + monitor + keyboard/mouse: lab PC
+- 1 x 18 GHz power sensor: R&S NRP18S
+- 1 x Spectrum analyser: R&S FPL1026
+
+2. RF / IF (splitters, fixed pads, SMA cables)
+- 8 x 2-way splitter 2-18 GHz: Mini-Circuits ZN2PD-02183-S+
+- 9 x Fixed pad 1 dB, SMA M-F, DC-18 GHz 2 W: Mini-Circuits BW-S1W2+
+- 4 x Fixed pad 2 dB: Mini-Circuits BW-S2W2+ (port-check kit only)
+- 13 x Fixed pad 3 dB: Mini-Circuits BW-S3W2+
+- 5 x Fixed pad 4 dB: Mini-Circuits BW-S4W2+
+- 9 x Fixed pad 5 dB: Mini-Circuits BW-S5W2+
+- 5 x Fixed pad 7 dB: Mini-Circuits BW-S7W2+
+- 9 x Fixed pad 8 dB: Mini-Circuits BW-S8W2+
+- 9 x Fixed pad 10 dB: Mini-Circuits BW-S10W2+ (5 of them in the IP-50 chains)
+- 5 x Fixed pad 12 dB: Mini-Circuits BW-S12W2+
+- 18 x Fixed pad 20 dB: Mini-Circuits BW-S20W2+
+- 22 x Fixed pad 30 dB: Mini-Circuits BW-S30W2+
+- 4 x SMA cable 18 GHz, 0.30 m: Mini-Circuits CBL-1FT-SMSM+ (IP-50 chains)
+- 20 x SMA cable 18 GHz, 0.91 m: Mini-Circuits CBL-3FT-SMSM+
+- 16 x SMA cable 18 GHz, 1.22 m: Mini-Circuits CBL-4FT-SMSM+
+- 8 x SMA cable 18 GHz, 1.52 m: Mini-Circuits CBL-5FT-SMSM+ (TBC: catalogue length)
+- 3 x 50-ohm SMA load: Mini-Circuits ANNE-50+ (1 + 2 spare)
+- 1 x N-female to SMA-female adapter (power sensor): Mini-Circuits NF-SF50+
+  (Fixed pads: 108 in all, including spares and a 20-pad port-check kit; values may change after the port check.)
+
+3. IP-50 radio chain (bench table, 4 hops, 70 dB fixed per hop)
+- 8 x Waveguide-to-SMA transition, WR-62, 12.4-18 GHz: Pasternack PEWCA1003 (TBC: band and flange)
+- 9 x Fixed pad 30 dB 10 W, DC-18 GHz: Fairview SA18S10W-30 (8 + 1 spare)
+- 40 x WR-62 flange screws #4-40 with lock washers (TBC: per the transition datasheet; 32 + 8 spare)
+- 8 x WR-62 flange gasket (TBC: only if the radio flange needs one)
+  (Each hop also uses one 10 dB pad and one 0.30 m SMA cable from section 2. If the radios turn out to be 18-26.5 GHz, e.g. 23 GHz, the transitions and pads change to PEWCA1018, FMAT4009-30 and a 2.92 mm 10 dB pad.)
+
+4. AC power
+- 3 x Rack PDU 1U, 16 A, 12 x C13, switched per outlet, IEC 60309 16 A cord: Raritan PX3-5260R class (TBC: model)
+- 1 x Bench-table mains strip, 6 x C13, C20 inlet 16 A, on/off switch (TBC: lab-supplied?)
+- 1 x Power cord IEC 60309 16 A to C19, 3 m (for the strip) (TBC)
+- 6 x Power lead C14 to C13, 1.83 m: Eaton Tripp Lite P004-006
+- 12 x Power lead C14 to C13, 3.05 m: Eaton Tripp Lite P004-010
+- 1 x Power lead C14 to C13, 4.57 m: Eaton Tripp Lite P004-015
+- 2 x Power lead C14 to C5, 1.83 m: Eaton Tripp Lite P014-006
+- 5 x Power lead C14 to C5, 3.05 m: Eaton Tripp Lite P014-010
+- 1 x Floor cable protector, about 1.5 m (TBC)
+
+5. DC power
+- 2 x Rectifier shelf 1U: Mean Well RCP-1UI (one for +48 V (nodes), one for -48 V (radios))
+- 3 x Rectifier module 48 V 1 kW: Mean Well RCP-1000-48 (2 for the nodes, 1 for the radios)
+- 1 x DC distribution, 10 breakers of 5 A or less: Eaton DCD1M (TBC: suffix)
+- 1 x -48 V fuse panel 1U, 2 buses x 5 GMT positions: Westell N250110-N-0803 (TBC)
+- 8 x GMT fuse 3 A: Bussmann / Littelfuse GMT 3 A (TBC: rating; 6 + 2 spare)
+- 1 x Fuse-panel bus A-B strap, 2 x 10 AWG with ring lugs (TBC: not needed if the panel ships strapped)
+- 1 x Bag of 10 passive DC/PoE adaptors (6 used, 4 spare): Siklu EH-PoE-DC-Adaptor-10
+- 1 x AC PoE injector 60 W, 10G (hub node): Siklu AX-IN-10G-60W-AC-PoE-xx (plug per region)
+- 2 x Isolated 48 V AC/DC supply, 100 W or more, floating output (TBC: for the 2 radios switched off at t0)
+- 2 x DC barrel plug to screw-terminal adaptor (for those supplies) (TBC)
+- 8 x IP-50 DC power cable / connector: Ceragon (TBC: may ship with the radios)
+- 5 x 4-pole pluggable screw-terminal plug with flange (Spider-box DC header): Phoenix Contact MSTB 2.5/4-STF-5.08 class (TBC: pitch; 4 + 1 spare; skip if the lab has them)
+- 2 x DC cable 2 x 18 AWG, 100 ft spool (47 m needed): Belden 8461
+- 80 x Wire ferrule for 18 AWG: Phoenix Contact 3200519
+- 2 x DC bus link 2 x 10 AWG with ring lugs (2.5 m in all) (TBC)
+
+6. Earthing
+- 1 x Rack grounding kit (earth bar, lugs, star washers, bonding screws): rack vendor (TBC)
+- 1 x Bench-table earth bar, 9 x M6 studs (TBC)
+- 13 m of green/yellow earth cable 6 mm2 (10 AWG) (TBC)
+- 11 m of green/yellow earth cable 2.5 mm2 (14 AWG) (TBC)
+- 22 x Insulated ring lug 6 mm2, M6 (TBC: stud size)
+- 18 x Insulated ring lug 2.5 mm2 (TBC: radio ground-screw size)
+
+7. Network
+- 1 x Data switch, 24 x SFP+ + 4 x SFP28: Netgear M4350-24F4V (XSM4328FV)
+- 1 x Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+: Netgear M4250-26G4XF-PoE+ (GSM4230PX)
+- 6 x 1000BASE-T copper SFP: Netgear AGM734-10000S (TBC: switch compatibility)
+- 14 x SFP+ SR optic, switch side: Netgear AXM761-10000S
+- 6 x SFP+ SR optic, node side: Siklu AX-SFP+10G-MM
+- 8 x SFP+ SR optic, traffic-host side (TBC: to match the host NICs)
+- 8 x SFP+ DAC cable 3 m: Netgear AXC763-10000S
+- 1 x OM4 LC-LC duplex fibre 2 m: Panduit FZ2ERLNLNSNM002
+- 5 x OM4 LC-LC duplex fibre 3 m: Panduit FZ2ERLNLNSNM003
+- 6 x OM4 LC-LC duplex fibre 5 m: Panduit FZ2ERLNLNSNM005
+- 2 x OM4 LC-LC duplex fibre 7 m: Panduit FZ2ERLNLNSNM007
+- 3 x Cat6A S/FTP patch cord 1 m: Panduit STP6X1MBU
+- 18 x Cat6A S/FTP patch cord 2 m: Panduit STP6X2MBU
+- 10 x Cat6A S/FTP patch cord 3 m: Panduit STP6X3MBU
+- 1 x Cat6A S/FTP patch cord 7 m: Panduit STP6X7MBU
+- 1 x Video cable DisplayPort / HDMI 1.8 m (bench PC to monitor) (TBC)
+
+8. Rack
+- 1 x 19-inch 4-post rack, 42U (28U used): StarTech 4POSTRACK42
+- 3 x 1U vented shelf, 254 mm deep: StarTech CABSHELFV1U
+- 7 pairs of 1U adjustable rails 420-1054 mm: StarTech UNIRAILS1U
+- 2 x Pack of 50 M6 cage nut + screw + washer sets: StarTech CABSCREWM6 (or equal)
+- 1 x Horizontal cable manager: Panduit NCMHF1
+- 2 x Blanking panels, pack of 10: APC AR8136BLK
+- 4 x Cable lacing bar, 19-inch, rear posts (TBC)
+- 1 x Rack-to-table cable bridge: wire-basket tray about 300 mm x 150 mm, divider, 2 brackets (TBC)
+
+9. GNSS timing (only if the Spider boxes take an external GNSS feed)
+- 1 x GNSS antenna: Protempis 101898-00 (TBC)
+- 1 x GNSS 1 x 8 splitter: GPS Networking RMALDCBS1X8 (TBC)
+- 1 x GNSS antenna lead LMR-400, N connectors, roof to room (TBC: length to site)
+- 1 x GNSS surge arrestor, DC pass, N-female, ground lug: PolyPhaser / Times class (TBC)
+- 1 x LMR-240 N jumper 3 m (arrestor to splitter) (TBC)
+- 3 x RG-316 SMA jumper 2 m (splitter to node) (TBC)
+- 4 x RG-316 SMA jumper 2.5 m (splitter to node) (TBC)
+
+10. Consumables
+- 250 x Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre): VELCRO ONE-WRAP (or equal)
+- 368 x Self-laminating cable ID labels, 2 per cable (2 cartridges): Brady M21-750-427 (TBC: count)
+- 52 x Heat-shrink conductor markers, red (+48 V) and blue (-48 V) (TBC)
+- 20 x LC dust caps (spare) (TBC)
+- 1 roll of PVC insulating tape 19 mm
+- 18 x Yellow flag labels '48 V PoE - NOT ETHERNET'
+
+11. Tools
+- 2 x SMA torque wrench 8 in-lb (0.9 N m), 5/16 in: Fairview ST-SMA3
+- 2 x SMA 5/16 in open-end backing wrench (TBC)
+- 1 x LC one-click fibre cleaner (TBC)
+- 2 x ESD wrist strap
+- 2 x Cage-nut insertion tool
+- 1 x Torque screwdriver 0.5-5 N m
+- 1 x Torque wrench 2-25 N m with 10 and 13 mm sockets
+- 1 x Ferrule crimper 0.25-6 mm2: Phoenix Contact CRIMPFOX 6 (1212034)
+- 1 x Insulated ring-lug ratchet crimper, 10 AWG (or order the lugs pre-crimped)
+- 1 x Wire stripper for 18 and 10 AWG
+- 1 x Heat gun
+- 1 x GMT fuse puller
+- 1 x Digital multimeter, CAT III
+- 1 x Label printer: Brady BMP21-PLUS (or on hand)
+
+Please confirm before we order:
+1. The IP-50CX frequency band (it decides the waveguide transitions and pads).
+2. Whether the Spider boxes need an external GNSS feed (section 9 is only bought if they do).
+3. The PDU model, and which of the above the lab already has.
+4. Whether the BW-S and SA18S10W-30 pad bodies have 5/16 in wrench flats (decides the backing wrenches).
+
+Thanks,

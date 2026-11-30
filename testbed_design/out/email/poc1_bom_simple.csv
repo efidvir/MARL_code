@@ -1,0 +1,114 @@
+Section,Qty,Item,Part number,Manufacturer,Note
+On hand in the lab (no purchase; please confirm),2,"Spider box 1U (2 N367 nodes, 2 sectors each), lab label GTS003",-,Siklu,
+On hand in the lab (no purchase; please confirm),1,"Spider box 1U (1 N367 node, 4 sectors: the hub), lab label GTST002B",-,Siklu,
+On hand in the lab (no purchase; please confirm),1,"Spider box 1U (2 N367 nodes, 2 sectors each, assumed), lab label GTST003",-,Siklu,TBC
+On hand in the lab (no purchase; please confirm),8,IP-50CX radio,IP-50CX,Ceragon,TBC: frequency band
+On hand in the lab (no purchase; please confirm),6,"MARL agent PC (mini PC, 2 x 1G NIC)",lab PC,-,
+On hand in the lab (no purchase; please confirm),6,"Traffic host, 1U server with 10G SFP+ NIC, with rails",lab server,-,
+On hand in the lab (no purchase; please confirm),2,"Rack server: E2E controller (1U), DPIR planner (2U), with rails",lab servers,-,
+On hand in the lab (no purchase; please confirm),1,Bench controller PC + monitor + keyboard/mouse,lab PC,-,
+On hand in the lab (no purchase; please confirm),1,18 GHz power sensor,NRP18S,R&S,
+On hand in the lab (no purchase; please confirm),1,Spectrum analyser,FPL1026,R&S,
+"RF / IF (splitters, fixed pads, SMA cables)",8,2-way splitter 2-18 GHz,ZN2PD-02183-S+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",9,"Fixed pad 1 dB, SMA M-F, DC-18 GHz 2 W",BW-S1W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",4,Fixed pad 2 dB,BW-S2W2+,Mini-Circuits,port-check kit only
+"RF / IF (splitters, fixed pads, SMA cables)",13,Fixed pad 3 dB,BW-S3W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",5,Fixed pad 4 dB,BW-S4W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",9,Fixed pad 5 dB,BW-S5W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",5,Fixed pad 7 dB,BW-S7W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",9,Fixed pad 8 dB,BW-S8W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",9,Fixed pad 10 dB,BW-S10W2+,Mini-Circuits,5 of them in the IP-50 chains
+"RF / IF (splitters, fixed pads, SMA cables)",5,Fixed pad 12 dB,BW-S12W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",18,Fixed pad 20 dB,BW-S20W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",22,Fixed pad 30 dB,BW-S30W2+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",4,"SMA cable 18 GHz, 0.30 m",CBL-1FT-SMSM+,Mini-Circuits,IP-50 chains
+"RF / IF (splitters, fixed pads, SMA cables)",20,"SMA cable 18 GHz, 0.91 m",CBL-3FT-SMSM+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",16,"SMA cable 18 GHz, 1.22 m",CBL-4FT-SMSM+,Mini-Circuits,
+"RF / IF (splitters, fixed pads, SMA cables)",8,"SMA cable 18 GHz, 1.52 m",CBL-5FT-SMSM+,Mini-Circuits,TBC: catalogue length
+"RF / IF (splitters, fixed pads, SMA cables)",3,50-ohm SMA load,ANNE-50+,Mini-Circuits,1 + 2 spare
+"RF / IF (splitters, fixed pads, SMA cables)",1,N-female to SMA-female adapter (power sensor),NF-SF50+,Mini-Circuits,
+"IP-50 radio chain (bench table, 4 hops, 70 dB fixed per hop)",8,"Waveguide-to-SMA transition, WR-62, 12.4-18 GHz",PEWCA1003,Pasternack,TBC: band and flange
+"IP-50 radio chain (bench table, 4 hops, 70 dB fixed per hop)",9,"Fixed pad 30 dB 10 W, DC-18 GHz",SA18S10W-30,Fairview,8 + 1 spare
+"IP-50 radio chain (bench table, 4 hops, 70 dB fixed per hop)",40,WR-62 flange screws #4-40 with lock washers,-,-,TBC: per the transition datasheet; 32 + 8 spare
+"IP-50 radio chain (bench table, 4 hops, 70 dB fixed per hop)",8,WR-62 flange gasket,-,-,TBC: only if the radio flange needs one
+AC power,3,"Rack PDU 1U, 16 A, 12 x C13, switched per outlet, IEC 60309 16 A cord",PX3-5260R class,Raritan,TBC: model
+AC power,1,"Bench-table mains strip, 6 x C13, C20 inlet 16 A, on/off switch",-,-,TBC: lab-supplied?
+AC power,1,"Power cord IEC 60309 16 A to C19, 3 m (for the strip)",-,-,TBC
+AC power,6,"Power lead C14 to C13, 1.83 m",P004-006,Eaton Tripp Lite,
+AC power,12,"Power lead C14 to C13, 3.05 m",P004-010,Eaton Tripp Lite,
+AC power,1,"Power lead C14 to C13, 4.57 m",P004-015,Eaton Tripp Lite,
+AC power,2,"Power lead C14 to C5, 1.83 m",P014-006,Eaton Tripp Lite,
+AC power,5,"Power lead C14 to C5, 3.05 m",P014-010,Eaton Tripp Lite,
+AC power,1,"Floor cable protector, about 1.5 m",-,-,TBC
+DC power,2,Rectifier shelf 1U,RCP-1UI,Mean Well,"one for +48 V (nodes), one for -48 V (radios)"
+DC power,3,Rectifier module 48 V 1 kW,RCP-1000-48,Mean Well,"2 for the nodes, 1 for the radios"
+DC power,1,"DC distribution, 10 breakers of 5 A or less",DCD1M,Eaton,TBC: suffix
+DC power,1,"-48 V fuse panel 1U, 2 buses x 5 GMT positions",N250110-N-0803,Westell,TBC
+DC power,8,GMT fuse 3 A,GMT 3 A,Bussmann / Littelfuse,TBC: rating; 6 + 2 spare
+DC power,1,"Fuse-panel bus A-B strap, 2 x 10 AWG with ring lugs",-,-,TBC: not needed if the panel ships strapped
+DC power,1,"Bag of 10 passive DC/PoE adaptors (6 used, 4 spare)",EH-PoE-DC-Adaptor-10,Siklu,
+DC power,1,"AC PoE injector 60 W, 10G (hub node)",AX-IN-10G-60W-AC-PoE-xx,Siklu,plug per region
+DC power,2,"Isolated 48 V AC/DC supply, 100 W or more, floating output",-,-,TBC: for the 2 radios switched off at t0
+DC power,2,DC barrel plug to screw-terminal adaptor (for those supplies),-,-,TBC
+DC power,8,IP-50 DC power cable / connector,-,Ceragon,TBC: may ship with the radios
+DC power,5,4-pole pluggable screw-terminal plug with flange (Spider-box DC header),MSTB 2.5/4-STF-5.08 class,Phoenix Contact,TBC: pitch; 4 + 1 spare; skip if the lab has them
+DC power,2,"DC cable 2 x 18 AWG, 100 ft spool (47 m needed)",8461,Belden,
+DC power,80,Wire ferrule for 18 AWG,3200519,Phoenix Contact,
+DC power,2,DC bus link 2 x 10 AWG with ring lugs (2.5 m in all),-,-,TBC
+Earthing,1,"Rack grounding kit (earth bar, lugs, star washers, bonding screws)",-,rack vendor,TBC
+Earthing,1,"Bench-table earth bar, 9 x M6 studs",-,-,TBC
+Earthing,13 m,Green/yellow earth cable 6 mm2 (10 AWG),-,-,TBC
+Earthing,11 m,Green/yellow earth cable 2.5 mm2 (14 AWG),-,-,TBC
+Earthing,22,"Insulated ring lug 6 mm2, M6",-,-,TBC: stud size
+Earthing,18,Insulated ring lug 2.5 mm2,-,-,TBC: radio ground-screw size
+Network,1,"Data switch, 24 x SFP+ + 4 x SFP28",M4350-24F4V (XSM4328FV),Netgear,
+Network,1,"Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+",M4250-26G4XF-PoE+ (GSM4230PX),Netgear,
+Network,6,1000BASE-T copper SFP,AGM734-10000S,Netgear,TBC: switch compatibility
+Network,14,"SFP+ SR optic, switch side",AXM761-10000S,Netgear,
+Network,6,"SFP+ SR optic, node side",AX-SFP+10G-MM,Siklu,
+Network,8,"SFP+ SR optic, traffic-host side",-,-,TBC: to match the host NICs
+Network,8,SFP+ DAC cable 3 m,AXC763-10000S,Netgear,
+Network,1,OM4 LC-LC duplex fibre 2 m,FZ2ERLNLNSNM002,Panduit,
+Network,5,OM4 LC-LC duplex fibre 3 m,FZ2ERLNLNSNM003,Panduit,
+Network,6,OM4 LC-LC duplex fibre 5 m,FZ2ERLNLNSNM005,Panduit,
+Network,2,OM4 LC-LC duplex fibre 7 m,FZ2ERLNLNSNM007,Panduit,
+Network,3,Cat6A S/FTP patch cord 1 m,STP6X1MBU,Panduit,
+Network,18,Cat6A S/FTP patch cord 2 m,STP6X2MBU,Panduit,
+Network,10,Cat6A S/FTP patch cord 3 m,STP6X3MBU,Panduit,
+Network,1,Cat6A S/FTP patch cord 7 m,STP6X7MBU,Panduit,
+Network,1,Video cable DisplayPort / HDMI 1.8 m (bench PC to monitor),-,-,TBC
+Rack,1,"19-inch 4-post rack, 42U (28U used)",4POSTRACK42,StarTech,
+Rack,3,"1U vented shelf, 254 mm deep",CABSHELFV1U,StarTech,
+Rack,7 pairs,1U adjustable rails 420-1054 mm,UNIRAILS1U,StarTech,
+Rack,2,Pack of 50 M6 cage nut + screw + washer sets,CABSCREWM6 (or equal),StarTech,
+Rack,1,Horizontal cable manager,NCMHF1,Panduit,
+Rack,2,"Blanking panels, pack of 10",AR8136BLK,APC,
+Rack,4,"Cable lacing bar, 19-inch, rear posts",-,-,TBC
+Rack,1,"Rack-to-table cable bridge: wire-basket tray about 300 mm x 150 mm, divider, 2 brackets",-,-,TBC
+GNSS timing (only if the Spider boxes take an external GNSS feed),1,GNSS antenna,101898-00,Protempis,TBC
+GNSS timing (only if the Spider boxes take an external GNSS feed),1,GNSS 1 x 8 splitter,RMALDCBS1X8,GPS Networking,TBC
+GNSS timing (only if the Spider boxes take an external GNSS feed),1,"GNSS antenna lead LMR-400, N connectors, roof to room",-,-,TBC: length to site
+GNSS timing (only if the Spider boxes take an external GNSS feed),1,"GNSS surge arrestor, DC pass, N-female, ground lug",PolyPhaser / Times class,-,TBC
+GNSS timing (only if the Spider boxes take an external GNSS feed),1,LMR-240 N jumper 3 m (arrestor to splitter),-,-,TBC
+GNSS timing (only if the Spider boxes take an external GNSS feed),3,RG-316 SMA jumper 2 m (splitter to node),-,-,TBC
+GNSS timing (only if the Spider boxes take an external GNSS feed),4,RG-316 SMA jumper 2.5 m (splitter to node),-,-,TBC
+Consumables,250,Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre),ONE-WRAP (or equal),VELCRO,
+Consumables,368,"Self-laminating cable ID labels, 2 per cable (2 cartridges)",M21-750-427,Brady,TBC: count
+Consumables,52,"Heat-shrink conductor markers, red (+48 V) and blue (-48 V)",-,-,TBC
+Consumables,20,LC dust caps (spare),-,-,TBC
+Consumables,1 roll,PVC insulating tape 19 mm,-,-,
+Consumables,18,Yellow flag labels '48 V PoE - NOT ETHERNET',-,-,
+Tools,2,"SMA torque wrench 8 in-lb (0.9 N m), 5/16 in",ST-SMA3,Fairview,
+Tools,2,SMA 5/16 in open-end backing wrench,-,-,TBC
+Tools,1,LC one-click fibre cleaner,-,-,TBC
+Tools,2,ESD wrist strap,-,-,
+Tools,2,Cage-nut insertion tool,-,-,
+Tools,1,Torque screwdriver 0.5-5 N m,-,-,
+Tools,1,Torque wrench 2-25 N m with 10 and 13 mm sockets,-,-,
+Tools,1,Ferrule crimper 0.25-6 mm2,CRIMPFOX 6 (1212034),Phoenix Contact,
+Tools,1,"Insulated ring-lug ratchet crimper, 10 AWG",-,-,or order the lugs pre-crimped
+Tools,1,Wire stripper for 18 and 10 AWG,-,-,
+Tools,1,Heat gun,-,-,
+Tools,1,GMT fuse puller,-,-,
+Tools,1,"Digital multimeter, CAT III",-,-,
+Tools,1,Label printer,BMP21-PLUS (or on hand),Brady,
