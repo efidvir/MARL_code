@@ -1,0 +1,126 @@
+[
+ [
+  "wait",
+  600
+ ],
+ [
+  "until",
+  "document.querySelector('[data-readout]').textContent.includes('items drawn') && window.poc1Figure"
+ ],
+ [
+  "eval",
+  "(() => { const rows = [...document.querySelectorAll('.pc-row:not([data-nd])')]; const row = rows.find((r) => window.poc1Figure.byPart(r.dataset.key).length > 1 && /[^A-Za-z0-9-]/.test(r.dataset.key)) || rows.find((r) => window.poc1Figure.byPart(r.dataset.key).length); window.__k = row.dataset.key; row.click(); return 'row clicked: ' + window.__k; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().pn === window.__k && location.hash === '#pn=' + encodeURIComponent(window.__k) && document.querySelectorAll('.it.is-lit').length > 0 && document.querySelector('.pc-stage').hasAttribute('data-focus')"
+ ],
+ [
+  "until",
+  "document.querySelector('[data-readout]').textContent.startsWith(window.__k.split(' \u00b7 ')[0]) && document.querySelectorAll('[data-detail] .pc-chip').length === window.poc1Figure.byPart(window.__k).length"
+ ],
+ [
+  "eval",
+  "'lit ' + window.poc1Figure.state().litIds.length + ' instances, ' + document.querySelectorAll('.it.is-lit').length + ' painter items; readout: ' + document.querySelector('[data-readout]').textContent"
+ ],
+ [
+  "key",
+  "r"
+ ],
+ [
+  "until",
+  "location.hash === '#view=rear&pn=' + encodeURIComponent(window.__k) && document.querySelector('[data-fig]').textContent === 'Fig 2' && !document.querySelector('.pc-view[data-view=rear]').hidden && document.querySelector('.pc-view[data-view=front]').hidden"
+ ],
+ [
+  "until",
+  "document.querySelectorAll('.pc-view[data-view=rear] .it.is-lit').length > 0 && document.querySelectorAll('.pc-view[data-view=front] .it.is-lit').length === 0"
+ ],
+ [
+  "key",
+  "Escape"
+ ],
+ [
+  "until",
+  "location.hash === '#view=rear' && !document.querySelector('.pc-stage').hasAttribute('data-focus') && document.querySelectorAll('.it.is-lit').length === 0"
+ ],
+ [
+  "key",
+  "f"
+ ],
+ [
+  "until",
+  "location.hash === '' && document.querySelector('[data-fig]').textContent === 'Fig 1'"
+ ],
+ [
+  "eval",
+  "(() => { const id = [...document.querySelectorAll('.pc-view:not([hidden]) .it[data-id][data-sel]')].map((g) => g.dataset.id).find((x) => x.includes('#')) || document.querySelector('.pc-view:not([hidden]) .it[data-id][data-sel]').dataset.id; window.__id = id; const g = window.poc1Figure.items(id)[0]; const r = g.getBoundingClientRect(); const target = g.querySelector('path') || g; const o = { pointerId: 7, pointerType: 'mouse', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true, button: 0, buttons: 1, isPrimary: true }; target.dispatchEvent(new PointerEvent('pointerdown', o)); target.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); return 'picked ' + id; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().id === window.__id && window.poc1Figure.state().pn && location.hash.includes('id=' + encodeURIComponent(window.__id)) && document.querySelector('[data-readout]').textContent.startsWith(window.__id)"
+ ],
+ [
+  "eval",
+  "'figure pick: ' + JSON.stringify({ id: window.poc1Figure.state().id, pn: window.poc1Figure.state().pn, readout: document.querySelector('[data-readout]').textContent })"
+ ],
+ [
+  "eval",
+  "(document.querySelector(\"[data-zoom='in']\").scrollIntoView({ block: 'center' }), 'zoom button in view')"
+ ],
+ [
+  "click",
+  "[data-zoom='in']"
+ ],
+ [
+  "wait",
+  700
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().zoom > 1.4 && document.querySelector('.pc-stage').classList.contains('is-zoomed')"
+ ],
+ [
+  "key",
+  "0"
+ ],
+ [
+  "wait",
+  700
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().zoom === 1"
+ ],
+ [
+  "eval",
+  "(() => { const s = document.querySelector('[data-search]'); s.value = window.__k.split(' ')[0]; s.dispatchEvent(new Event('input')); return document.querySelector('[data-count]').textContent; })()"
+ ],
+ [
+  "until",
+  "[...document.querySelectorAll('.pc-row:not([hidden])')].some((r) => r.dataset.key === window.__k)"
+ ],
+ [
+  "eval",
+  "(() => { const s = document.querySelector('[data-search]'); s.value = ''; s.dispatchEvent(new Event('input')); const m = document.querySelector('[data-missing-only]'); m.checked = true; m.dispatchEvent(new Event('change')); return document.querySelector('[data-count]').textContent; })()"
+ ],
+ [
+  "until",
+  "[...document.querySelectorAll('.pc-row:not([hidden])')].every((r) => r.hasAttribute('data-short'))"
+ ],
+ [
+  "eval",
+  "(() => { const m = document.querySelector('[data-missing-only]'); m.checked = false; m.dispatchEvent(new Event('change')); return document.querySelector('[data-count]').textContent; })()"
+ ],
+ [
+  "key",
+  "Escape"
+ ],
+ [
+  "until",
+  "location.hash === '' && document.querySelector('[data-readout]').textContent.includes('items drawn')"
+ ],
+ [
+  "eval",
+  "'page check passed'"
+ ]
+]

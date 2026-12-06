@@ -1,9 +1,14 @@
 {
- "generated": "2026-12-06T17:00:31.934Z",
+ "generated": "2026-12-06T19:19:46.173Z",
  "inputs": {
   "scene": "/tmp/claude-0/-home-user-MARL-code/403dc060-b5ab-531a-8181-dfba96a11102/scratchpad/anatomy/in/scene.json",
   "parts": "/tmp/claude-0/-home-user-MARL-code/403dc060-b5ab-531a-8181-dfba96a11102/scratchpad/anatomy/in/parts.csv",
-  "stock": "/tmp/claude-0/-home-user-MARL-code/403dc060-b5ab-531a-8181-dfba96a11102/scratchpad/anatomy/in/stock.csv"
+  "stock": "/tmp/claude-0/-home-user-MARL-code/403dc060-b5ab-531a-8181-dfba96a11102/scratchpad/anatomy/in/stock.csv",
+  "dates": {
+   "scene": "2026-12-06 15:05",
+   "parts": "2026-12-06 15:05",
+   "stock": "2026-12-06 15:05"
+  }
  },
  "axes": {
   "units": "mm (1 kit world unit = 1 mm)",
@@ -43,11 +48,11 @@
     1400,
     1107
    ],
-   "px_per_mm": 0.2747,
+   "px_per_mm": 0.275,
    "drawn_items": 420,
-   "painter_items": 4734,
-   "solids": 1049,
-   "tube_runs": 1097,
+   "painter_items": 4741,
+   "solids": 1056,
+   "tube_runs": 1084,
    "cables": 184,
    "chunks": 3686,
    "plug_shells": 342,
@@ -211,8 +216,8 @@
       "F020",
       "F023"
      ],
-     "stretches": 103,
-     "metres": 48
+     "stretches": 108,
+     "metres": 48.7
     },
     {
      "id": "loom.4",
@@ -244,29 +249,6 @@
     {
      "id": "loom.5",
      "cables": [
-      "R001",
-      "R002",
-      "R003",
-      "R004",
-      "R005",
-      "R006",
-      "R007",
-      "R008",
-      "R009",
-      "R010",
-      "R013",
-      "R014",
-      "R017",
-      "R018",
-      "R021",
-      "R022"
-     ],
-     "stretches": 18,
-     "metres": 5
-    },
-    {
-     "id": "loom.6",
-     "cables": [
       "A008",
       "G002",
       "G003",
@@ -280,7 +262,7 @@
      "metres": 0.5
     },
     {
-     "id": "loom.7",
+     "id": "loom.6",
      "cables": [
       "R009",
       "R010",
@@ -295,7 +277,7 @@
      "metres": 6.2
     },
     {
-     "id": "loom.8",
+     "id": "loom.7",
      "cables": [
       "R017",
       "R018",
@@ -310,7 +292,7 @@
      "metres": 5
     },
     {
-     "id": "loom.9",
+     "id": "loom.8",
      "cables": [
       "E001",
       "E003",
@@ -323,20 +305,7 @@
      "metres": 1.5
     },
     {
-     "id": "loom.10",
-     "cables": [
-      "R004",
-      "R008",
-      "R011",
-      "R015",
-      "R019",
-      "R023"
-     ],
-     "stretches": 7,
-     "metres": 0.4
-    },
-    {
-     "id": "loom.11",
+     "id": "loom.9",
      "cables": [
       "A003",
       "A024",
@@ -347,7 +316,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.12",
+     "id": "loom.10",
      "cables": [
       "A020",
       "A021",
@@ -358,7 +327,7 @@
      "metres": 1.7
     },
     {
-     "id": "loom.13",
+     "id": "loom.11",
      "cables": [
       "D021",
       "F018",
@@ -369,7 +338,7 @@
      "metres": 0.3
     },
     {
-     "id": "loom.14",
+     "id": "loom.12",
      "cables": [
       "E008",
       "F024",
@@ -380,18 +349,29 @@
      "metres": 0.1
     },
     {
-     "id": "loom.15",
+     "id": "loom.13",
      "cables": [
-      "R012",
-      "R016",
-      "R020",
-      "R024"
+      "R001",
+      "R002",
+      "R003",
+      "R004"
      ],
      "stretches": 4,
-     "metres": 0.3
+     "metres": 1.9
     },
     {
-     "id": "loom.16",
+     "id": "loom.14",
+     "cables": [
+      "R005",
+      "R006",
+      "R007",
+      "R008"
+     ],
+     "stretches": 4,
+     "metres": 2.3
+    },
+    {
+     "id": "loom.15",
      "cables": [
       "R025",
       "R026",
@@ -402,7 +382,7 @@
      "metres": 2.4
     },
     {
-     "id": "loom.17",
+     "id": "loom.16",
      "cables": [
       "R029",
       "R030",
@@ -413,7 +393,7 @@
      "metres": 1.4
     },
     {
-     "id": "loom.18",
+     "id": "loom.17",
      "cables": [
       "R033",
       "R034",
@@ -424,7 +404,7 @@
      "metres": 1.4
     },
     {
-     "id": "loom.19",
+     "id": "loom.18",
      "cables": [
       "R037",
       "R038",
@@ -435,7 +415,7 @@
      "metres": 1.6
     },
     {
-     "id": "loom.20",
+     "id": "loom.19",
      "cables": [
       "R041",
       "R042",
@@ -446,7 +426,7 @@
      "metres": 2.6
     },
     {
-     "id": "loom.21",
+     "id": "loom.20",
      "cables": [
       "A001",
       "A002",
@@ -456,7 +436,7 @@
      "metres": 1.4
     },
     {
-     "id": "loom.22",
+     "id": "loom.21",
      "cables": [
       "A011",
       "E005",
@@ -466,7 +446,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.23",
+     "id": "loom.22",
      "cables": [
       "A014",
       "E011",
@@ -476,7 +456,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.24",
+     "id": "loom.23",
      "cables": [
       "A016",
       "F013",
@@ -486,7 +466,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.25",
+     "id": "loom.24",
      "cables": [
       "B009",
       "D013",
@@ -496,7 +476,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.26",
+     "id": "loom.25",
      "cables": [
       "D018",
       "G003",
@@ -506,7 +486,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.27",
+     "id": "loom.26",
      "cables": [
       "D021",
       "G008",
@@ -516,7 +496,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.28",
+     "id": "loom.27",
      "cables": [
       "F001",
       "F003",
@@ -526,7 +506,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.29",
+     "id": "loom.28",
      "cables": [
       "F002",
       "F004",
@@ -536,7 +516,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.30",
+     "id": "loom.29",
      "cables": [
       "G007",
       "Q006",
@@ -546,7 +526,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.31",
+     "id": "loom.30",
      "cables": [
       "A001",
       "E016"
@@ -555,7 +535,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.32",
+     "id": "loom.31",
      "cables": [
       "A002",
       "E017"
@@ -564,7 +544,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.33",
+     "id": "loom.32",
      "cables": [
       "A006",
       "B002"
@@ -573,7 +553,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.34",
+     "id": "loom.33",
      "cables": [
       "A007",
       "B002"
@@ -582,7 +562,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.35",
+     "id": "loom.34",
      "cables": [
       "A008",
       "G009"
@@ -591,7 +571,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.36",
+     "id": "loom.35",
      "cables": [
       "A015",
       "F010"
@@ -600,7 +580,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.37",
+     "id": "loom.36",
      "cables": [
       "A015",
       "E002"
@@ -609,7 +589,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.38",
+     "id": "loom.37",
      "cables": [
       "A016",
       "E004"
@@ -618,7 +598,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.39",
+     "id": "loom.38",
      "cables": [
       "A017",
       "F021"
@@ -627,7 +607,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.40",
+     "id": "loom.39",
      "cables": [
       "A017",
       "E006"
@@ -636,7 +616,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.41",
+     "id": "loom.40",
      "cables": [
       "A018",
       "F024"
@@ -645,7 +625,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.42",
+     "id": "loom.41",
      "cables": [
       "A018",
       "E008"
@@ -654,7 +634,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.43",
+     "id": "loom.42",
      "cables": [
       "A019",
       "F026"
@@ -663,7 +643,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.44",
+     "id": "loom.43",
      "cables": [
       "A019",
       "E010"
@@ -672,7 +652,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.45",
+     "id": "loom.44",
      "cables": [
       "A020",
       "F028"
@@ -681,7 +661,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.46",
+     "id": "loom.45",
      "cables": [
       "A020",
       "E012"
@@ -690,10 +670,19 @@
      "metres": 0.1
     },
     {
-     "id": "loom.47",
+     "id": "loom.46",
      "cables": [
       "A021",
       "B002"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
+     "id": "loom.47",
+     "cables": [
+      "A021",
+      "F016"
      ],
      "stretches": 2,
      "metres": 0.1
@@ -702,22 +691,13 @@
      "id": "loom.48",
      "cables": [
       "A021",
-      "F016"
-     ],
-     "stretches": 2,
-     "metres": 0.1
-    },
-    {
-     "id": "loom.49",
-     "cables": [
-      "A021",
       "E013"
      ],
      "stretches": 2,
      "metres": 0.1
     },
     {
-     "id": "loom.50",
+     "id": "loom.49",
      "cables": [
       "A022",
       "B002"
@@ -726,7 +706,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.51",
+     "id": "loom.50",
      "cables": [
       "A022",
       "F017"
@@ -735,7 +715,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.52",
+     "id": "loom.51",
      "cables": [
       "A022",
       "E014"
@@ -744,7 +724,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.53",
+     "id": "loom.52",
      "cables": [
       "A023",
       "Q003"
@@ -753,7 +733,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.54",
+     "id": "loom.53",
      "cables": [
       "A024",
       "A025"
@@ -762,7 +742,7 @@
      "metres": 0.6
     },
     {
-     "id": "loom.55",
+     "id": "loom.54",
      "cables": [
       "A024",
       "A026"
@@ -771,7 +751,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.56",
+     "id": "loom.55",
      "cables": [
       "A025",
       "A026"
@@ -780,7 +760,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.57",
+     "id": "loom.56",
      "cables": [
       "A026",
       "A027"
@@ -789,7 +769,25 @@
      "metres": 0.1
     },
     {
+     "id": "loom.57",
+     "cables": [
+      "A026",
+      "D011"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
      "id": "loom.58",
+     "cables": [
+      "A026",
+      "D010"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
+     "id": "loom.59",
      "cables": [
       "A030",
       "B004"
@@ -798,7 +796,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.59",
+     "id": "loom.60",
      "cables": [
       "B001",
       "B004"
@@ -807,7 +805,16 @@
      "metres": 0.1
     },
     {
-     "id": "loom.60",
+     "id": "loom.61",
+     "cables": [
+      "B012",
+      "E019"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
+     "id": "loom.62",
      "cables": [
       "D007",
       "Q007"
@@ -816,7 +823,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.61",
+     "id": "loom.63",
      "cables": [
       "B002",
       "D008"
@@ -825,7 +832,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.62",
+     "id": "loom.64",
      "cables": [
       "B002",
       "D008"
@@ -834,7 +841,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.63",
+     "id": "loom.65",
      "cables": [
       "D009",
       "F008"
@@ -843,7 +850,16 @@
      "metres": 0.1
     },
     {
-     "id": "loom.64",
+     "id": "loom.66",
+     "cables": [
+      "B006",
+      "D010"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
+     "id": "loom.67",
      "cables": [
       "D016",
       "E019"
@@ -852,7 +868,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.65",
+     "id": "loom.68",
      "cables": [
       "D019",
       "Q003"
@@ -861,7 +877,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.66",
+     "id": "loom.69",
      "cables": [
       "F001",
       "F002"
@@ -870,7 +886,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.67",
+     "id": "loom.70",
      "cables": [
       "F003",
       "F004"
@@ -879,7 +895,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.68",
+     "id": "loom.71",
      "cables": [
       "F005",
       "F006"
@@ -888,7 +904,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.69",
+     "id": "loom.72",
      "cables": [
       "F007",
       "F008"
@@ -897,7 +913,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.70",
+     "id": "loom.73",
      "cables": [
       "F009",
       "F010"
@@ -906,7 +922,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.71",
+     "id": "loom.74",
      "cables": [
       "E002",
       "F010"
@@ -915,7 +931,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.72",
+     "id": "loom.75",
      "cables": [
       "F011",
       "F018"
@@ -924,7 +940,7 @@
      "metres": 0
     },
     {
-     "id": "loom.73",
+     "id": "loom.76",
      "cables": [
       "F011",
       "F012"
@@ -933,7 +949,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.74",
+     "id": "loom.77",
      "cables": [
       "E004",
       "F013"
@@ -942,7 +958,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.75",
+     "id": "loom.78",
      "cables": [
       "F013",
       "F014"
@@ -951,7 +967,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.76",
+     "id": "loom.79",
      "cables": [
       "F015",
       "F016"
@@ -960,7 +976,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.77",
+     "id": "loom.80",
      "cables": [
       "F017",
       "F018"
@@ -969,7 +985,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.78",
+     "id": "loom.81",
      "cables": [
       "F018",
       "G007"
@@ -978,7 +994,7 @@
      "metres": 0
     },
     {
-     "id": "loom.79",
+     "id": "loom.82",
      "cables": [
       "F019",
       "F020"
@@ -987,7 +1003,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.80",
+     "id": "loom.83",
      "cables": [
       "E006",
       "F021"
@@ -996,7 +1012,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.81",
+     "id": "loom.84",
      "cables": [
       "F021",
       "F028"
@@ -1005,7 +1021,7 @@
      "metres": 0
     },
     {
-     "id": "loom.82",
+     "id": "loom.85",
      "cables": [
       "F021",
       "F022"
@@ -1014,7 +1030,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.83",
+     "id": "loom.86",
      "cables": [
       "F023",
       "F024"
@@ -1023,7 +1039,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.84",
+     "id": "loom.87",
      "cables": [
       "E015",
       "F024"
@@ -1032,7 +1048,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.85",
+     "id": "loom.88",
      "cables": [
       "F025",
       "F027"
@@ -1041,7 +1057,7 @@
      "metres": 0
     },
     {
-     "id": "loom.86",
+     "id": "loom.89",
      "cables": [
       "F025",
       "F026"
@@ -1050,7 +1066,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.87",
+     "id": "loom.90",
      "cables": [
       "E010",
       "F026"
@@ -1059,7 +1075,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.88",
+     "id": "loom.91",
      "cables": [
       "F027",
       "F028"
@@ -1068,7 +1084,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.89",
+     "id": "loom.92",
      "cables": [
       "E012",
       "F028"
@@ -1077,7 +1093,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.90",
+     "id": "loom.93",
      "cables": [
       "F011",
       "Q002"
@@ -1086,7 +1102,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.91",
+     "id": "loom.94",
      "cables": [
       "G004",
       "Q003"
@@ -1095,7 +1111,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.92",
+     "id": "loom.95",
      "cables": [
       "G006",
       "Q005"
@@ -1104,7 +1120,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.93",
+     "id": "loom.96",
      "cables": [
       "F027",
       "Q005"
@@ -1113,7 +1129,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.94",
+     "id": "loom.97",
      "cables": [
       "F022",
       "Q007"
@@ -1122,7 +1138,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.95",
+     "id": "loom.98",
      "cables": [
       "R020",
       "R024"
@@ -1131,7 +1147,7 @@
      "metres": 0
     },
     {
-     "id": "loom.96",
+     "id": "loom.99",
      "cables": [
       "X001",
       "X002"
@@ -1140,7 +1156,7 @@
      "metres": 0.6
     },
     {
-     "id": "loom.97",
+     "id": "loom.100",
      "cables": [
       "A012"
      ],
@@ -1148,7 +1164,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.98",
+     "id": "loom.101",
      "cables": [
       "Q006"
      ],
@@ -1330,504 +1346,1311 @@
      "mm": 3.3
     }
    ],
-   "max_route_deviation_mm": 13.2,
+   "max_route_deviation_mm": 17.4,
+   "max_route_deviation_axis_mm": 9.4,
+   "route_deviation_mm": {
+    "A030": {
+     "drawn": 17.4,
+     "axis": 8.4
+    },
+    "A028": {
+     "drawn": 14.6,
+     "axis": 2.6
+    },
+    "E019": {
+     "drawn": 13.2,
+     "axis": 3.1
+    },
+    "A009": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A010": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A011": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A001": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A002": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A003": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A004": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A006": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A012": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A013": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A014": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A015": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A016": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A017": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A018": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A019": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A020": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A021": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A022": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A023": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A024": {
+     "drawn": 12.9,
+     "axis": 2.8
+    },
+    "A025": {
+     "drawn": 12.9,
+     "axis": 3
+    },
+    "A029": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A008": {
+     "drawn": 12.9,
+     "axis": 0
+    },
+    "A026": {
+     "drawn": 12,
+     "axis": 0
+    },
+    "A005": {
+     "drawn": 12,
+     "axis": 0
+    },
+    "B008": {
+     "drawn": 11.3,
+     "axis": 8.6
+    },
+    "B004": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q003": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E002": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E004": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E007": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E009": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E010": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E011": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E012": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E015": {
+     "drawn": 11.1,
+     "axis": 2
+    },
+    "E001": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E003": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E005": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "B002": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q001": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q002": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q004": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q005": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q006": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "Q007": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E006": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "E008": {
+     "drawn": 11.1,
+     "axis": 0
+    },
+    "B007": {
+     "drawn": 10.5,
+     "axis": 9.3
+    },
+    "B005": {
+     "drawn": 10.4,
+     "axis": 7.6
+    },
+    "D010": {
+     "drawn": 10.3,
+     "axis": 9.4
+    },
+    "B001": {
+     "drawn": 10.3,
+     "axis": 0
+    },
+    "E013": {
+     "drawn": 10.3,
+     "axis": 0
+    },
+    "E014": {
+     "drawn": 10.3,
+     "axis": 0
+    },
+    "E016": {
+     "drawn": 10.3,
+     "axis": 0
+    },
+    "E017": {
+     "drawn": 10.3,
+     "axis": 0
+    },
+    "E018": {
+     "drawn": 10.3,
+     "axis": 0
+    },
+    "B010": {
+     "drawn": 10.3,
+     "axis": 8.1
+    },
+    "B009": {
+     "drawn": 10.1,
+     "axis": 7.9
+    },
+    "B012": {
+     "drawn": 9.9,
+     "axis": 7.9
+    },
+    "B011": {
+     "drawn": 9.7,
+     "axis": 8.6
+    },
+    "D011": {
+     "drawn": 9.6,
+     "axis": 8.8
+    },
+    "D018": {
+     "drawn": 9.2,
+     "axis": 0
+    },
+    "D019": {
+     "drawn": 9.2,
+     "axis": 0
+    },
+    "D020": {
+     "drawn": 9.2,
+     "axis": 0
+    },
+    "D021": {
+     "drawn": 9.2,
+     "axis": 0
+    },
+    "D009": {
+     "drawn": 9.2,
+     "axis": 2.6
+    },
+    "D012": {
+     "drawn": 9.2,
+     "axis": 2.9
+    },
+    "D013": {
+     "drawn": 9.2,
+     "axis": 2.5
+    },
+    "D014": {
+     "drawn": 9.2,
+     "axis": 2.5
+    },
+    "D015": {
+     "drawn": 9.2,
+     "axis": 2.5
+    },
+    "D016": {
+     "drawn": 9.2,
+     "axis": 2.6
+    },
+    "X002": {
+     "drawn": 8.5,
+     "axis": 3.6
+    },
+    "X001": {
+     "drawn": 8.5,
+     "axis": 0
+    },
+    "D008": {
+     "drawn": 8.5,
+     "axis": 0
+    },
+    "D001": {
+     "drawn": 8.5,
+     "axis": 0
+    },
+    "G002": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G003": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G004": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G005": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G006": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G007": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G008": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G009": {
+     "drawn": 7.4,
+     "axis": 0
+    },
+    "G001": {
+     "drawn": 7.2,
+     "axis": 6.7
+    },
+    "B006": {
+     "drawn": 7.2,
+     "axis": 6.9
+    },
+    "R021": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "R022": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "R023": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "R024": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "A027": {
+     "drawn": 7.1,
+     "axis": 0
+    },
+    "R009": {
+     "drawn": 6.3,
+     "axis": 2.1
+    },
+    "R010": {
+     "drawn": 6.2,
+     "axis": 2.1
+    },
+    "R011": {
+     "drawn": 6.2,
+     "axis": 2.1
+    },
+    "R012": {
+     "drawn": 6.2,
+     "axis": 2.1
+    },
+    "F004": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F005": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F006": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F007": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F008": {
+     "drawn": 5.5,
+     "axis": 2.5
+    },
+    "F009": {
+     "drawn": 5.5,
+     "axis": 2.5
+    },
+    "F010": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F011": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F012": {
+     "drawn": 5.5,
+     "axis": 2.5
+    },
+    "F013": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F014": {
+     "drawn": 5.5,
+     "axis": 2.5
+    },
+    "F015": {
+     "drawn": 5.5,
+     "axis": 3.5
+    },
+    "F016": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F017": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F018": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F019": {
+     "drawn": 5.5,
+     "axis": 3.5
+    },
+    "F020": {
+     "drawn": 5.5,
+     "axis": 2.5
+    },
+    "F021": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F022": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F023": {
+     "drawn": 5.5,
+     "axis": 3.5
+    },
+    "F024": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F025": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F026": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F027": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "F028": {
+     "drawn": 5.5,
+     "axis": 0
+    },
+    "D002": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D003": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D004": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D005": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D006": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D007": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "F001": {
+     "drawn": 5.1,
+     "axis": 0
+    },
+    "F002": {
+     "drawn": 5.1,
+     "axis": 0
+    },
+    "F003": {
+     "drawn": 5.1,
+     "axis": 0
+    },
+    "R017": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R018": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R019": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R020": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "W002": {
+     "drawn": 4.8,
+     "axis": 3.7
+    },
+    "W005": {
+     "drawn": 4.8,
+     "axis": 3.7
+    },
+    "R037": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R038": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R039": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R040": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R041": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R042": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R043": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R044": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R025": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R026": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R027": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R028": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R029": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R030": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R031": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R032": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R033": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R034": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R035": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "R036": {
+     "drawn": 4.7,
+     "axis": 0
+    },
+    "W008": {
+     "drawn": 4.1,
+     "axis": 2.9
+    },
+    "W011": {
+     "drawn": 4.1,
+     "axis": 2.9
+    },
+    "A007": {
+     "drawn": 3.6,
+     "axis": 0
+    },
+    "R013": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R015": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R016": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R004": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R014": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R001": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R002": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R003": {
+     "drawn": 3.6,
+     "axis": 3.3
+    }
+   },
    "elbows": 201,
    "jogs_smoothed": [
     {
      "cable": "A024",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "A024",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "A025",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "A025",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 0.2
+     "mm": 0.2,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 1
+     "mm": 1,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "A030",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "A030",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "A030",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "X002",
-     "mm": 8
+     "mm": 8,
+     "how": "diagonal"
     },
     {
      "cable": "D009",
-     "mm": 3.5
+     "mm": 3.5,
+     "how": "collapsed"
     },
     {
      "cable": "D009",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 0.7
+     "mm": 0.7,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 15.9
+     "mm": 15.9,
+     "how": "diagonal"
     },
     {
      "cable": "D011",
-     "mm": 0.7
+     "mm": 0.7,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 3.5
+     "mm": 3.5,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 14.5
+     "mm": 14.5,
+     "how": "diagonal"
     },
     {
      "cable": "D012",
-     "mm": 3.9
+     "mm": 3.9,
+     "how": "collapsed"
     },
     {
      "cable": "D012",
-     "mm": 5.4
+     "mm": 5.4,
+     "how": "collapsed"
     },
     {
      "cable": "D013",
-     "mm": 1.9
+     "mm": 1.9,
+     "how": "collapsed"
     },
     {
      "cable": "D013",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "D014",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "D015",
-     "mm": 1.9
+     "mm": 1.9,
+     "how": "collapsed"
     },
     {
      "cable": "D015",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "D016",
-     "mm": 2.3
+     "mm": 2.3,
+     "how": "collapsed"
     },
     {
      "cable": "D016",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "B005",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B005",
-     "mm": 6.5
+     "mm": 6.5,
+     "how": "collapsed"
     },
     {
      "cable": "B005",
-     "mm": 15.3
+     "mm": 15.3,
+     "how": "diagonal"
     },
     {
      "cable": "B005",
-     "mm": 15.7
+     "mm": 15.7,
+     "how": "diagonal"
     },
     {
      "cable": "B006",
-     "mm": 3.4
+     "mm": 3.4,
+     "how": "collapsed"
     },
     {
      "cable": "B006",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B006",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "B006",
-     "mm": 8.4
+     "mm": 8.4,
+     "how": "diagonal"
     },
     {
      "cable": "B006",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "B007",
-     "mm": 1.2
+     "mm": 1.2,
+     "how": "collapsed"
     },
     {
      "cable": "B007",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B007",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B007",
-     "mm": 17.2
+     "mm": 17.2,
+     "how": "diagonal"
     },
     {
      "cable": "B008",
-     "mm": 0.8
+     "mm": 0.8,
+     "how": "collapsed"
     },
     {
      "cable": "B008",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B008",
-     "mm": 6.5
+     "mm": 6.5,
+     "how": "collapsed"
     },
     {
      "cable": "B008",
-     "mm": 15.3
+     "mm": 15.3,
+     "how": "diagonal"
     },
     {
      "cable": "B008",
-     "mm": 15.7
+     "mm": 15.7,
+     "how": "diagonal"
     },
     {
      "cable": "B009",
-     "mm": 2.6
+     "mm": 2.6,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 2.8
+     "mm": 2.8,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 8.4
+     "mm": 8.4,
+     "how": "diagonal"
     },
     {
      "cable": "B009",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "B010",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B010",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B010",
-     "mm": 17.2
+     "mm": 17.2,
+     "how": "diagonal"
     },
     {
      "cable": "B011",
-     "mm": 2.8
+     "mm": 2.8,
+     "how": "collapsed"
     },
     {
      "cable": "B011",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "B011",
-     "mm": 6.5
+     "mm": 6.5,
+     "how": "collapsed"
     },
     {
      "cable": "B011",
-     "mm": 15.3
+     "mm": 15.3,
+     "how": "diagonal"
     },
     {
      "cable": "B011",
-     "mm": 15.7
+     "mm": 15.7,
+     "how": "diagonal"
     },
     {
      "cable": "B012",
-     "mm": 2.4
+     "mm": 2.4,
+     "how": "collapsed"
     },
     {
      "cable": "B012",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B012",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "B012",
-     "mm": 8.4
+     "mm": 8.4,
+     "how": "diagonal"
     },
     {
      "cable": "B012",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "F008",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F009",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F012",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F014",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F015",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F015",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "F019",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F019",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "F020",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F023",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F023",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "E015",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "E019",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "E019",
-     "mm": 5.4
+     "mm": 5.4,
+     "how": "collapsed"
     },
     {
      "cable": "G001",
-     "mm": 15
+     "mm": 15,
+     "how": "diagonal"
     },
     {
      "cable": "R001",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R002",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R003",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R004",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R009",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R010",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R011",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R012",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R013",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R014",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R015",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R016",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R017",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R018",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R019",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R020",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R021",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R021",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "R022",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R022",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "R023",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R023",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "R024",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R024",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "W002",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W002",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W002",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W002",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     }
    ],
    "harnesses": [
@@ -2025,6 +2848,14 @@
      ]
     }
    ],
+   "depth_breaks": {
+    "R015": [
+     97.8
+    ],
+    "R008": [
+     804.3
+    ]
+   },
    "device_precision_mm": [
     {
      "id": "GNSS-SPL",
@@ -2084,7 +2915,7 @@
     {
      "id": "AGENTS",
      "kind": "shelf",
-     "mm": 44.4
+     "mm": 0
     },
     {
      "id": "AGENT-W1",
@@ -2505,17 +3336,17 @@
    "audit": {
     "failures": 0,
     "times": {
-     "clearance": 2.296,
-     "crowding": 25.217,
-     "cover": 0.478,
-     "terminals": 0.001,
-     "loose": 0.012,
-     "folds": 0.25,
-     "self": 0.231,
+     "clearance": 2.211,
+     "crowding": 26.82,
+     "cover": 0.518,
+     "terminals": 0,
+     "loose": 0.01,
+     "folds": 0.179,
+     "self": 0.193,
      "wobble": 0.001,
      "seats": 0,
-     "supports": 29.456,
-     "depth": 0.008
+     "supports": 34.462,
+     "depth": 0.009
     },
     "crowding_excused": [
      {
@@ -2527,7 +3358,8 @@
       "screen": [
        191.7,
        714.5
-      ]
+      ],
+      "review": "the cable passes 99 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "R033",
@@ -2538,7 +3370,8 @@
       "screen": [
        259.8,
        688.4
-      ]
+      ],
+      "review": "the cable runs 167 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R034",
@@ -2549,7 +3382,8 @@
       "screen": [
        264.2,
        689.4
-      ]
+      ],
+      "review": "the cable runs 168 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R038",
@@ -2560,7 +3394,8 @@
       "screen": [
        225.7,
        680.5
-      ]
+      ],
+      "review": "the cable runs 174 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R036",
@@ -2571,7 +3406,8 @@
       "screen": [
        273.4,
        691.6
-      ]
+      ],
+      "review": "the cable runs 167 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R039",
@@ -2582,7 +3418,8 @@
       "screen": [
        230.8,
        681.7
-      ]
+      ],
+      "review": "the cable runs 174 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R035",
@@ -2593,7 +3430,20 @@
       "screen": [
        268.8,
        690.5
-      ]
+      ],
+      "review": "the cable runs 167 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
+     },
+     {
+      "a": "R013",
+      "b": "PA-SHELF.lip (rod)",
+      "where": "bend",
+      "gap_px": 0.05,
+      "depth_mm": 120.5,
+      "screen": [
+       202.4,
+       680.3
+      ],
+      "review": "the cable runs 121 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R040",
@@ -2604,7 +3454,8 @@
       "screen": [
        235.7,
        682.9
-      ]
+      ],
+      "review": "the cable runs 174 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R037",
@@ -2615,7 +3466,8 @@
       "screen": [
        220.9,
        679.4
-      ]
+      ],
+      "review": "the cable runs 174 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "E005",
@@ -2626,7 +3478,8 @@
       "screen": [
        275.4,
        614.6
-      ]
+      ],
+      "review": "the cable runs 28 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "E005",
@@ -2637,7 +3490,8 @@
       "screen": [
        298.1,
        631.5
-      ]
+      ],
+      "review": "the cable passes 139 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "E003",
@@ -2648,7 +3502,56 @@
       "screen": [
        239,
        606.1
-      ]
+      ],
+      "review": "the cable runs 27 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
+     },
+     {
+      "a": "R004",
+      "b": "SPL-TRAY.lip (rod)",
+      "where": "bend",
+      "gap_px": 0.13,
+      "depth_mm": 24,
+      "screen": [
+       265.8,
+       684.1
+      ],
+      "review": "the cable runs 24 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
+     },
+     {
+      "a": "R003",
+      "b": "SPL-TRAY.lip (rod)",
+      "where": "bend",
+      "gap_px": 0.13,
+      "depth_mm": 23.9,
+      "screen": [
+       240.4,
+       678.1
+      ],
+      "review": "the cable runs 24 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
+     },
+     {
+      "a": "R001",
+      "b": "SPL-TRAY.lip (rod)",
+      "where": "bend",
+      "gap_px": 0.13,
+      "depth_mm": 24.3,
+      "screen": [
+       189.5,
+       666.3
+      ],
+      "review": "the cable runs 24 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
+     },
+     {
+      "a": "R002",
+      "b": "SPL-TRAY.lip (rod)",
+      "where": "bend",
+      "gap_px": 0.13,
+      "depth_mm": 23.9,
+      "screen": [
+       214.9,
+       672.2
+      ],
+      "review": "the cable runs 24 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R036",
@@ -2659,7 +3562,8 @@
       "screen": [
        289.6,
        662.7
-      ]
+      ],
+      "review": "the cable passes 1254 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "R035",
@@ -2670,7 +3574,8 @@
       "screen": [
        289.8,
        662.9
-      ]
+      ],
+      "review": "the cable passes 1254 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "E003",
@@ -2681,7 +3586,8 @@
       "screen": [
        297.8,
        630.3
-      ]
+      ],
+      "review": "the cable passes 126 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "E001",
@@ -2692,7 +3598,8 @@
       "screen": [
        203,
        597.3
-      ]
+      ],
+      "review": "the cable runs 25 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R034",
@@ -2703,7 +3610,8 @@
       "screen": [
        290,
        663.1
-      ]
+      ],
+      "review": "the cable passes 1254 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "F002",
@@ -2714,7 +3622,8 @@
       "screen": [
        230.5,
        604.1
-      ]
+      ],
+      "review": "the cable runs 27 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "F003",
@@ -2725,18 +3634,8 @@
       "screen": [
        266.9,
        612.6
-      ]
-     },
-     {
-      "a": "R013",
-      "b": "R026.plug0 (rod)",
-      "where": "bend",
-      "gap_px": 0.55,
-      "depth_mm": 42.1,
-      "screen": [
-       244,
-       648.2
-      ]
+      ],
+      "review": "the cable runs 28 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "R033",
@@ -2747,7 +3646,20 @@
       "screen": [
        290.1,
        663.1
-      ]
+      ],
+      "review": "the cable passes 1254 mm in front of the rack post; its outline runs on unbroken over the post"
+     },
+     {
+      "a": "R013",
+      "b": "R026.plug0 (rod)",
+      "where": "bend",
+      "gap_px": 0.55,
+      "depth_mm": 42.1,
+      "screen": [
+       244,
+       648.2
+      ],
+      "review": "the bend passes 42 mm in front of the other cable's plug; the plug reads behind it"
      },
      {
       "a": "R014",
@@ -2758,7 +3670,8 @@
       "screen": [
        248.6,
        649.2
-      ]
+      ],
+      "review": "the bend passes 42 mm in front of the other cable's plug; the plug reads behind it"
      },
      {
       "a": "R015",
@@ -2769,7 +3682,8 @@
       "screen": [
        253.4,
        650.4
-      ]
+      ],
+      "review": "the bend passes 42 mm in front of the other cable's plug; the plug reads behind it"
      },
      {
       "a": "D008",
@@ -2780,7 +3694,8 @@
       "screen": [
        191.1,
        709.2
-      ]
+      ],
+      "review": "the cable passes 83 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "F001",
@@ -2791,7 +3706,8 @@
       "screen": [
        194.3,
        595.5
-      ]
+      ],
+      "review": "the cable runs 27 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "A027",
@@ -2802,18 +3718,20 @@
       "screen": [
        520,
        636.1
-      ]
+      ],
+      "review": "the two cables cross 158 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "R017",
       "b": "PA-SHELF.lip (rod)",
       "where": "bend",
-      "gap_px": -0.92,
-      "depth_mm": 131.7,
+      "gap_px": -0.85,
+      "depth_mm": 131.6,
       "screen": [
-       199.7,
-       678.7
-      ]
+       199.6,
+       678.8
+      ],
+      "review": "the cable runs 132 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "F002",
@@ -2824,7 +3742,8 @@
       "screen": [
        190.2,
        469.7
-      ]
+      ],
+      "review": "the cable passes 80 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "F001",
@@ -2835,7 +3754,20 @@
       "screen": [
        190.2,
        466.2
-      ]
+      ],
+      "review": "the cable passes 81 mm in front of the rack post; its outline runs on unbroken over the post"
+     },
+     {
+      "a": "R013",
+      "b": "DC-DIST.panel (rod)",
+      "where": "bend",
+      "gap_px": -1.41,
+      "depth_mm": 138.5,
+      "screen": [
+       202.5,
+       680.2
+      ],
+      "review": "the cable runs 139 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R007",
@@ -2846,7 +3778,8 @@
       "screen": [
        234.4,
        643.8
-      ]
+      ],
+      "review": "the cable runs 53 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "B002",
@@ -2857,7 +3790,8 @@
       "screen": [
        182.6,
        709.1
-      ]
+      ],
+      "review": "the cable runs 51 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "A011",
@@ -2868,7 +3802,8 @@
       "screen": [
        278.3,
        617.4
-      ]
+      ],
+      "review": "the cable runs 44 mm in front of the shelf lip; it reads as lying in front of the lip, not on its edge"
      },
      {
       "a": "D013",
@@ -2879,7 +3814,20 @@
       "screen": [
        210.5,
        715.4
-      ]
+      ],
+      "review": "the cable runs 47 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
+     },
+     {
+      "a": "R001",
+      "b": "rack.post (rod)",
+      "where": "bend",
+      "gap_px": -2.14,
+      "depth_mm": 60.2,
+      "screen": [
+       189.5,
+       666.3
+      ],
+      "review": "the cable passes 60 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "R028",
@@ -2890,7 +3838,8 @@
       "screen": [
        247.7,
        658.5
-      ]
+      ],
+      "review": "the cable runs 156 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R012",
@@ -2901,7 +3850,8 @@
       "screen": [
        220.8,
        642.1
-      ]
+      ],
+      "review": "the cable runs 129 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R005",
@@ -2912,18 +3862,8 @@
       "screen": [
        188.6,
        664.7
-      ]
-     },
-     {
-      "a": "R019",
-      "b": "DC-DIST.panel (rod)",
-      "where": "bend",
-      "gap_px": -3.07,
-      "depth_mm": 142,
-      "screen": [
-       250.3,
-       693
-      ]
+      ],
+      "review": "the cable passes 65 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "R011",
@@ -2934,7 +3874,8 @@
       "screen": [
        215.4,
        641.1
-      ]
+      ],
+      "review": "the cable runs 133 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R010",
@@ -2945,7 +3886,8 @@
       "screen": [
        210.1,
        639.9
-      ]
+      ],
+      "review": "the cable runs 133 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R009",
@@ -2956,7 +3898,8 @@
       "screen": [
        204.8,
        638.7
-      ]
+      ],
+      "review": "the cable runs 133 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R016",
@@ -2967,7 +3910,8 @@
       "screen": [
        258.5,
        651.2
-      ]
+      ],
+      "review": "the cable runs 136 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R013",
@@ -2978,7 +3922,8 @@
       "screen": [
        244.2,
        647.8
-      ]
+      ],
+      "review": "the cable runs 139 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "D016",
@@ -2989,7 +3934,8 @@
       "screen": [
        260.7,
        728.8
-      ]
+      ],
+      "review": "the cable runs 59 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R004",
@@ -3000,7 +3946,8 @@
       "screen": [
        218.4,
        643
-      ]
+      ],
+      "review": "the cable runs 36 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "F003",
@@ -3011,7 +3958,8 @@
       "screen": [
        297,
        631.5
-      ]
+      ],
+      "review": "the cable runs 132 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "D012",
@@ -3022,7 +3970,8 @@
       "screen": [
        203.8,
        716.6
-      ]
+      ],
+      "review": "the cable runs 70 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R006",
@@ -3033,7 +3982,8 @@
       "screen": [
        229.2,
        645.9
-      ]
+      ],
+      "review": "the cable runs 42 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R041",
@@ -3044,7 +3994,8 @@
       "screen": [
        227.8,
        637.2
-      ]
+      ],
+      "review": "the cable runs 100 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R033",
@@ -3055,7 +4006,8 @@
       "screen": [
        259.9,
        655.5
-      ]
+      ],
+      "review": "the cable runs 158 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R005",
@@ -3066,7 +4018,8 @@
       "screen": [
        223.6,
        644.9
-      ]
+      ],
+      "review": "the cable runs 41 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R042",
@@ -3077,7 +4030,8 @@
       "screen": [
        232.3,
        638.6
-      ]
+      ],
+      "review": "the cable runs 106 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R029",
@@ -3088,7 +4042,8 @@
       "screen": [
        252.2,
        663.3
-      ]
+      ],
+      "review": "the cable runs 155 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R036",
@@ -3099,7 +4054,8 @@
       "screen": [
        289.6,
        662.7
-      ]
+      ],
+      "review": "the cable runs 158 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "D017",
@@ -3110,7 +4066,8 @@
       "screen": [
        249.8,
        728
-      ]
+      ],
+      "review": "the cable runs 60 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R035",
@@ -3121,7 +4078,8 @@
       "screen": [
        289.8,
        662.9
-      ]
+      ],
+      "review": "the cable runs 158 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "F001",
@@ -3132,7 +4090,8 @@
       "screen": [
        297,
        629.9
-      ]
+      ],
+      "review": "the cable runs 125 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R025",
@@ -3143,7 +4102,8 @@
       "screen": [
        232.9,
        658.4
-      ]
+      ],
+      "review": "the cable runs 153 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R030",
@@ -3154,7 +4114,8 @@
       "screen": [
        257.5,
        665.3
-      ]
+      ],
+      "review": "the cable runs 153 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R043",
@@ -3165,7 +4126,8 @@
       "screen": [
        237.5,
        639.4
-      ]
+      ],
+      "review": "the cable runs 103 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R031",
@@ -3176,7 +4138,8 @@
       "screen": [
        262.1,
        666.4
-      ]
+      ],
+      "review": "the cable runs 157 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R027",
@@ -3187,7 +4150,8 @@
       "screen": [
        242,
        661.1
-      ]
+      ],
+      "review": "the cable runs 149 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "E005",
@@ -3198,7 +4162,8 @@
       "screen": [
        298.1,
        631.5
-      ]
+      ],
+      "review": "the cable runs 127 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R026",
@@ -3209,7 +4174,8 @@
       "screen": [
        237.1,
        659.9
-      ]
+      ],
+      "review": "the cable runs 150 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      },
      {
       "a": "R032",
@@ -3220,9 +4186,11 @@
       "screen": [
        266.3,
        667.1
-      ]
+      ],
+      "review": "the cable runs 155 mm in front of the unit panel; in the SMA fan every cable keeps its outline, layered in front of the panel"
      }
-    ]
+    ],
+    "crowding_not_reviewed": 0
    }
   },
   {
@@ -3234,13 +4202,13 @@
     1400,
     955
    ],
-   "px_per_mm": 0.2929,
+   "px_per_mm": 0.293,
    "drawn_items": 420,
-   "painter_items": 4909,
-   "solids": 1049,
-   "tube_runs": 1096,
+   "painter_items": 4904,
+   "solids": 1052,
+   "tube_runs": 1083,
    "cables": 184,
-   "chunks": 3861,
+   "chunks": 3853,
    "plug_shells": 342,
    "red_items": 387,
    "looms": [
@@ -3402,8 +4370,8 @@
       "F020",
       "F023"
      ],
-     "stretches": 101,
-     "metres": 48.2
+     "stretches": 108,
+     "metres": 48.9
     },
     {
      "id": "loom.4",
@@ -3435,29 +4403,6 @@
     {
      "id": "loom.5",
      "cables": [
-      "R001",
-      "R002",
-      "R003",
-      "R004",
-      "R005",
-      "R006",
-      "R007",
-      "R008",
-      "R009",
-      "R010",
-      "R013",
-      "R014",
-      "R017",
-      "R018",
-      "R021",
-      "R022"
-     ],
-     "stretches": 18,
-     "metres": 5
-    },
-    {
-     "id": "loom.6",
-     "cables": [
       "A008",
       "G002",
       "G003",
@@ -3471,7 +4416,7 @@
      "metres": 0.5
     },
     {
-     "id": "loom.7",
+     "id": "loom.6",
      "cables": [
       "R009",
       "R010",
@@ -3484,6 +4429,21 @@
      ],
      "stretches": 8,
      "metres": 6.2
+    },
+    {
+     "id": "loom.7",
+     "cables": [
+      "R017",
+      "R018",
+      "R019",
+      "R020",
+      "R021",
+      "R022",
+      "R023",
+      "R024"
+     ],
+     "stretches": 8,
+     "metres": 4.9
     },
     {
      "id": "loom.8",
@@ -3501,19 +4461,6 @@
     {
      "id": "loom.9",
      "cables": [
-      "R004",
-      "R008",
-      "R011",
-      "R015",
-      "R019",
-      "R023"
-     ],
-     "stretches": 7,
-     "metres": 0.4
-    },
-    {
-     "id": "loom.10",
-     "cables": [
       "A003",
       "A024",
       "A025",
@@ -3523,7 +4470,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.11",
+     "id": "loom.10",
      "cables": [
       "A020",
       "A021",
@@ -3534,7 +4481,7 @@
      "metres": 1.7
     },
     {
-     "id": "loom.12",
+     "id": "loom.11",
      "cables": [
       "D021",
       "F018",
@@ -3545,40 +4492,29 @@
      "metres": 0.3
     },
     {
-     "id": "loom.13",
+     "id": "loom.12",
      "cables": [
-      "R012",
-      "R016",
-      "R020",
-      "R024"
+      "R001",
+      "R002",
+      "R003",
+      "R004"
      ],
      "stretches": 4,
-     "metres": 0.3
+     "metres": 1.9
+    },
+    {
+     "id": "loom.13",
+     "cables": [
+      "R005",
+      "R006",
+      "R007",
+      "R008"
+     ],
+     "stretches": 4,
+     "metres": 2.3
     },
     {
      "id": "loom.14",
-     "cables": [
-      "R017",
-      "R018",
-      "R019",
-      "R020"
-     ],
-     "stretches": 4,
-     "metres": 2.1
-    },
-    {
-     "id": "loom.15",
-     "cables": [
-      "R021",
-      "R022",
-      "R023",
-      "R024"
-     ],
-     "stretches": 4,
-     "metres": 2.8
-    },
-    {
-     "id": "loom.16",
      "cables": [
       "R025",
       "R026",
@@ -3589,7 +4525,7 @@
      "metres": 2.2
     },
     {
-     "id": "loom.17",
+     "id": "loom.15",
      "cables": [
       "R029",
       "R030",
@@ -3600,7 +4536,7 @@
      "metres": 1.4
     },
     {
-     "id": "loom.18",
+     "id": "loom.16",
      "cables": [
       "R033",
       "R034",
@@ -3611,7 +4547,7 @@
      "metres": 1.4
     },
     {
-     "id": "loom.19",
+     "id": "loom.17",
      "cables": [
       "R037",
       "R038",
@@ -3622,7 +4558,7 @@
      "metres": 1.6
     },
     {
-     "id": "loom.20",
+     "id": "loom.18",
      "cables": [
       "R041",
       "R042",
@@ -3633,7 +4569,7 @@
      "metres": 2.6
     },
     {
-     "id": "loom.21",
+     "id": "loom.19",
      "cables": [
       "A001",
       "A002",
@@ -3643,7 +4579,7 @@
      "metres": 1.4
     },
     {
-     "id": "loom.22",
+     "id": "loom.20",
      "cables": [
       "A011",
       "E005",
@@ -3653,7 +4589,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.23",
+     "id": "loom.21",
      "cables": [
       "A014",
       "E011",
@@ -3663,7 +4599,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.24",
+     "id": "loom.22",
      "cables": [
       "B009",
       "D013",
@@ -3673,7 +4609,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.25",
+     "id": "loom.23",
      "cables": [
       "D018",
       "G003",
@@ -3683,7 +4619,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.26",
+     "id": "loom.24",
      "cables": [
       "D021",
       "G008",
@@ -3693,7 +4629,7 @@
      "metres": 0.2
     },
     {
-     "id": "loom.27",
+     "id": "loom.25",
      "cables": [
       "F001",
       "F003",
@@ -3703,7 +4639,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.28",
+     "id": "loom.26",
      "cables": [
       "F002",
       "F004",
@@ -3713,7 +4649,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.29",
+     "id": "loom.27",
      "cables": [
       "F021",
       "F026",
@@ -3723,7 +4659,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.30",
+     "id": "loom.28",
      "cables": [
       "E008",
       "F024",
@@ -3733,7 +4669,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.31",
+     "id": "loom.29",
      "cables": [
       "G007",
       "Q006",
@@ -3743,7 +4679,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.32",
+     "id": "loom.30",
      "cables": [
       "A001",
       "E016"
@@ -3752,7 +4688,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.33",
+     "id": "loom.31",
      "cables": [
       "A002",
       "E017"
@@ -3761,7 +4697,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.34",
+     "id": "loom.32",
      "cables": [
       "A006",
       "B002"
@@ -3770,7 +4706,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.35",
+     "id": "loom.33",
      "cables": [
       "A007",
       "B002"
@@ -3779,7 +4715,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.36",
+     "id": "loom.34",
      "cables": [
       "A008",
       "G009"
@@ -3788,7 +4724,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.37",
+     "id": "loom.35",
      "cables": [
       "A015",
       "F010"
@@ -3797,7 +4733,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.38",
+     "id": "loom.36",
      "cables": [
       "A015",
       "E002"
@@ -3806,7 +4742,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.39",
+     "id": "loom.37",
      "cables": [
       "A016",
       "F013"
@@ -3815,7 +4751,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.40",
+     "id": "loom.38",
      "cables": [
       "A016",
       "E004"
@@ -3824,7 +4760,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.41",
+     "id": "loom.39",
      "cables": [
       "A017",
       "F021"
@@ -3833,7 +4769,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.42",
+     "id": "loom.40",
      "cables": [
       "A017",
       "E006"
@@ -3842,7 +4778,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.43",
+     "id": "loom.41",
      "cables": [
       "A018",
       "F024"
@@ -3851,7 +4787,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.44",
+     "id": "loom.42",
      "cables": [
       "A018",
       "E008"
@@ -3860,7 +4796,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.45",
+     "id": "loom.43",
      "cables": [
       "A019",
       "F026"
@@ -3869,7 +4805,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.46",
+     "id": "loom.44",
      "cables": [
       "A019",
       "E010"
@@ -3878,7 +4814,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.47",
+     "id": "loom.45",
      "cables": [
       "A020",
       "F028"
@@ -3887,7 +4823,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.48",
+     "id": "loom.46",
      "cables": [
       "A020",
       "E012"
@@ -3896,7 +4832,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.49",
+     "id": "loom.47",
      "cables": [
       "A021",
       "B002"
@@ -3905,7 +4841,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.50",
+     "id": "loom.48",
      "cables": [
       "A021",
       "F016"
@@ -3914,7 +4850,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.51",
+     "id": "loom.49",
      "cables": [
       "A021",
       "E013"
@@ -3923,7 +4859,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.52",
+     "id": "loom.50",
      "cables": [
       "A022",
       "B002"
@@ -3932,7 +4868,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.53",
+     "id": "loom.51",
      "cables": [
       "A022",
       "F017"
@@ -3941,7 +4877,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.54",
+     "id": "loom.52",
      "cables": [
       "A022",
       "E014"
@@ -3950,7 +4886,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.55",
+     "id": "loom.53",
      "cables": [
       "A023",
       "Q003"
@@ -3959,7 +4895,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.56",
+     "id": "loom.54",
      "cables": [
       "A024",
       "A025"
@@ -3968,7 +4904,7 @@
      "metres": 0.6
     },
     {
-     "id": "loom.57",
+     "id": "loom.55",
      "cables": [
       "A024",
       "A026"
@@ -3977,7 +4913,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.58",
+     "id": "loom.56",
      "cables": [
       "A025",
       "A026"
@@ -3986,10 +4922,28 @@
      "metres": 0.1
     },
     {
-     "id": "loom.59",
+     "id": "loom.57",
      "cables": [
       "A026",
       "A027"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
+     "id": "loom.58",
+     "cables": [
+      "A026",
+      "D011"
+     ],
+     "stretches": 2,
+     "metres": 0.1
+    },
+    {
+     "id": "loom.59",
+     "cables": [
+      "A026",
+      "D010"
      ],
      "stretches": 2,
      "metres": 0.1
@@ -4366,6 +5320,15 @@
     {
      "id": "loom.101",
      "cables": [
+      "R020",
+      "R024"
+     ],
+     "stretches": 2,
+     "metres": 0
+    },
+    {
+     "id": "loom.102",
+     "cables": [
       "X001",
       "X002"
      ],
@@ -4373,7 +5336,7 @@
      "metres": 0.6
     },
     {
-     "id": "loom.102",
+     "id": "loom.103",
      "cables": [
       "A012"
      ],
@@ -4381,7 +5344,7 @@
      "metres": 0.1
     },
     {
-     "id": "loom.103",
+     "id": "loom.104",
      "cables": [
       "Q006"
      ],
@@ -4563,504 +5526,1311 @@
      "mm": 3.3
     }
    ],
-   "max_route_deviation_mm": 12,
-   "elbows": 201,
+   "max_route_deviation_mm": 13.4,
+   "max_route_deviation_axis_mm": 9.4,
+   "route_deviation_mm": {
+    "A030": {
+     "drawn": 13.4,
+     "axis": 8.4
+    },
+    "A028": {
+     "drawn": 10.7,
+     "axis": 2.6
+    },
+    "D010": {
+     "drawn": 10.3,
+     "axis": 9.4
+    },
+    "D011": {
+     "drawn": 9.6,
+     "axis": 8.8
+    },
+    "B007": {
+     "drawn": 9.5,
+     "axis": 9.3
+    },
+    "E019": {
+     "drawn": 9.2,
+     "axis": 3.1
+    },
+    "B011": {
+     "drawn": 8.9,
+     "axis": 8.6
+    },
+    "A004": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A006": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A008": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A012": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A013": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A014": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A023": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A029": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A001": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A002": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A003": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A015": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A016": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A017": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A018": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A019": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A020": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A021": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A022": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A024": {
+     "drawn": 8.8,
+     "axis": 2.8
+    },
+    "A025": {
+     "drawn": 8.8,
+     "axis": 3
+    },
+    "A026": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A009": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A010": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "A011": {
+     "drawn": 8.8,
+     "axis": 0
+    },
+    "B008": {
+     "drawn": 8.8,
+     "axis": 8.6
+    },
+    "B010": {
+     "drawn": 8.2,
+     "axis": 8.1
+    },
+    "B009": {
+     "drawn": 8.1,
+     "axis": 7.9
+    },
+    "B012": {
+     "drawn": 8.1,
+     "axis": 7.9
+    },
+    "B005": {
+     "drawn": 7.8,
+     "axis": 7.6
+    },
+    "D015": {
+     "drawn": 7.8,
+     "axis": 2.5
+    },
+    "D012": {
+     "drawn": 7.8,
+     "axis": 2.9
+    },
+    "D016": {
+     "drawn": 7.7,
+     "axis": 2.6
+    },
+    "D013": {
+     "drawn": 7.7,
+     "axis": 2.5
+    },
+    "B002": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q001": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q002": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q004": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q005": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q006": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q007": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E001": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E003": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E005": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "B004": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "Q003": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E002": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E004": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E006": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E007": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E008": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E009": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E010": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E011": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E012": {
+     "drawn": 7.6,
+     "axis": 0
+    },
+    "E015": {
+     "drawn": 7.6,
+     "axis": 2
+    },
+    "D009": {
+     "drawn": 7.5,
+     "axis": 2.6
+    },
+    "A005": {
+     "drawn": 7.5,
+     "axis": 0
+    },
+    "R022": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "R021": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "R023": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "R024": {
+     "drawn": 7.2,
+     "axis": 6.5
+    },
+    "A027": {
+     "drawn": 7.1,
+     "axis": 0
+    },
+    "B006": {
+     "drawn": 7.1,
+     "axis": 6.9
+    },
+    "G001": {
+     "drawn": 7.1,
+     "axis": 6.7
+    },
+    "D001": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "D018": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "D019": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "D020": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "D021": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "D008": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "D014": {
+     "drawn": 6.3,
+     "axis": 2.5
+    },
+    "E016": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "E017": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "E018": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "B001": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "E013": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "E014": {
+     "drawn": 6.3,
+     "axis": 0
+    },
+    "A007": {
+     "drawn": 5.4,
+     "axis": 0
+    },
+    "D002": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D003": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D004": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D005": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D006": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "D007": {
+     "drawn": 5.3,
+     "axis": 0
+    },
+    "X002": {
+     "drawn": 5.2,
+     "axis": 3.6
+    },
+    "X001": {
+     "drawn": 5.2,
+     "axis": 0
+    },
+    "W002": {
+     "drawn": 5.1,
+     "axis": 3.7
+    },
+    "W005": {
+     "drawn": 5.1,
+     "axis": 3.7
+    },
+    "G009": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G002": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G003": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G004": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G005": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G006": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G007": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "G008": {
+     "drawn": 5,
+     "axis": 0
+    },
+    "R017": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R018": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R019": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R020": {
+     "drawn": 4.8,
+     "axis": 4.5
+    },
+    "R025": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R026": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R027": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R028": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R029": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R030": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R031": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R032": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R033": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R034": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R035": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R036": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R037": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R038": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R039": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R040": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R041": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R042": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R043": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "R044": {
+     "drawn": 4.5,
+     "axis": 0
+    },
+    "W008": {
+     "drawn": 4.5,
+     "axis": 2.9
+    },
+    "W011": {
+     "drawn": 4.5,
+     "axis": 2.9
+    },
+    "R012": {
+     "drawn": 4.5,
+     "axis": 2.1
+    },
+    "R011": {
+     "drawn": 4.5,
+     "axis": 2.1
+    },
+    "R010": {
+     "drawn": 4.4,
+     "axis": 2.1
+    },
+    "R009": {
+     "drawn": 4.4,
+     "axis": 2.1
+    },
+    "F004": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F005": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F006": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F007": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F008": {
+     "drawn": 3.8,
+     "axis": 2.5
+    },
+    "F009": {
+     "drawn": 3.8,
+     "axis": 2.5
+    },
+    "F010": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F011": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F012": {
+     "drawn": 3.8,
+     "axis": 2.5
+    },
+    "F013": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F014": {
+     "drawn": 3.8,
+     "axis": 2.5
+    },
+    "F015": {
+     "drawn": 3.8,
+     "axis": 3.5
+    },
+    "F016": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F017": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F018": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F019": {
+     "drawn": 3.8,
+     "axis": 3.5
+    },
+    "F020": {
+     "drawn": 3.8,
+     "axis": 2.5
+    },
+    "F021": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F022": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F023": {
+     "drawn": 3.8,
+     "axis": 3.5
+    },
+    "F024": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F025": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F026": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F027": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "F028": {
+     "drawn": 3.8,
+     "axis": 0
+    },
+    "R004": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R015": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R016": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R013": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R014": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R002": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R003": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "R001": {
+     "drawn": 3.6,
+     "axis": 3.3
+    },
+    "F002": {
+     "drawn": 3.1,
+     "axis": 0
+    },
+    "F003": {
+     "drawn": 3.1,
+     "axis": 0
+    },
+    "F001": {
+     "drawn": 3.1,
+     "axis": 0
+    }
+   },
+   "elbows": 197,
    "jogs_smoothed": [
     {
      "cable": "A024",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "A024",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "A025",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "A025",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 0.2
+     "mm": 0.2,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 1
+     "mm": 1,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "A028",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "A030",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "A030",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "A030",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "X002",
-     "mm": 8
+     "mm": 8,
+     "how": "diagonal"
     },
     {
      "cable": "D009",
-     "mm": 3.5
+     "mm": 3.5,
+     "how": "collapsed"
     },
     {
      "cable": "D009",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 0.7
+     "mm": 0.7,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "D010",
-     "mm": 15.9
+     "mm": 15.9,
+     "how": "diagonal"
     },
     {
      "cable": "D011",
-     "mm": 0.7
+     "mm": 0.7,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 3
+     "mm": 3,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 3.5
+     "mm": 3.5,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "D011",
-     "mm": 14.5
+     "mm": 14.5,
+     "how": "diagonal"
     },
     {
      "cable": "D012",
-     "mm": 3.9
+     "mm": 3.9,
+     "how": "collapsed"
     },
     {
      "cable": "D012",
-     "mm": 5.4
+     "mm": 5.4,
+     "how": "collapsed"
     },
     {
      "cable": "D013",
-     "mm": 1.9
+     "mm": 1.9,
+     "how": "collapsed"
     },
     {
      "cable": "D013",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "D014",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "D015",
-     "mm": 1.9
+     "mm": 1.9,
+     "how": "collapsed"
     },
     {
      "cable": "D015",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "D016",
-     "mm": 2.3
+     "mm": 2.3,
+     "how": "collapsed"
     },
     {
      "cable": "D016",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "B005",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B005",
-     "mm": 6.5
+     "mm": 6.5,
+     "how": "collapsed"
     },
     {
      "cable": "B005",
-     "mm": 15.3
+     "mm": 15.3,
+     "how": "diagonal"
     },
     {
      "cable": "B005",
-     "mm": 15.7
+     "mm": 15.7,
+     "how": "diagonal"
     },
     {
      "cable": "B006",
-     "mm": 3.4
+     "mm": 3.4,
+     "how": "collapsed"
     },
     {
      "cable": "B006",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B006",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "B006",
-     "mm": 8.4
+     "mm": 8.4,
+     "how": "diagonal"
     },
     {
      "cable": "B006",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "B007",
-     "mm": 1.2
+     "mm": 1.2,
+     "how": "collapsed"
     },
     {
      "cable": "B007",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B007",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B007",
-     "mm": 17.2
+     "mm": 17.2,
+     "how": "diagonal"
     },
     {
      "cable": "B008",
-     "mm": 0.8
+     "mm": 0.8,
+     "how": "collapsed"
     },
     {
      "cable": "B008",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B008",
-     "mm": 6.5
+     "mm": 6.5,
+     "how": "collapsed"
     },
     {
      "cable": "B008",
-     "mm": 15.3
+     "mm": 15.3,
+     "how": "diagonal"
     },
     {
      "cable": "B008",
-     "mm": 15.7
+     "mm": 15.7,
+     "how": "diagonal"
     },
     {
      "cable": "B009",
-     "mm": 2.6
+     "mm": 2.6,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 2.8
+     "mm": 2.8,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "B009",
-     "mm": 8.4
+     "mm": 8.4,
+     "how": "diagonal"
     },
     {
      "cable": "B009",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "B010",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B010",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B010",
-     "mm": 17.2
+     "mm": 17.2,
+     "how": "diagonal"
     },
     {
      "cable": "B011",
-     "mm": 2.8
+     "mm": 2.8,
+     "how": "collapsed"
     },
     {
      "cable": "B011",
-     "mm": 5.2
+     "mm": 5.2,
+     "how": "collapsed"
     },
     {
      "cable": "B011",
-     "mm": 6.5
+     "mm": 6.5,
+     "how": "collapsed"
     },
     {
      "cable": "B011",
-     "mm": 15.3
+     "mm": 15.3,
+     "how": "diagonal"
     },
     {
      "cable": "B011",
-     "mm": 15.7
+     "mm": 15.7,
+     "how": "diagonal"
     },
     {
      "cable": "B012",
-     "mm": 2.4
+     "mm": 2.4,
+     "how": "collapsed"
     },
     {
      "cable": "B012",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "B012",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "B012",
-     "mm": 8.4
+     "mm": 8.4,
+     "how": "diagonal"
     },
     {
      "cable": "B012",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "F008",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F009",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F012",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F014",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F015",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F015",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "F019",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F019",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "F020",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F023",
-     "mm": 5
+     "mm": 5,
+     "how": "collapsed"
     },
     {
      "cable": "F023",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "E015",
-     "mm": 4
+     "mm": 4,
+     "how": "collapsed"
     },
     {
      "cable": "E019",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "E019",
-     "mm": 5.4
+     "mm": 5.4,
+     "how": "collapsed"
     },
     {
      "cable": "G001",
-     "mm": 15
+     "mm": 15,
+     "how": "diagonal"
     },
     {
      "cable": "R001",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R002",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R003",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R004",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R009",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R010",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R011",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R012",
-     "mm": 4.2
+     "mm": 4.2,
+     "how": "collapsed"
     },
     {
      "cable": "R013",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R014",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R015",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R016",
-     "mm": 7.2
+     "mm": 7.2,
+     "how": "diagonal"
     },
     {
      "cable": "R017",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R018",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R019",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R020",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R021",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R021",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "R022",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R022",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "R023",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R023",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "R024",
-     "mm": 10
+     "mm": 10,
+     "how": "diagonal"
     },
     {
      "cable": "R024",
-     "mm": 14.2
+     "mm": 14.2,
+     "how": "diagonal"
     },
     {
      "cable": "W002",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W002",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W002",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W002",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 3.7
+     "mm": 3.7,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W005",
-     "mm": 5.3
+     "mm": 5.3,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "W008",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 2.1
+     "mm": 2.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     },
     {
      "cable": "W011",
-     "mm": 5.1
+     "mm": 5.1,
+     "how": "collapsed"
     }
    ],
    "harnesses": [
@@ -5258,6 +7028,44 @@
      ]
     }
    ],
+   "depth_breaks": {
+    "R002": [
+     474.3
+    ],
+    "R003": [
+     600.3
+    ],
+    "R004": [
+     708.6
+    ],
+    "R021": [
+     119.2
+    ],
+    "R022": [
+     119.2
+    ],
+    "R023": [
+     119.2
+    ],
+    "R017": [
+     154.5
+    ],
+    "R013": [
+     58.2
+    ],
+    "R018": [
+     154.5
+    ],
+    "R014": [
+     58.2
+    ],
+    "R019": [
+     154.5
+    ],
+    "R015": [
+     58.2
+    ]
+   },
    "device_precision_mm": [
     {
      "id": "GNSS-SPL",
@@ -5317,7 +7125,7 @@
     {
      "id": "AGENTS",
      "kind": "shelf",
-     "mm": 44.4
+     "mm": 0
     },
     {
      "id": "AGENT-W1",
@@ -5738,30 +7546,19 @@
    "audit": {
     "failures": 0,
     "times": {
-     "clearance": 2.276,
-     "crowding": 20.913,
-     "cover": 0.541,
+     "clearance": 2.44,
+     "crowding": 22.702,
+     "cover": 0.488,
      "terminals": 0.001,
-     "loose": 0.008,
-     "folds": 0.245,
-     "self": 0.189,
-     "wobble": 0,
+     "loose": 0.009,
+     "folds": 0.177,
+     "self": 0.164,
+     "wobble": 0.001,
      "seats": 0,
-     "supports": 30.054,
-     "depth": 0.008
+     "supports": 34.203,
+     "depth": 0.011
     },
     "crowding_excused": [
-     {
-      "a": "A011",
-      "b": "B003.plug0 (rod)",
-      "where": "bend",
-      "gap_px": -0.01,
-      "depth_mm": 322.7,
-      "screen": [
-       1044.9,
-       754.8
-      ]
-     },
      {
       "a": "A022",
       "b": "E016",
@@ -5771,29 +7568,20 @@
       "screen": [
        984.3,
        481.1
-      ]
+      ],
+      "review": "the two cables cross 194 mm apart in depth in open air; one reads behind the other"
      },
      {
-      "a": "B003",
-      "b": "A018",
+      "a": "X002",
+      "b": "E015",
       "where": "start",
-      "gap_px": 0.09,
-      "depth_mm": 347,
+      "gap_px": -0.03,
+      "depth_mm": 897.2,
       "screen": [
-       1045.9,
-       763.7
-      ]
-     },
-     {
-      "a": "G001",
-      "b": "A017",
-      "where": "end",
-      "gap_px": -0.09,
-      "depth_mm": 483.2,
-      "screen": [
-       1060.3,
-       753.1
-      ]
+       971.8,
+       406.7
+      ],
+      "review": "the two cables cross 897 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "Q003",
@@ -5804,7 +7592,8 @@
       "screen": [
        1082,
        580.7
-      ]
+      ],
+      "review": "the two cables cross 232 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "Q003",
@@ -5815,40 +7604,8 @@
       "screen": [
        1081.6,
        580.5
-      ]
-     },
-     {
-      "a": "X002",
-      "b": "E005",
-      "where": "start",
-      "gap_px": -0.15,
-      "depth_mm": 896.1,
-      "screen": [
-       972.4,
-       405.2
-      ]
-     },
-     {
-      "a": "A007",
-      "b": "B003.plug0 (rod)",
-      "where": "bend",
-      "gap_px": 0.15,
-      "depth_mm": 331.4,
-      "screen": [
-       1049.7,
-       754.5
-      ]
-     },
-     {
-      "a": "B002",
-      "b": "rack.post (rod)",
-      "where": "end",
-      "gap_px": -0.17,
-      "depth_mm": 76.7,
-      "screen": [
-       1041.1,
-       756.9
-      ]
+      ],
+      "review": "the two cables cross 142 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "D020",
@@ -5859,128 +7616,20 @@
       "screen": [
        1075.2,
        595
-      ]
+      ],
+      "review": "the two cables cross 234 mm apart in depth in open air; one reads behind the other"
      },
      {
-      "a": "B001",
-      "b": "A001",
-      "where": "end",
-      "gap_px": 0.22,
-      "depth_mm": 194.7,
-      "screen": [
-       1042.1,
-       771.9
-      ]
-     },
-     {
-      "a": "B001",
-      "b": "rack.post (rod)",
-      "where": "bend",
-      "gap_px": 0.28,
-      "depth_mm": 69.6,
-      "screen": [
-       1040.7,
-       729.4
-      ]
-     },
-     {
-      "a": "B003",
-      "b": "A029",
-      "where": "end",
-      "gap_px": 0.28,
-      "depth_mm": 344.6,
-      "screen": [
-       1044.8,
-       764.4
-      ]
-     },
-     {
-      "a": "A022",
-      "b": "A001",
+      "a": "X002",
+      "b": "E005",
       "where": "start",
-      "gap_px": 0.36,
-      "depth_mm": 311.2,
+      "gap_px": -0.33,
+      "depth_mm": 907.3,
       "screen": [
-       1017,
-       764.9
-      ]
-     },
-     {
-      "a": "D019",
-      "b": "E012",
-      "where": "end",
-      "gap_px": 0.36,
-      "depth_mm": 377.2,
-      "screen": [
-       1035.6,
-       534.9
-      ]
-     },
-     {
-      "a": "A007",
-      "b": "G001",
-      "where": "bend",
-      "gap_px": 0.38,
-      "depth_mm": 458,
-      "screen": [
-       1050.5,
-       508.7
-      ]
-     },
-     {
-      "a": "B003",
-      "b": "A012",
-      "where": "end",
-      "gap_px": 0.41,
-      "depth_mm": 343.8,
-      "screen": [
-       1044.5,
-       764.6
-      ]
-     },
-     {
-      "a": "B003",
-      "b": "A014",
-      "where": "start",
-      "gap_px": 0.43,
-      "depth_mm": 344,
-      "screen": [
-       1046.9,
-       762.9
-      ]
-     },
-     {
-      "a": "E016",
-      "b": "D010",
-      "where": "bend",
-      "gap_px": 0.49,
-      "depth_mm": 869.2,
-      "screen": [
-       900.2,
-       461.3
-      ]
-     },
-     {
-      "a": "E008",
-      "b": "D010",
-      "where": "bend",
-      "gap_px": 0.55,
-      "depth_mm": 869.9,
-      "screen": [
-       901.7,
-       460.2
-      ]
-     },
-     {
-      "a": "Q003",
-      "b": "F007",
-      "where": "end",
-      "gap_px": 0.61,
-      "depth_mm": 88.4,
-      "screen": [
-       1069.7,
-       552.9
-      ]
+       971.3,
+       406.2
+      ],
+      "review": "the two cables cross 907 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "W005",
@@ -5991,7 +7640,8 @@
       "screen": [
        651.2,
        340
-      ]
+      ],
+      "review": "the two cables cross 15 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "A006",
@@ -6002,29 +7652,8 @@
       "screen": [
        1136.4,
        435.6
-      ]
-     },
-     {
-      "a": "B003",
-      "b": "A016",
-      "where": "start",
-      "gap_px": 0.89,
-      "depth_mm": 342.5,
-      "screen": [
-       1045.9,
-       763.7
-      ]
-     },
-     {
-      "a": "X002",
-      "b": "F024",
-      "where": "start",
-      "gap_px": 0.93,
-      "depth_mm": 891.8,
-      "screen": [
-       973,
-       405.4
-      ]
+      ],
+      "review": "the two cables cross 100 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "W011",
@@ -6035,7 +7664,20 @@
       "screen": [
        376.4,
        219.9
-      ]
+      ],
+      "review": "the two cables cross 13 mm apart in depth in open air; one reads behind the other"
+     },
+     {
+      "a": "X002",
+      "b": "E003",
+      "where": "start",
+      "gap_px": 0.96,
+      "depth_mm": 912.2,
+      "screen": [
+       971.3,
+       406.2
+      ],
+      "review": "the two cables cross 912 mm apart in depth in open air; one reads behind the other"
      },
      {
       "a": "A007",
@@ -6046,18 +7688,8 @@
       "screen": [
        939.2,
        458.5
-      ]
-     },
-     {
-      "a": "B003",
-      "b": "rack.post (rod)",
-      "where": "end",
-      "gap_px": -3.99,
-      "depth_mm": 418.5,
-      "screen": [
-       1045,
-       764.2
-      ]
+      ],
+      "review": "the cable passes 86 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "G003",
@@ -6068,18 +7700,8 @@
       "screen": [
        1085.2,
        543.9
-      ]
-     },
-     {
-      "a": "B003",
-      "b": "RACK-EARTH (rod)",
-      "where": "end",
-      "gap_px": -4.43,
-      "depth_mm": 384.9,
-      "screen": [
-       1044.8,
-       764.4
-      ]
+      ],
+      "review": "the cable runs 267 mm off the table top's edge; its outline is clear of the edge"
      },
      {
       "a": "E016",
@@ -6090,7 +7712,8 @@
       "screen": [
        936.6,
        703
-      ]
+      ],
+      "review": "the cable passes 70 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "A001",
@@ -6101,18 +7724,8 @@
       "screen": [
        932.5,
        703.5
-      ]
-     },
-     {
-      "a": "Q003",
-      "b": "table.top (rod)",
-      "where": "end",
-      "gap_px": -8.46,
-      "depth_mm": 234.5,
-      "screen": [
-       1070.4,
-       553.2
-      ]
+      ],
+      "review": "the cable passes 63 mm in front of the rack post; its outline runs on unbroken over the post"
      },
      {
       "a": "D018",
@@ -6123,7 +7736,8 @@
       "screen": [
        1076,
        545.9
-      ]
+      ],
+      "review": "the cable runs 288 mm off the table top's edge; its outline is clear of the edge"
      },
      {
       "a": "F024",
@@ -6134,18 +7748,8 @@
       "screen": [
        1084.3,
        513.1
-      ]
-     },
-     {
-      "a": "E012",
-      "b": "table.top (rod)",
-      "where": "start",
-      "gap_px": -37.7,
-      "depth_mm": 481.6,
-      "screen": [
-       1058.9,
-       523.6
-      ]
+      ],
+      "review": "the cable runs 588 mm off the table top's edge; its outline is clear of the edge"
      },
      {
       "a": "E001",
@@ -6156,9 +7760,11 @@
       "screen": [
        1018.5,
        490.9
-      ]
+      ],
+      "review": "the cable runs 1044 mm off the table top's edge; its outline is clear of the edge"
      }
-    ]
+    ],
+    "crowding_not_reviewed": 0
    }
   }
  ],
@@ -6541,7 +8147,7 @@
     "max": [
      482.6,
      0,
-     785.8
+     830.2
     ]
    },
    "red": true,
@@ -14524,8 +16130,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 15,
-    "rear": 16
+    "front": 17,
+    "rear": 19
    },
    "bbox_mm": {
     "min": [
@@ -15005,7 +16611,7 @@
    ],
    "painter_items": {
     "front": 48,
-    "rear": 51
+    "rear": 50
    },
    "bbox_mm": {
     "min": [
@@ -15036,7 +16642,7 @@
     "rear"
    ],
    "painter_items": {
-    "front": 32,
+    "front": 34,
     "rear": 36
    },
    "bbox_mm": {
@@ -15068,8 +16674,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 17,
-    "rear": 18
+    "front": 19,
+    "rear": 19
    },
    "bbox_mm": {
     "min": [
@@ -15164,8 +16770,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 78,
-    "rear": 81
+    "front": 72,
+    "rear": 74
    },
    "bbox_mm": {
     "min": [
@@ -15196,8 +16802,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 54,
-    "rear": 56
+    "front": 55,
+    "rear": 57
    },
    "bbox_mm": {
     "min": [
@@ -15548,8 +17154,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 20,
-    "rear": 20
+    "front": 21,
+    "rear": 21
    },
    "bbox_mm": {
     "min": [
@@ -15581,7 +17187,7 @@
    ],
    "painter_items": {
     "front": 14,
-    "rear": 16
+    "rear": 15
    },
    "bbox_mm": {
     "min": [
@@ -15612,8 +17218,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 16,
-    "rear": 17
+    "front": 17,
+    "rear": 18
    },
    "bbox_mm": {
     "min": [
@@ -15644,8 +17250,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 8,
-    "rear": 8
+    "front": 10,
+    "rear": 10
    },
    "bbox_mm": {
     "min": [
@@ -15676,8 +17282,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 19,
-    "rear": 20
+    "front": 17,
+    "rear": 18
    },
    "bbox_mm": {
     "min": [
@@ -15708,7 +17314,7 @@
     "rear"
    ],
    "painter_items": {
-    "front": 23,
+    "front": 24,
     "rear": 25
    },
    "bbox_mm": {
@@ -15740,8 +17346,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 10,
-    "rear": 10
+    "front": 12,
+    "rear": 12
    },
    "bbox_mm": {
     "min": [
@@ -15772,7 +17378,7 @@
     "rear"
    ],
    "painter_items": {
-    "front": 20,
+    "front": 19,
     "rear": 20
    },
    "bbox_mm": {
@@ -16284,8 +17890,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 78,
-    "rear": 78
+    "front": 82,
+    "rear": 81
    },
    "bbox_mm": {
     "min": [
@@ -16444,8 +18050,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 66,
-    "rear": 71
+    "front": 68,
+    "rear": 72
    },
    "bbox_mm": {
     "min": [
@@ -16476,8 +18082,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 46,
-    "rear": 46
+    "front": 42,
+    "rear": 42
    },
    "bbox_mm": {
     "min": [
@@ -16604,8 +18210,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 51,
-    "rear": 53
+    "front": 47,
+    "rear": 49
    },
    "bbox_mm": {
     "min": [
@@ -16732,8 +18338,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 68,
-    "rear": 68
+    "front": 64,
+    "rear": 66
    },
    "bbox_mm": {
     "min": [
@@ -17500,8 +19106,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 82,
-    "rear": 86
+    "front": 89,
+    "rear": 92
    },
    "bbox_mm": {
     "min": [
@@ -17820,14 +19426,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 11,
+    "front": 12,
     "rear": 12
    },
    "bbox_mm": {
     "min": [
      -19.8,
      -27.3,
-     476.4
+     475.8
     ],
     "max": [
      99.6,
@@ -17852,14 +19458,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 12,
-    "rear": 12
+    "front": 13,
+    "rear": 13
    },
    "bbox_mm": {
     "min": [
      -19.8,
      -27.3,
-     476
+     475.8
     ],
     "max": [
      156.3,
@@ -17884,14 +19490,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 13,
-    "rear": 13
+    "front": 14,
+    "rear": 14
    },
    "bbox_mm": {
     "min": [
      -19.8,
      -27.3,
-     475.9
+     475.8
     ],
     "max": [
      261.3,
@@ -17923,7 +19529,7 @@
     "min": [
      -19.8,
      -27.3,
-     475.9
+     475.8
     ],
     "max": [
      366.3,
@@ -17948,7 +19554,7 @@
     "rear"
    ],
    "painter_items": {
-    "front": 13,
+    "front": 14,
     "rear": 14
    },
    "bbox_mm": {
@@ -18045,7 +19651,7 @@
    ],
    "painter_items": {
     "front": 18,
-    "rear": 18
+    "rear": 17
    },
    "bbox_mm": {
     "min": [
@@ -18076,8 +19682,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 14,
-    "rear": 14
+    "front": 12,
+    "rear": 12
    },
    "bbox_mm": {
     "min": [
@@ -18108,8 +19714,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 15,
-    "rear": 16
+    "front": 13,
+    "rear": 14
    },
    "bbox_mm": {
     "min": [
@@ -18140,8 +19746,8 @@
     "rear"
    ],
    "painter_items": {
-    "front": 16,
-    "rear": 17
+    "front": 14,
+    "rear": 15
    },
    "bbox_mm": {
     "min": [
@@ -18204,14 +19810,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 15,
-    "rear": 15
+    "front": 14,
+    "rear": 14
    },
    "bbox_mm": {
     "min": [
      -28.8,
      -33.3,
-     476
+     475.8
     ],
     "max": [
      307.6,
@@ -18236,14 +19842,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 16,
-    "rear": 17
+    "front": 15,
+    "rear": 16
    },
    "bbox_mm": {
     "min": [
      -28.8,
      -33.3,
-     475.9
+     475.8
     ],
     "max": [
      326.6,
@@ -18269,13 +19875,13 @@
    ],
    "painter_items": {
     "front": 17,
-    "rear": 18
+    "rear": 17
    },
    "bbox_mm": {
     "min": [
      -28.8,
      -33.3,
-     475.9
+     475.8
     ],
     "max": [
      346.6,
@@ -18300,14 +19906,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 19,
+    "front": 20,
     "rear": 20
    },
    "bbox_mm": {
     "min": [
      -28.8,
      -33.3,
-     475.9
+     475.8
     ],
     "max": [
      448.8,
@@ -18333,7 +19939,7 @@
    ],
    "painter_items": {
     "front": 13,
-    "rear": 14
+    "rear": 13
    },
    "bbox_mm": {
     "min": [
@@ -18365,7 +19971,7 @@
    ],
    "painter_items": {
     "front": 14,
-    "rear": 15
+    "rear": 14
    },
    "bbox_mm": {
     "min": [
@@ -18397,7 +20003,7 @@
    ],
    "painter_items": {
     "front": 15,
-    "rear": 17
+    "rear": 16
    },
    "bbox_mm": {
     "min": [
@@ -18429,7 +20035,7 @@
    ],
    "painter_items": {
     "front": 19,
-    "rear": 20
+    "rear": 19
    },
    "bbox_mm": {
     "min": [
@@ -18460,14 +20066,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 15,
+    "front": 14,
     "rear": 15
    },
    "bbox_mm": {
     "min": [
      -34.8,
      -88.3,
-     479.2
+     478.8
     ],
     "max": [
      306.6,
@@ -18492,14 +20098,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 17,
+    "front": 16,
     "rear": 16
    },
    "bbox_mm": {
     "min": [
      -34.8,
      -88.3,
-     479
+     478.8
     ],
     "max": [
      325.6,
@@ -18524,14 +20130,14 @@
     "rear"
    ],
    "painter_items": {
-    "front": 18,
+    "front": 17,
     "rear": 17
    },
    "bbox_mm": {
     "min": [
      -34.8,
      -88.3,
-     478.9
+     478.8
     ],
     "max": [
      345.6,
@@ -18563,7 +20169,7 @@
     "min": [
      -34.8,
      -88.3,
-     478.9
+     478.8
     ],
     "max": [
      448.8,
@@ -20042,8 +21648,12 @@
   {
    "key": "GTS003 (lab label)",
    "pn": "GTS003 (lab label)",
+   "group": "Radios",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 2,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 2,
    "missing": 0,
    "not_drawn": false
@@ -20051,17 +21661,26 @@
   {
    "key": "GTST002B (lab label)",
    "pn": "GTST002B (lab label)",
+   "group": "Radios",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 1,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 1,
    "missing": 0,
-   "not_drawn": false
+   "not_drawn": false,
+   "ceragon_pn": "GTST002B"
   },
   {
    "key": "GTST003 (lab label)",
    "pn": "GTST003 (lab label)",
+   "group": "Radios",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 1,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 1,
    "missing": 0,
    "not_drawn": false
@@ -20069,8 +21688,12 @@
   {
    "key": "GTSTU022 / GTSTU023",
    "pn": "GTSTU022 / GTSTU023",
+   "group": "Radios",
    "needed": 0,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 0,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20079,8 +21702,12 @@
   {
    "key": "MultiHaul TG N367 (MH-N367-CCP-PoE-MWB class)",
    "pn": "MultiHaul TG N367 (MH-N367-CCP-PoE-MWB class)",
+   "group": "Radios",
    "needed": 7,
+   "unit": "pcs",
    "in_stock": 7,
+   "in_stock_source": "contained",
+   "short": 0,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20089,8 +21716,12 @@
   {
    "key": "Ceragon IP-50CX (band TBC)",
    "pn": "Ceragon IP-50CX (band TBC)",
+   "group": "Radios",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 8,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 8,
    "missing": 0,
    "not_drawn": false
@@ -20098,8 +21729,12 @@
   {
    "key": "EH-PoE-DC-Adaptor-10",
    "pn": "EH-PoE-DC-Adaptor-10",
+   "group": "Power",
    "needed": 10,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 10,
    "drawn": 10,
    "missing": 10,
    "not_drawn": false
@@ -20107,8 +21742,12 @@
   {
    "key": "RCP-1UI + 2 x RCP-1000-48",
    "pn": "RCP-1UI + 2 x RCP-1000-48",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20116,8 +21755,12 @@
   {
    "key": "DCD1M (suffix TBC; breakers 5 A max)",
    "pn": "DCD1M (suffix TBC; breakers 5 A max)",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20125,8 +21768,12 @@
   {
    "key": "AX-IN-10G-60W-AC-PoE-xx (plug per region)",
    "pn": "AX-IN-10G-60W-AC-PoE-xx (plug per region)",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20134,8 +21781,12 @@
   {
    "key": "RCP-1UI + RCP-1000-48 wired -48 V",
    "pn": "RCP-1UI + RCP-1000-48 wired -48 V",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20143,8 +21794,12 @@
   {
    "key": "N250110-N-0803",
    "pn": "N250110-N-0803",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20152,8 +21807,12 @@
   {
    "key": "GMT 3 A (rating to confirm)",
    "pn": "GMT 3 A (rating to confirm)",
+   "group": "Power",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 6,
    "missing": 6,
    "not_drawn": false
@@ -20161,8 +21820,12 @@
   {
    "key": "part TBC · line 14",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20170,8 +21833,12 @@
   {
    "key": "Ceragon (part TBC)",
    "pn": "Ceragon (part TBC)",
+   "group": "Power",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20179,8 +21846,12 @@
   {
    "key": "part TBC · line 16",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 2,
    "missing": 2,
    "not_drawn": false
@@ -20188,8 +21859,12 @@
   {
    "key": "part TBC · line 17",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 2,
    "missing": 2,
    "not_drawn": false
@@ -20197,8 +21872,12 @@
   {
    "key": "Raritan PX3-5260R class",
    "pn": "Raritan PX3-5260R class",
+   "group": "Power",
    "needed": 3,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 3,
    "drawn": 3,
    "missing": 3,
    "not_drawn": false
@@ -20206,8 +21885,12 @@
   {
    "key": "lab-supplied (part TBC)",
    "pn": "lab-supplied (part TBC)",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20215,8 +21898,12 @@
   {
    "key": "part TBC · line 20",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20225,8 +21912,12 @@
   {
    "key": "part TBC · line 21",
    "pn": "part TBC",
+   "group": "Rack",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20234,8 +21925,12 @@
   {
    "key": "P014-006",
    "pn": "P014-006",
+   "group": "Power",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 2,
    "missing": 2,
    "not_drawn": false
@@ -20243,8 +21938,12 @@
   {
    "key": "P014-010",
    "pn": "P014-010",
+   "group": "Power",
    "needed": 5,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 5,
    "drawn": 5,
    "missing": 5,
    "not_drawn": false
@@ -20252,8 +21951,12 @@
   {
    "key": "P004-006",
    "pn": "P004-006",
+   "group": "Power",
    "needed": 6,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 6,
    "drawn": 6,
    "missing": 6,
    "not_drawn": false
@@ -20261,8 +21964,12 @@
   {
    "key": "P004-010",
    "pn": "P004-010",
+   "group": "Power",
    "needed": 12,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 12,
    "drawn": 12,
    "missing": 12,
    "not_drawn": false
@@ -20270,8 +21977,12 @@
   {
    "key": "P004-015",
    "pn": "P004-015",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20279,8 +21990,12 @@
   {
    "key": "CORD-60309-C19-3M (part TBC)",
    "pn": "CORD-60309-C19-3M (part TBC)",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20288,8 +22003,12 @@
   {
    "key": "Belden 8461",
    "pn": "Belden 8461",
+   "group": "Power",
    "needed": 60.96,
+   "unit": "m",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 60.96,
    "drawn": 18,
    "missing": 18,
    "not_drawn": false
@@ -20297,8 +22016,12 @@
   {
    "key": "Phoenix 3200519",
    "pn": "Phoenix 3200519",
+   "group": "Power",
    "needed": 80,
+   "unit": "ferrule",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 80,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20307,8 +22030,12 @@
   {
    "key": "Phoenix MSTB 2.5/4-STF-5.08 class (pitch 5.08 / 7.62 mm TBC)",
    "pn": "Phoenix MSTB 2.5/4-STF-5.08 class (pitch 5.08 / 7.62 mm TBC)",
+   "group": "Power",
    "needed": 5,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 5,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20316,8 +22043,12 @@
   {
    "key": "part TBC · line 30",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 2,
    "missing": 2,
    "not_drawn": false
@@ -20325,8 +22056,12 @@
   {
    "key": "part TBC · line 31",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 13,
+   "unit": "m",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 13,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20334,8 +22069,12 @@
   {
    "key": "part TBC · line 32",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 11,
+   "unit": "m",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 11,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20343,8 +22082,12 @@
   {
    "key": "part TBC · line 33",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 18,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 18,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20353,8 +22096,12 @@
   {
    "key": "part TBC · line 34",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20362,8 +22109,12 @@
   {
    "key": "part TBC · line 35",
    "pn": "part TBC",
+   "group": "Power",
    "needed": 22,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 22,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20372,8 +22123,12 @@
   {
    "key": "part TBC (rack vendor kit)",
    "pn": "part TBC (rack vendor kit)",
+   "group": "Power",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20381,8 +22136,12 @@
   {
    "key": "M4350-24F4V (XSM4328FV)",
    "pn": "M4350-24F4V (XSM4328FV)",
+   "group": "Network",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20390,8 +22149,12 @@
   {
    "key": "M4250-26G4XF-PoE+ (GSM4230PX)",
    "pn": "M4250-26G4XF-PoE+ (GSM4230PX)",
+   "group": "Network",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20399,8 +22162,12 @@
   {
    "key": "AGM734-10000S",
    "pn": "AGM734-10000S",
+   "group": "Network",
    "needed": 6,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 6,
    "drawn": 6,
    "missing": 6,
    "not_drawn": false
@@ -20408,17 +22175,26 @@
   {
    "key": "AX-SFP+10G-MM",
    "pn": "AX-SFP+10G-MM",
+   "group": "Network",
    "needed": 6,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 6,
    "drawn": 6,
    "missing": 6,
-   "not_drawn": false
+   "not_drawn": false,
+   "ceragon_pn": "VSFP020"
   },
   {
    "key": "AXM761-10000S",
    "pn": "AXM761-10000S",
+   "group": "Network",
    "needed": 14,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 14,
    "drawn": 14,
    "missing": 14,
    "not_drawn": false
@@ -20426,8 +22202,12 @@
   {
    "key": "host NIC optic",
    "pn": "host NIC optic",
+   "group": "Network",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20435,8 +22215,12 @@
   {
    "key": "FZ2ERLNLNSNM002",
    "pn": "FZ2ERLNLNSNM002",
+   "group": "Network",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20444,8 +22228,12 @@
   {
    "key": "FZ2ERLNLNSNM003",
    "pn": "FZ2ERLNLNSNM003",
+   "group": "Network",
    "needed": 5,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 5,
    "drawn": 5,
    "missing": 5,
    "not_drawn": false
@@ -20453,8 +22241,12 @@
   {
    "key": "FZ2ERLNLNSNM005",
    "pn": "FZ2ERLNLNSNM005",
+   "group": "Network",
    "needed": 6,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 6,
    "drawn": 6,
    "missing": 6,
    "not_drawn": false
@@ -20462,8 +22254,12 @@
   {
    "key": "FZ2ERLNLNSNM007",
    "pn": "FZ2ERLNLNSNM007",
+   "group": "Network",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 2,
    "missing": 2,
    "not_drawn": false
@@ -20471,8 +22267,12 @@
   {
    "key": "AXC763-10000S",
    "pn": "AXC763-10000S",
+   "group": "Network",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20480,8 +22280,12 @@
   {
    "key": "STP6X1MBU",
    "pn": "STP6X1MBU",
+   "group": "Network",
    "needed": 3,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 3,
    "drawn": 3,
    "missing": 3,
    "not_drawn": false
@@ -20489,8 +22293,12 @@
   {
    "key": "STP6X2MBU",
    "pn": "STP6X2MBU",
+   "group": "Network",
    "needed": 18,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 18,
    "drawn": 18,
    "missing": 18,
    "not_drawn": false
@@ -20498,8 +22306,12 @@
   {
    "key": "STP6X3MBU",
    "pn": "STP6X3MBU",
+   "group": "Network",
    "needed": 10,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 10,
    "drawn": 10,
    "missing": 10,
    "not_drawn": false
@@ -20507,8 +22319,12 @@
   {
    "key": "STP6X7MBU",
    "pn": "STP6X7MBU",
+   "group": "Network",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20516,8 +22332,12 @@
   {
    "key": "ZN2PD-02183-S+",
    "pn": "ZN2PD-02183-S+",
+   "group": "RF/IF",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20525,8 +22345,12 @@
   {
    "key": "BW-S1W2+",
    "pn": "BW-S1W2+",
+   "group": "RF/IF",
    "needed": 9,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 9,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20534,8 +22358,12 @@
   {
    "key": "BW-S3W2+",
    "pn": "BW-S3W2+",
+   "group": "RF/IF",
    "needed": 13,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 13,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20543,8 +22371,12 @@
   {
    "key": "BW-S4W2+",
    "pn": "BW-S4W2+",
+   "group": "RF/IF",
    "needed": 5,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 5,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20552,8 +22384,12 @@
   {
    "key": "BW-S5W2+",
    "pn": "BW-S5W2+",
+   "group": "RF/IF",
    "needed": 9,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 9,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20561,8 +22397,12 @@
   {
    "key": "BW-S7W2+",
    "pn": "BW-S7W2+",
+   "group": "RF/IF",
    "needed": 5,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 5,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20570,8 +22410,12 @@
   {
    "key": "BW-S8W2+",
    "pn": "BW-S8W2+",
+   "group": "RF/IF",
    "needed": 9,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 9,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20579,8 +22423,12 @@
   {
    "key": "BW-S12W2+",
    "pn": "BW-S12W2+",
+   "group": "RF/IF",
    "needed": 5,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 5,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20588,8 +22436,12 @@
   {
    "key": "BW-S20W2+",
    "pn": "BW-S20W2+",
+   "group": "RF/IF",
    "needed": 18,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 18,
    "drawn": 16,
    "missing": 16,
    "not_drawn": false
@@ -20597,8 +22449,12 @@
   {
    "key": "BW-S30W2+",
    "pn": "BW-S30W2+",
+   "group": "RF/IF",
    "needed": 22,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 22,
    "drawn": 20,
    "missing": 20,
    "not_drawn": false
@@ -20606,8 +22462,12 @@
   {
    "key": "CBL-1FT-SMSM+",
    "pn": "CBL-1FT-SMSM+",
+   "group": "RF/IF",
    "needed": 4,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 4,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20615,8 +22475,12 @@
   {
    "key": "CBL-3FT-SMSM+",
    "pn": "CBL-3FT-SMSM+",
+   "group": "RF/IF",
    "needed": 20,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 20,
    "drawn": 20,
    "missing": 20,
    "not_drawn": false
@@ -20624,8 +22488,12 @@
   {
    "key": "CBL-4FT-SMSM+",
    "pn": "CBL-4FT-SMSM+",
+   "group": "RF/IF",
    "needed": 16,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 16,
    "drawn": 16,
    "missing": 16,
    "not_drawn": false
@@ -20633,8 +22501,12 @@
   {
    "key": "CBL-5FT-SMSM+",
    "pn": "CBL-5FT-SMSM+",
+   "group": "RF/IF",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20642,8 +22514,12 @@
   {
    "key": "ANNE-50+",
    "pn": "ANNE-50+",
+   "group": "RF/IF",
    "needed": 3,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 3,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20651,8 +22527,12 @@
   {
    "key": "BW-S2W2+",
    "pn": "BW-S2W2+",
+   "group": "Port-check kit",
    "needed": 4,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 4,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20661,8 +22541,12 @@
   {
    "key": "BW-S10W2+",
    "pn": "BW-S10W2+",
+   "group": "Port-check kit",
    "needed": 9,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 9,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20670,8 +22554,12 @@
   {
    "key": "PEWCA1003",
    "pn": "PEWCA1003",
+   "group": "IP-50 chain",
    "needed": 8,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 8,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20679,8 +22567,12 @@
   {
    "key": "SA18S10W-30",
    "pn": "SA18S10W-30",
+   "group": "IP-50 chain",
    "needed": 9,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 9,
    "drawn": 8,
    "missing": 8,
    "not_drawn": false
@@ -20688,8 +22580,12 @@
   {
    "key": "PEWCA1018 + FMAT4009-30 + 2.92 mm 10 dB fixed attenuator DC-40 GHz (part TBC)",
    "pn": "PEWCA1018 + FMAT4009-30 + 2.92 mm 10 dB fixed attenuator DC-40 GHz (part TBC)",
+   "group": "IP-50 chain",
    "needed": 0,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 0,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20698,8 +22594,12 @@
   {
    "key": "101898-00",
    "pn": "101898-00",
+   "group": "Timing",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20707,8 +22607,12 @@
   {
    "key": "RMALDCBS1X8",
    "pn": "RMALDCBS1X8",
+   "group": "Timing",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20716,8 +22620,12 @@
   {
    "key": "LMR-400 (part TBC)",
    "pn": "LMR-400 (part TBC)",
+   "group": "Timing",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20725,8 +22633,12 @@
   {
    "key": "part TBC (PolyPhaser / Times Microwave GPS class)",
    "pn": "part TBC (PolyPhaser / Times Microwave GPS class)",
+   "group": "Timing",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20734,8 +22646,12 @@
   {
    "key": "LMR-240 N 3 m (part TBC)",
    "pn": "LMR-240 N 3 m (part TBC)",
+   "group": "Timing",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20743,8 +22659,12 @@
   {
    "key": "RG-316 SMA 2 m (part TBC)",
    "pn": "RG-316 SMA 2 m (part TBC)",
+   "group": "Timing",
    "needed": 3,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 3,
    "drawn": 3,
    "missing": 3,
    "not_drawn": false
@@ -20752,8 +22672,12 @@
   {
    "key": "RG-316 SMA 2.5 m (part TBC)",
    "pn": "RG-316 SMA 2.5 m (part TBC)",
+   "group": "Timing",
    "needed": 4,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 4,
    "drawn": 4,
    "missing": 4,
    "not_drawn": false
@@ -20761,8 +22685,12 @@
   {
    "key": "lab PC · line 80",
    "pn": "lab PC",
+   "group": "Compute",
    "needed": 6,
+   "unit": "pcs",
    "in_stock": 6,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 6,
    "missing": 0,
    "not_drawn": false
@@ -20770,8 +22698,12 @@
   {
    "key": "lab server",
    "pn": "lab server",
+   "group": "Compute",
    "needed": 6,
+   "unit": "pcs",
    "in_stock": 6,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 6,
    "missing": 0,
    "not_drawn": false
@@ -20779,8 +22711,12 @@
   {
    "key": "lab servers",
    "pn": "lab servers",
+   "group": "Compute",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 2,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 2,
    "missing": 0,
    "not_drawn": false
@@ -20788,8 +22724,12 @@
   {
    "key": "lab PC · line 83",
    "pn": "lab PC",
+   "group": "Compute",
    "needed": 3,
+   "unit": "pcs",
    "in_stock": 3,
+   "in_stock_source": "status 'on hand'",
+   "short": 0,
    "drawn": 3,
    "missing": 0,
    "not_drawn": false
@@ -20797,8 +22737,12 @@
   {
    "key": "part TBC · line 84",
    "pn": "part TBC",
+   "group": "Compute",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20806,8 +22750,12 @@
   {
    "key": "StarTech 4POSTRACK42",
    "pn": "StarTech 4POSTRACK42",
+   "group": "Rack",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20815,8 +22763,12 @@
   {
    "key": "CABSHELFV1U",
    "pn": "CABSHELFV1U",
+   "group": "Rack",
    "needed": 3,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 3,
    "drawn": 3,
    "missing": 3,
    "not_drawn": false
@@ -20824,8 +22776,12 @@
   {
    "key": "AR8136BLK",
    "pn": "AR8136BLK",
+   "group": "Rack",
    "needed": 20,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 20,
    "drawn": 14,
    "missing": 14,
    "not_drawn": false
@@ -20833,8 +22789,12 @@
   {
    "key": "NCMHF1",
    "pn": "NCMHF1",
+   "group": "Rack",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -20842,8 +22802,12 @@
   {
    "key": "CABSCREWM6 (or equal)",
    "pn": "CABSCREWM6 (or equal)",
+   "group": "Rack",
    "needed": 100,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 100,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20852,8 +22816,12 @@
   {
    "key": "UNIRAILS1U",
    "pn": "UNIRAILS1U",
+   "group": "Rack",
    "needed": 7,
+   "unit": "pair",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 7,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20862,8 +22830,12 @@
   {
    "key": "part TBC · line 90",
    "pn": "part TBC",
+   "group": "Rack",
    "needed": 4,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 4,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20872,8 +22844,12 @@
   {
    "key": "VELCRO ONE-WRAP (or equal)",
    "pn": "VELCRO ONE-WRAP (or equal)",
+   "group": "Consumables",
    "needed": 250,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 250,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20882,8 +22858,12 @@
   {
    "key": "Brady M21-750-427",
    "pn": "Brady M21-750-427",
+   "group": "Consumables",
    "needed": 2,
+   "unit": "cartridge",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20892,8 +22872,12 @@
   {
    "key": "part TBC · line 93",
    "pn": "part TBC",
+   "group": "Consumables",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20902,8 +22886,12 @@
   {
    "key": "part TBC · line 94",
    "pn": "part TBC",
+   "group": "Consumables",
    "needed": 52,
+   "unit": "piece",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 52,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20912,8 +22900,12 @@
   {
    "key": "part TBC · line 95",
    "pn": "part TBC",
+   "group": "Consumables",
    "needed": 1,
+   "unit": "roll",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20922,8 +22914,12 @@
   {
    "key": "part TBC · line 96",
    "pn": "part TBC",
+   "group": "Consumables",
    "needed": 18,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 18,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20932,8 +22928,12 @@
   {
    "key": "part TBC · line 97",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20942,8 +22942,12 @@
   {
    "key": "part TBC · line 98",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20952,8 +22956,12 @@
   {
    "key": "ST-SMA3",
    "pn": "ST-SMA3",
+   "group": "Tools",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20962,8 +22970,12 @@
   {
    "key": "part TBC · line 100",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 2,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 2,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20972,8 +22984,12 @@
   {
    "key": "part TBC · line 101",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20982,8 +22998,12 @@
   {
    "key": "part TBC · line 102",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -20992,8 +23012,12 @@
   {
    "key": "part TBC · line 103",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21002,8 +23026,12 @@
   {
    "key": "part TBC · line 104",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21012,8 +23040,12 @@
   {
    "key": "CRIMPFOX 6 (1212034)",
    "pn": "CRIMPFOX 6 (1212034)",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21022,8 +23054,12 @@
   {
    "key": "part TBC · line 106",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21032,8 +23068,12 @@
   {
    "key": "part TBC · line 107",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21042,8 +23082,12 @@
   {
    "key": "part TBC · line 108",
    "pn": "part TBC",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21052,8 +23096,12 @@
   {
    "key": "BMP21-PLUS (or on hand)",
    "pn": "BMP21-PLUS (or on hand)",
+   "group": "Tools",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
@@ -21062,8 +23110,12 @@
   {
    "key": "FPL1026",
    "pn": "FPL1026",
+   "group": "Test",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -21071,8 +23123,12 @@
   {
    "key": "NRP18S",
    "pn": "NRP18S",
+   "group": "Test",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 1,
    "missing": 1,
    "not_drawn": false
@@ -21080,17 +23136,45 @@
   {
    "key": "NF-SF50+",
    "pn": "NF-SF50+",
+   "group": "Test",
    "needed": 1,
+   "unit": "pcs",
    "in_stock": 0,
+   "in_stock_source": "none",
+   "short": 1,
    "drawn": 0,
    "missing": 0,
    "not_drawn": true,
    "not_drawn_why": "test accessory (not modelled in the twin)"
   }
  ],
+ "page": {
+  "dark": {
+   "file": "poc1_anatomy.html",
+   "bytes": 8649120
+  },
+  "light": {
+   "file": "poc1_anatomy-light.html",
+   "bytes": 8649120
+  },
+  "part_numbers": 113,
+  "part_numbers_short": 102,
+  "caption": {
+   "front": "The PoC 1 conducted bench (UNITY6G-POC1-BP) from the front right: the 42U rack (65 devices) and the bench table (23 devices), with every device, every pad of the 44 pad stacks (84), every part in a port (55) and every one of the 184 cables of the digital twin drawn at its twin place. Devices sit at their twin position and size (within 0.5 mm); each cable ends on its two twin ports with its twin diameter, its centre line within 10 mm of the twin route where short lane jogs are eased, and within 18 mm where its corners are bent to the drawing's bend radius.",
+   "rear": "The same bench from the rear left: the rear of the rack with its power distribution and rear connectors, and the cabling between rack, wall and table. The lab wall is cut away: a section of it is kept behind its sockets, earth bar and arrestor, and where the GNSS lead comes down inside it from the roof antenna, with the skirting along the floor. Every item is drawn in both views."
+  },
+  "rule": "Missing, per part number: needed is the parts-list quantity summed over its lines, in stock is the procurement sheet's In-stock value where it is filled, otherwise the whole need when the parts-list status says 'on hand', otherwise 0; parts that ship inside drawn lab property (MultiHaul TG N367 (MH-N367-CCP-PoE-MWB class)) follow their hosts; the drawn instances are taken in id order and every one beyond the stock is drawn red (bulk cable run by run, in metres).",
+  "data_line": "Data: twin scene of 2026-12-06 15:05, parts list of 2026-12-06 15:05, procurement sheet of 2026-12-06 15:05 (file times, UTC); 102 of 113 part numbers short today."
+ },
  "audit": {
   "units_mm": 4,
   "crowd_depth_mm": 12,
   "failures": 0
+ },
+ "precision": {
+  "device_mm": 0,
+  "route_axis_mm": 9.4,
+  "route_bent_mm": 17.4,
+  "note": "route_axis: the eased polyline before its bends against the twin polyline; route_bent: the drawn centre line with its bends; both two-sided (Hausdorff), per cable in views[].route_deviation_mm"
  }
 }

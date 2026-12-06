@@ -58,7 +58,11 @@ function scaleShape(shape, f) {
   return out;
 }
 
-export function auditView(R, P, { crowd = [], cover = [], allow = [], links: extra = [], log = console.log, only = null } = {}) {
+// A reviewed pair: crowd_review.json beside this module lists, per view, the crowding pairs looked at in an 8x crop
+// ('<a> × <b> @ <where>': what the crop shows). A pair excused by the depth rule and not in the list is reported as
+// 'not reviewed' (listed for a look; it does not fail, so a new scene still builds).
+export const pairKey = (c) => `${c.a} × ${c.b} @ ${c.where}`;
+export function auditView(R, P, { crowd = [], cover = [], allow = [], links: extra = [], log = console.log, only = null, review = {} } = {}) {
   const times = {};
   const time = (name, fn, empty) => {
     if (only && !only.includes(name)) return empty;
@@ -99,9 +103,11 @@ export function auditView(R, P, { crowd = [], cover = [], allow = [], links: ext
   const excused = result.crowding.filter((c) => c.depth >= CROWD_DEPTH_MM);
   result.crowding = result.crowding.filter((c) => c.depth < CROWD_DEPTH_MM);
   log(A.report(result));
+  for (const c of excused) c.review = review[pairKey(c)] ?? null;
   if (excused.length) {
-    log(`crowding excused (lines ${CROWD_DEPTH_MM} mm or more apart in depth where they meet on screen): ${excused.length}`);
-    for (const c of excused) log(`  ${c.a} ${c.where}  ×  ${c.b}   ${c.gap < 0 ? `outlines overlap ${(-c.gap).toFixed(2)} px` : `${c.gap.toFixed(2)} px apart`}, ${c.depth.toFixed(0)} mm apart in depth   at screen ${c.screen.map((v) => v.toFixed(1)).join(",")}`);
+    const unreviewed = excused.filter((c) => !c.review);
+    log(`crowding excused (lines ${CROWD_DEPTH_MM} mm or more apart in depth where they meet on screen): ${excused.length}, ${excused.length - unreviewed.length} of them reviewed at 8x (crowd_review.json), ${unreviewed.length} not reviewed`);
+    for (const c of excused) log(`  ${c.review ? "reviewed    " : "NOT REVIEWED"} ${c.a} ${c.where}  ×  ${c.b}   ${c.gap < 0 ? `outlines overlap ${(-c.gap).toFixed(2)} px` : `${c.gap.toFixed(2)} px apart`}, ${c.depth.toFixed(0)} mm apart in depth   at screen ${c.screen.map((v) => v.toFixed(1)).join(",")}${c.review ? `   (${c.review})` : ""}`);
   }
   log(`audit · ${R.tubes.length} tubes · ${R.solids.length} solids · ${R.items.length} items · ${overlaps.pairs.length} overlaps · ${solved.rules} order rules · units of ${UNIT} mm · ${Object.entries(times).map(([k, v]) => `${k} ${v.toFixed(1)}s`).join(", ")}`);
   const count = A.failures(result);

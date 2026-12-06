@@ -186,21 +186,48 @@ export function parseQty(raw, item = "", status = "") {
   return out({ unknown: true, how: `'${t}': not parsed, counted 0` });
 }
 
-// 'In-stock' cell (filled by the user) -> count units. A bare number is taken in the sheet's purchase unit and
-// converted with the part's `per` (1 bag -> 10 adaptors, 1 spool -> 30.48 m); 'N m' is metres; yes/all = everything
-// needed; no/none = 0. Anything else is reported and ignored.
-export function parseStock(raw, part) {
+// 'In-stock' cell (filled by the user) -> count units (the part's unit: pieces, metres, pairs).
+//   yes / all / on hand        everything needed (the share of the part this sheet row covers)
+//   no / none / -               0
+//   'N m'                       metres (a part sold by length)
+//   'N pieces' / 'N pcs'        pieces, as written
+//   'N <the part's unit>'       as written ('7 pairs' for rails counted in pairs)
+//   'N' or 'N packs / bags / spools / sets / rolls / boxes'  in the sheet row's own unit: converted by the row's
+//                               'Amount for PoC 1' (the sheet counts the same need in its units: 1 set = PC + monitor
+//                               + keyboard, 2 packs = 52 markers, 1 bag = 10 adaptors), else by the part's purchase
+//                               unit size (`per`: a bag of 10, a 100 ft spool)
+// Anything else is reported and counted 0.
+const PURCHASE = new Set(["pack", "bag", "spool", "set", "roll", "box", "kit", "lot"]);
+const unitWord = (w) => {
+  const t = String(w || "").toLowerCase().replace(/\.$/, "");
+  if (/^(pcs?|pieces?|units?|ea)$/.test(t)) return "piece";
+  if (t === "boxes") return "box";
+  return t.length > 3 && t.endsWith("s") ? t.slice(0, -1) : t;
+};
+export function parseStock(raw, part, row = null, share = null) {
   const t = String(raw ?? "").trim();
   if (!t) return null;
+  const need = share ?? part.needed;
   let m;
-  if (/^(yes|y|all|ok|in stock|on hand|x|✓)$/i.test(t)) return { n: part.needed, how: `'${t}': all ${part.needed}` };
-  if (/^(no|none|n|-)$/i.test(t)) return { n: 0, how: `'${t}': none` };
-  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*m$/i)) && part.unit === "m") return { n: +m[1], how: `'${t}': ${m[1]} m` };
-  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*(pcs|pieces?|units?)?$/i))) {
-    const per = part.per || 1;
-    return { n: +m[1] * per, how: per !== 1 ? `'${t}' x ${+per.toFixed(4)} per purchase unit = ${+(+m[1] * per).toFixed(2)}` : `'${t}'` };
+  if (/^(yes|y|all|ok|in stock|on hand|x|✓)$/i.test(t)) return { n: need, how: `'${t}': all ${+(+need).toFixed(3)}` };
+  if (/^(no|none|n|-|0)$/i.test(t)) return { n: 0, how: `'${t}': none` };
+  if (!(m = t.match(/^(\d+(?:\.\d+)?)\s*([a-z]+\.?)?$/i))) return { n: 0, bad: true, how: `'${t}': not understood, counted 0` };
+  const v = +m[1];
+  const w = m[2] ? unitWord(m[2]) : "";
+  const unit = unitWord(part.unit || "pcs");
+  if (w === "m") return part.unit === "m" ? { n: v, how: `'${t}': ${v} m` } : { n: 0, bad: true, how: `'${t}': metres for a part counted in ${part.unit}, counted 0` };
+  if (w === "piece") return unit === "piece" ? { n: v, how: `'${t}': ${v} pieces` } : { n: 0, bad: true, how: `'${t}': pieces for a part counted in ${part.unit}, counted 0` };
+  if (w && w === unit) return { n: v, how: `'${t}': ${v} ${part.unit}` };
+  if (w && !PURCHASE.has(w)) return { n: 0, bad: true, how: `'${t}': unit '${m[2]}' not understood, counted 0` };
+  // purchase units: by the sheet row's amount, when it names a number in the same unit
+  const am = row && String(row.amount || "").trim().match(/^(\d+(?:\.\d+)?)\s*([a-z]+\.?)?/i);
+  const aw = am && am[2] ? unitWord(am[2]) : "";
+  if (am && +am[1] > 0 && need > 0 && (!w || !aw || aw === w) && aw !== "m") {
+    const n = (v * need) / +am[1];
+    return { n, how: +am[1] === need ? `'${t}'` : `'${t}' of the sheet's ${am[0].trim()} (= ${+(+need).toFixed(3)} ${part.unit} needed) = ${+n.toFixed(3)}` };
   }
-  return { n: 0, bad: true, how: `'${t}': not understood, counted 0` };
+  const per = part.per || 1;
+  return { n: v * per, how: per !== 1 ? `'${t}' x ${+per.toFixed(4)} per purchase unit = ${+(v * per).toFixed(2)}` : `'${t}'` };
 }
 
 /* ------------------------------------------------------ parts list model */
@@ -218,16 +245,22 @@ function splitLine(L) {
     if (pns.length < 2 || pns.length !== qs.length) continue;
     if (sep === " + " && qs.some((q) => /spare/i.test(q))) continue;
     const k = pns.length;
+    // a cell splits on the line's separator, or on the other one (' / ' between makers when the part numbers are
+    // joined by ' + ': 'Belden / Phoenix' for 'Belden 8461 + Phoenix 3200519'); a common prefix before a colon
+    // ('SFP+ SR optics: node side / host side / switch side') is carried onto every term
     const cut = (text) => {
-      const parts = String(text).split(sep).map((s) => s.trim());
-      if (parts.length === k) return parts;
-      // 'SFP+ SR optics: node side / host side / switch side': split after the colon, keep the prefix on each
-      const c = String(text).indexOf(":");
-      if (c > 0) {
-        const tail = String(text).slice(c + 1).split(sep).map((s) => s.trim());
-        if (tail.length === k) return tail.map((s) => `${String(text).slice(0, c)}: ${s}`);
+      const t = String(text);
+      for (const s2 of [sep, sep === " + " ? " / " : " + "]) {
+        const parts = t.split(s2).map((s) => s.trim());
+        if (parts.length !== k) continue;
+        const c = parts[0].indexOf(":");
+        if (c > 0 && parts.slice(1).every((s) => !s.includes(":"))) {
+          const prefix = parts[0].slice(0, c);
+          return parts.map((s, i) => (i ? `${prefix}: ${s}` : s));
+        }
+        return parts;
       }
-      return Array(k).fill(text);
+      return Array(k).fill(t);
     };
     const items = cut(L.item);
     const makers = cut(L.maker);
@@ -831,7 +864,9 @@ export function load(scenePath, partsPath, stockPath) {
     const assembly = P.comps.some((x) => (sheet.match.get(x) || []).length > 1);
     if (hits.length && filled.length === hits.length) {
       if (!assembly) {
-        const ss = hits.map((h) => parseStock(h.row.stock, P));
+        // each row's share of the need: the components of this part that the row was matched to
+        const shareOf = (row) => P.comps.filter((x) => (sheet.match.get(x) || []).some((h) => h.row === row)).reduce((s, x) => s + x.q.n, 0);
+        const ss = hits.map((h) => parseStock(h.row.stock, P, h.row, hits.length > 1 ? shareOf(h.row) : P.needed));
         P.in_stock = ss.reduce((t, q) => t + q.n, 0);
         P.in_stock_source = "sheet";
         P.in_stock_how = hits.map((h, k) => `sheet row ${h.row.row} In-stock ${ss[k].how}`).join(" + ");

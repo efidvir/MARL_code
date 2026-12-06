@@ -8,7 +8,8 @@
 //
 // What is drawn, and how it is recorded for the audit (kit/audit.mjs):
 //   rack     the StarTech 4-post frame from scene.rack (posts, top and bottom frames, levelling feet) on the lab's raised
-//            floor; the posts carry the square-hole columns and the U numbers (the drawing's one engraved label).
+//            floor; the posts carry the square-hole columns, the front-left one the U numbers every 5 U (the
+//            drawing's one engraved label).
 //   devices  every scene device at its exact twin box. A 19-inch unit is its full-width front (or rear) panel with ears
 //            (482.6 mm, the twin box's width and height) plus its body behind it, narrower so that it passes between
 //            the posts; the twin box is the envelope of the two. Faces carry the real parts: Spider sector modules with
@@ -20,10 +21,12 @@
 //
 // Cables, as modelled for the kit's audit (audit_run.mjs runs it):
 //   route     the twin polyline, cleaned (duplicate and collinear points, back-and-forth spikes dropped), its jogs that
-//             are shorter than a bend taken up by the legs beside them (the end legs never move), set onto a resting
+//             are shorter than a bend eased (a tiny one collapsed, a larger one a 45-degree diagonal through its middle;
+//             the end legs never move; see smoothJogs), set onto a resting
 //             surface it lies on or runs over (table top, cable bridge) by the least amount, and its corners bent with
 //             the kit's fillet (per corner: the kit's view-dependent radius unless that arc would cut into a post, frame
-//             or earth bar). stats: spikes, jogs, cornersMoved; per cable dev = max distance from the twin polyline.
+//             or earth bar). stats: spikes, jogs, cornersMoved; per cable dev = the two-sided (Hausdorff) distance between
+//             the drawn centreline and the twin polyline, devAxis the same before the bends.
 //   ends      a connector stack runs straight out of each port: the port part (SFP, GMT fuse, DC plug, DC connector,
 //             barrel adaptor) and/or the plug shell. Where the twin's first leg is too short for a straight plug and a
 //             bend, the plug is a right-angle plug: its body runs to the twin corner and the turn is inside its elbow
@@ -42,7 +45,7 @@
 //             touch it (touch), and meets it (a crowding link). A cable also meets the devices it plugs into, the looms
 //             it runs in and a cable manager it passes through.
 //   chunks    tube chunks break at loom stretches, at every bend's start and end, where a route passes a rack post's
-//             face plane and where it gets onto or off a resting surface.
+//             face plane or a shelf floor's edge plane, and where it gets onto or off a resting surface.
 // Crowding pairs whose two lines are 12 mm or more apart in depth where they meet on screen (separate lanes projected
 // within a pixel or two of each other at this scale) are listed as excused, not failed (audit_run.mjs CROWD_DEPTH_MM).
 
@@ -82,7 +85,7 @@ const PLUG_MIN = 3;
 // Receptacle outlines drawn on a face at a port: [w, h] of the opening (mm), by port type.
 const SOCKETS = {
   SMA: { round: 3.2 }, N: { round: 8 }, RJ45: { w: 11.7, h: 11.5 }, SFP: { w: 14, h: 9 }, C13: { w: 24, h: 16 },
-  C14: { w: 27, h: 19 }, "C6?": { w: 18, h: 14 }, C5: { w: 18, h: 14 }, C20: { w: 30, h: 22 }, IEC60309: { round: 30 },
+  C14: { w: 27, h: 19 }, "C6?": { w: 18, h: 14 }, C5: { w: 18, h: 14 }, C20: { w: 30, h: 22 }, IEC60309: { round: 15 },
   DC: { w: 12, h: 8 }, PE: { round: 4 }, USB: { w: 12, h: 4.6 }, DP: { w: 16, h: 5 }, WG: { w: 33.3, h: 33.3 },
 };
 
@@ -156,11 +159,14 @@ export function buildView(M, view) {
   const S = (paths, style) => k.solidSvg(paths, style);
   const Ln = (d, style) => k.lineSvg(d, style);
   const Dots = (pts, style) => k.dotsSvg(pts, style);
+  // closed slots (vents, fins) on a face: on a red (hatched) part the page fills them with the part's paper, so each
+  // slot reads as a closed slot and not as a hatch stripe (page.mjs .pc-knock)
+  const Knock = (d, style) => (d ? `<g class="pc-knock">${Ln(d, style)}</g>` : "");
   const seen = (n) => dot3(n, V) > 1e-6;
 
   const R = A.recorder(P);
   const back = [];
-  const stats = { items: 0, solids: 0, chunks: 0, shortPlugs: [], spikes: [], jogs: [], looms: [], cables: 0, shells: 0, faces: 0 };
+  const stats = { chunkSpans: {}, items: 0, solids: 0, chunks: 0, shortPlugs: [], spikes: [], jogs: [], looms: [], cables: 0, shells: 0, faces: 0 };
   const drawn = new Map(); // model id -> { kinds: Set, n }
 
   /* ---- put: one painter's item; every item carries its model item's id and part number ---- */
@@ -311,17 +317,22 @@ export function buildView(M, view) {
     const h = F.max[2] - F.min[2];
     const shape = rec(A.extruded(F.ring, F.min[2], h, { name: "stand.floor", ground: true }));
     const tiles = [];
+    const liftHoles = [];
     for (const rr of F.rects) {
       for (let x = Math.floor(rr[0] / F.tile) * F.tile; x < rr[2] - 1; x += F.tile) for (let y = Math.floor(rr[1] / F.tile) * F.tile; y < rr[3] - 1; y += F.tile) {
         const x0 = Math.max(rr[0], x) + 3;
         const y0 = Math.max(rr[1], y) + 3;
         const x1 = Math.min(rr[2], x + F.tile) - 3;
         const y1 = Math.min(rr[3], y + F.tile) - 3;
-        if (x1 - x0 > 30 && y1 - y0 > 30) tiles.push(k.planOutline({ x: x0, y: y0, w: x1 - x0, d: y1 - y0, r: 4 }, 0, P, 2));
+        if (x1 - x0 > 30 && y1 - y0 > 30) {
+          tiles.push(k.planOutline({ x: x0, y: y0, w: x1 - x0, d: y1 - y0, r: 4 }, 0, P, 2));
+          // the tile's two lift holes, at the middle of opposite edges (whole tiles only)
+          if (x1 - x0 > F.tile - 20 && y1 - y0 > F.tile - 20) liftHoles.push(at([(x0 + x1) / 2, y0 + 40, 0]), at([(x0 + x1) / 2, y1 - 40, 0]));
+        }
       }
     }
     const halo = F.rects.map((rr) => `<path class="iso-halo" d="${k.haloOf({ x: rr[0], y: rr[1], w: rr[2] - rr[0], d: rr[3] - rr[1], r: 0 }, F.min[2], h, P)}"/>`).join("");
-    const svg = halo + S(k.extrude(F.ring, F.min[2], h, P, { convex: false }), { tone: "lo", inner: Ln(k.ringSeam(F.ring, F.min[2] + h * 0.45, P), { tone: "faint" }) }) + Ln(tiles.join(""), { tone: "faint" });
+    const svg = halo + S(k.extrude(F.ring, F.min[2], h, P, { convex: false }), { tone: "lo", inner: Ln(k.ringSeam(F.ring, F.min[2] + h * 0.45, P), { tone: "faint" }) }) + Ln(tiles.join(""), { tone: "faint" }) + Dots(liftHoles, { size: 0.5, tone: "lo" });
     back.push(svg); // drawn first, outside the sorted layer: everything stands on it
     void shape;
   }
@@ -332,20 +343,97 @@ export function buildView(M, view) {
   const WALLY = wallPlaneOf(items);
   const onWall = (it) => WALLY !== null && it.hints?.group === "room" && it.geom?.min && Math.abs(it.geom.min[1] - WALLY) < 0.5;
 
-  for (const it of items) {
-    if (it.type !== "device" || it.kind !== "antenna" || !it.geom?.min) continue;
-    const g = it.geom;
-    const c = centreOf(g);
-    const lead = (it.ports ?? [])[0];
-    const Fr = G.frameOf([c[0], c[1], g.min[2] - 6], [0, 0, 1], [1, 0, 0], [0, 1, 0]);
-    // a roof bracket under one side of the dome's base flange, clear of the lead that drops from its centre
-    const plugR = lead ? (PLUGS[lead.type]?.r ?? PLUGS[lead.type]?.u ?? 6) : 0;
-    const R0 = Math.min(g.size[0], g.size[1]) / 2;
-    const x1 = c[0] - (lead ? plugR + 4 : 0);
-    const plate = { min: [c[0] - R0 - 40, c[1] - R0 - 10, g.min[2] - 8], max: [Math.min(x1, c[0] - R0 * 0.5), c[1] + R0 + 10, g.min[2]] };
-    void Fr;
-    boxSolid(null, "stand.roof", plate, { tone: "lo" }, { ground: true, extra: Dots([at([plate.min[0] + 8, plate.min[1] + 8, plate.max[2]]), at([plate.min[0] + 8, plate.max[1] - 8, plate.max[2]])], { size: 0.5, tone: "mid" }) });
+  // The cut wall is drawn as a section where things are fixed to it, so they read as on the wall and not in the air,
+  // without hiding the rack's rear in Fig 2 (the wall stands between that camera and the rack):
+  //   skirting   a low strip on the floor along the wall plane, over the floor's width there
+  //   riser      for each thing behind the wall plane (the roof antenna) and its lead: a strip of wall from the floor
+  //              to the ceiling cut under the thing, with a chase cut into it where the lead runs down inside the wall
+  //              (its back behind the lead, cheeks either side, open at the top under the plug); the strip below the
+  //              lead's exit is solid
+  //   ceiling    two cut plates on the riser's cheeks under the roof thing, either side of its lead (the slot between
+  //              them): the thing stands on them
+  //   boards     the wall behind each group of wall-mounted things (their outline grown by 20 mm, cut round), abutting
+  //              the riser where they meet it; a board on its own is part of the building
+  // All of it is recorded as real shapes (stand.wall.*); only the skirting and a board on its own are ground.
+  const WALL_T = 40;
+  const wallBoards = [];
+  const wallTouch = new Map(); // cable id -> wall pieces it lies in (its chase)
+  if (WALLY !== null) {
+    const room = items.filter((i) => i.type === "device" && i.hints?.group === "room" && i.geom?.min);
+    const roofs = room.filter((i) => i.geom.min[1] < WALLY - 0.5);
+    const mounted = room.filter((i) => i.geom.min[1] >= WALLY - 0.5 && i.geom.min[1] - WALLY < 120);
+    const wallBox = (x0, z0, x1, z1, y0 = WALLY - WALL_T, y1 = WALLY) => ({ min: [x0, y0, z0], max: [x1, y1, z1] });
+    const section = (name, b, opts = {}) => boxSolid(null, name, b, { tone: "lo" }, { bevel: 0, ...opts });
+    const risers = [];
+    for (const it of roofs) {
+      const g = it.geom;
+      const leads = items.filter((c) => c.type === "cable" && c.geom?.route?.length > 1 && c.ends?.some((e) => e.device === it.id));
+      for (const c of leads) {
+        const inWall = c.geom.route.filter((p) => p[1] < WALLY - 0.5);
+        if (inWall.length < 2) continue;
+        const r = c.geom.r;
+        const port = (it.ports ?? []).find((q) => c.ends.some((e) => e.port === q.id));
+        const plug = port ? PLUGS[port.type] ?? PLUGS.DC : PLUGS.DC;
+        const plugR = plug.shape === "box" ? Math.max(plug.u, plug.v) : plug.r;
+        const W = Math.max(r, plugR) + 2;
+        const xs = inWall.map((p) => p[0]);
+        const cx0 = Math.min(...xs) - W;
+        const cx1 = Math.max(...xs) + W;
+        const X0 = cx0 - 56;
+        const X1 = cx1 + 56;
+        const zExit = Math.min(...inWall.map((p) => p[2]));
+        const plateT = 20;
+        const zTop = g.min[2] - plateT;
+        const yBack = Math.max(...inWall.map((p) => p[1])) - r - 1.5;
+        const names = [];
+        const put1 = (nm, b, o) => { if (section(nm, b, o)) names.push(nm); };
+        put1(`stand.wall.riser.${c.id}`, wallBox(X0, 0, X1, zExit - r - 2));
+        put1(`stand.wall.chase.${c.id}`, wallBox(cx0, zExit - r - 2, cx1, zTop - plug.len - 2, WALLY - WALL_T, yBack));
+        put1(`stand.wall.cheek.${c.id}`, wallBox(X0, zExit - r - 2, cx0, zTop));
+        put1(`stand.wall.cheek.${c.id}`, wallBox(cx1, zExit - r - 2, X1, zTop));
+        // the ceiling cut under the roof thing, either side of the lead's slot, from the wall's back into the room
+        const lx = (port ?? { at: centreOf(g) }).at[0];
+        const py0 = WALLY - WALL_T;
+        const py1 = Math.max(g.max[1], WALLY) + 60;
+        const pd = (b) => Dots([at([b.min[0] + 8, b.min[1] + 10, b.max[2]]), at([b.min[0] + 8, b.max[1] - 10, b.max[2]])], { size: 0.5, tone: "mid" });
+        const left = { min: [X0, py0, zTop], max: [Math.min(cx0, lx - plugR - 4), py1, g.min[2]] };
+        const right = { min: [Math.max(lx + plugR + 4, Math.min(cx1, lx + plugR + 4)), py0, zTop], max: [X1, py1, g.min[2]] };
+        put1(`stand.wall.ceiling.${c.id}`, left, { extra: pd(left) });
+        put1(`stand.wall.ceiling.${c.id}`, right, { extra: pd(right) });
+        wallTouch.set(c.id, [`stand.wall`]);
+        risers.push({ x0: X0, x1: X1, z0: 0, z1: zTop });
+      }
+    }
+    // the boards behind the wall-mounted things (groups merged when their boards come within 40 mm)
+    let rects = mounted.map((i) => [i.geom.min[0] - 20, i.geom.min[2] - 20, i.geom.max[0] + 20, i.geom.max[2] + 20]);
+    for (let merged = true; merged; ) {
+      merged = false;
+      outer: for (let a = 0; a < rects.length; a++) for (let b = a + 1; b < rects.length; b++) {
+        const A0 = rects[a], B0 = rects[b];
+        if (A0[0] - 40 < B0[2] && B0[0] - 40 < A0[2] && A0[1] - 40 < B0[3] && B0[1] - 40 < A0[3]) {
+          rects[a] = [Math.min(A0[0], B0[0]), Math.min(A0[1], B0[1]), Math.max(A0[2], B0[2]), Math.max(A0[3], B0[3])];
+          rects.splice(b, 1);
+          merged = true;
+          break outer;
+        }
+      }
+    }
+    rects.forEach((rc, n) => {
+      let held = false;
+      for (const q of risers) {
+        if (!(rc[0] < q.x1 && q.x0 < rc[2] && rc[1] < q.z1 && q.z0 < rc[3])) continue;
+        if (rc[2] - q.x1 >= q.x0 - rc[0]) rc[0] = q.x1; else rc[2] = q.x0;
+        held = true;
+      }
+      if (rc[2] - rc[0] < 10) return;
+      const b = wallBox(rc[0], rc[1], rc[2], rc[3]);
+      section(`stand.wall.board.${n + 1}`, b, { ground: held ? undefined : true });
+      wallBoards.push(b);
+    });
+    // the skirting along the wall plane, over the floor's width there
+    for (const [n, rr] of FLOOR.rects.filter((q) => q[1] <= WALLY && q[3] >= WALLY + 12).entries()) section(`stand.wall.skirting.${n + 1}`, { min: [rr[0], WALLY, 0], max: [rr[2], WALLY + 12, 70] }, { ground: true });
   }
+  const onBoard = (p) => wallBoards.some((b) => p[0] >= b.min[0] - 0.5 && p[0] <= b.max[0] + 0.5 && p[2] >= b.min[2] - 0.5 && p[2] <= b.max[2] + 0.5);
 
   /* ---- the rack: feet, bottom and top frames, four posts with square-hole columns and U numbers ---- */
   const RK = rackOf(rack);
@@ -398,6 +486,7 @@ export function buildView(M, view) {
         const F = faceOf(post.box, post.numbers.normal);
         const txt = [];
         for (let u = 1; u <= RK.units; u++) {
+          if (u % (post.numbers.every ?? 1) !== 0 && u !== 1) continue;
           const zc = RK.u1 + (u - 0.5) * RK.pitch;
           const o = onFace(F, post.numbers.u, zc, 0.1);
           const ex = [0, 0, 0];
@@ -406,7 +495,7 @@ export function buildView(M, view) {
           const px = at(add3(o, ex));
           const pz = at(add3(o, [0, 0, -1]));
           const m = `matrix(${(px[0] - p0[0]).toFixed(4)} ${(px[1] - p0[1]).toFixed(4)} ${(pz[0] - p0[0]).toFixed(4)} ${(pz[1] - p0[1]).toFixed(4)} ${p0[0].toFixed(2)} ${p0[1].toFixed(2)})`;
-          txt.push(`<text class="iso-face-text pc-unum" data-tone="lo" transform="${m}" font-size="9" text-anchor="middle" dominant-baseline="central">${u}</text>`);
+          txt.push(`<text class="iso-face-text pc-unum" data-tone="faint" transform="${m}" font-size="9" text-anchor="middle" dominant-baseline="central">${u}</text>`);
         }
         item.svg += `<g class="pc-unums">${txt.join("")}</g>`;
       }
@@ -417,10 +506,20 @@ export function buildView(M, view) {
   if (table) {
     const T = table.geom.members;
     for (const leg of T.legs) {
-      boxSolid(table, "table.leg", { min: [leg.min[0], leg.min[1], leg.min[2] + 12], max: leg.max }, { tone: "mid" }, { bevel: 0.4 });
+      // each leg: the corner bracket under the top on its visible faces (a plate with two screws), a seam where the
+      // leg tube is welded to it; the levelling foot with its lock nut on the thread
+      const lb = { min: [leg.min[0], leg.min[1], leg.min[2] + 12], max: leg.max };
+      const le = [];
+      for (const n of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) {
+        if (!seen(n)) continue;
+        const Fl = faceOf(lb, n);
+        const u0 = lb.min[Fl.ua] + 6, u1 = lb.max[Fl.ua] - 6, zt = lb.max[2];
+        le.push(Ln(faceRect(Fl, u0, zt - 70, u1, zt - 4, 0.05) + path3([onFace(Fl, lb.min[Fl.ua], zt - 80, 0.05), onFace(Fl, lb.max[Fl.ua], zt - 80, 0.05)]), { tone: "faint" }) + Dots(faceDots(Fl, [[(u0 + u1) / 2, zt - 52], [(u0 + u1) / 2, zt - 22]], 0.05), { size: 0.45, tone: "mid" }));
+      }
+      boxSolid(table, "table.leg", lb, { tone: "mid" }, { bevel: 0.4, extra: le.join("") });
       const c = centreOf(leg);
       const Fz = G.frameOf([c[0], c[1], leg.min[2]], [0, 0, 1], [1, 0, 0], [0, 1, 0]);
-      turnedSolid(table, "table.foot", Fz, [[0, 24], [5, 24], [5, 9], [12, 9]], { tone: "lo" });
+      turnedSolid(table, "table.foot", Fz, [[0, 24], [4, 24], [4, 9], [6, 9], [6, 13], [9.5, 13], [9.5, 9], [12, 9]], { tone: "lo" });
     }
     if (T.stretcher) {
       // the stretcher runs between the legs' inner faces
@@ -432,7 +531,8 @@ export function buildView(M, view) {
     }
     const top = T.top;
     const plan = planOf(top, 8);
-    const inner = Ln(k.sideSeam(plan, top.min[2] + 6, P, 4), { tone: "faint" });
+    // the edge band: its two seams round the top's sides (the band glued over the board's edge)
+    const inner = Ln(k.sideSeam(plan, top.min[2] + 6, P, 4) + k.sideSeam(plan, top.max[2] - 5, P, 4), { tone: "faint" });
     const screws = [];
     for (const leg of T.legs) {
       const c = centreOf(leg);
@@ -559,24 +659,25 @@ export function buildView(M, view) {
         taken.push(rr);
       }
     }
-    lines.push(...ventField(F, b.min[F.ua] + 12, b.min[2] + 5, b.max[F.ua] - 12, b.max[2] - 5, taken, { pitch: 8, slot: 3 }));
+    const vents = ventField(F, b.min[F.ua] + 12, b.min[2] + 5, b.max[F.ua] - 12, b.max[2] - 5, taken, { pitch: 8, slot: 3 });
     // earth stud with its washer, bottom left
     const su = F.sign * F.normal[1] < 0 ? b.max[F.ua] - 8 : b.min[F.ua] + 8;
     lines.push(faceRound(F, su, b.min[2] + 7, 2.6, 0.05, 12));
     dots.push([su, b.min[2] + 7]);
-    return Ln(lines.join(""), { tone: "faint" }) + Dots(faceDots(F, dots, 0.05), { size: 0.45, tone: "mid" });
+    return Ln(lines.join(""), { tone: "faint" }) + Knock(vents.join(""), { tone: "faint" }) + Dots(faceDots(F, dots, 0.05), { size: 0.45, tone: "mid" });
   }
 
   function topDetails(F, b) {
     // a lid: its seam inset from the edges, the lid screws, and a vent band over the hot end
     const lines = [faceRect(F, b.min[0] + 6, b.min[1] + 6, b.max[0] - 6, b.max[1] - 6, 0.05)];
+    const slots = [];
     const dots = [[b.min[0] + 12, b.min[1] + 12], [b.max[0] - 12, b.min[1] + 12], [b.min[0] + 12, b.max[1] - 12], [b.max[0] - 12, b.max[1] - 12]];
     const depth = b.max[1] - b.min[1];
     if (depth > 120) {
       const n = Math.floor((b.max[0] - b.min[0] - 80) / 12);
-      for (let i = 0; i < n; i++) lines.push(faceSlot(F, b.min[0] + 40 + i * 12, b.min[1] + depth * 0.35, b.min[0] + 44 + i * 12, b.min[1] + depth * 0.6, 0.05));
+      for (let i = 0; i < n; i++) slots.push(faceSlot(F, b.min[0] + 40 + i * 12, b.min[1] + depth * 0.35, b.min[0] + 44 + i * 12, b.min[1] + depth * 0.6, 0.05));
     }
-    return Ln(lines.join(""), { tone: "faint" }) + Dots(faceDots(F, dots, 0.05), { size: 0.4, tone: "lo" });
+    return Ln(lines.join(""), { tone: "faint" }) + Knock(slots.join(""), { tone: "faint" }) + Dots(faceDots(F, dots, 0.05), { size: 0.4, tone: "lo" });
   }
 
   function earsOn(F, panel) {
@@ -609,7 +710,7 @@ export function buildView(M, view) {
     const lines = [faceSlot(F, u0 + 10, vc - 3, u1 - 10, vc + 3, 0.05)];
     const n = Math.floor((u1 - u0 - 140) / 12);
     for (let i = 0; i < n; i++) if (h > 30) lines.push(faceSlot(F, u0 + 70 + i * 12, vc + 6, u0 + 74 + i * 12, b.max[F.va] - 4, 0.05));
-    return Ln(lines.join(""), { tone: "faint" }) + Dots(faceDots(F, [[u0 + 24, vc], [u1 - 24, vc]], 0.05), { size: 0.45, tone: "mid" });
+    return Knock(lines.join(""), { tone: "faint" }) + Dots(faceDots(F, [[u0 + 24, vc], [u1 - 24, vc]], 0.05), { size: 0.45, tone: "mid" });
   }
 
   // receptacles at every port on this face: an outline sized for the port type, an LED by each network port
@@ -620,6 +721,7 @@ export function buildView(M, view) {
       if (dot3(p.normal, F.normal) < 0.5) continue;
       const off = (p.at[F.axis] - F.plane) * F.sign;
       if (off > 0.5) continue; // a port standing proud of the face is drawn as its jack
+      if (p.cable && byId.get(p.cable)?.follows === d.id) continue; // a fitted cord leaves through its gland: no receptacle
       const s = SOCKETS[p.type] ?? { w: 8, h: 8 };
       const u = p.at[F.ua];
       const v = p.at[F.va];
@@ -664,7 +766,7 @@ export function buildView(M, view) {
       const F = faceOf(g, n);
       extra.push(portsOnFace(d, F, g));
       const taken = occupancy(d, F, 3);
-      if (vents && !(plainFace && dot3(plainFace, n) > 0.5) && n[2] === 0 && g.size[F.ua] > 50 && g.size[2] > 18) extra.push(Ln(ventField(F, g.min[F.ua] + 8, g.min[2] + 4, g.max[F.ua] - 8, g.min[2] + g.size[2] * 0.55, taken, { pitch: 7, slot: 2.4 }).join(""), { tone: "faint" }));
+      if (vents && !(plainFace && dot3(plainFace, n) > 0.5) && n[2] === 0 && g.size[F.ua] > 50 && g.size[2] > 18) extra.push(Knock(ventField(F, g.min[F.ua] + 8, g.min[2] + 4, g.max[F.ua] - 8, g.min[2] + g.size[2] * 0.55, taken, { pitch: 7, slot: 2.4 }).join(""), { tone: "faint" }));
       if (n[2] === 1 && g.size[0] > 60 && g.size[1] > 60) extra.push(Ln(faceRect(F, g.min[0] + 6, g.min[1] + 6, g.max[0] - 6, g.max[1] - 6, 0.05), { tone: "faint" }));
       if (extraFaces) extra.push(extraFaces(F, n) ?? "");
       // the face that carries most of the ports also carries the power LED (and a label where there is room)
@@ -673,7 +775,7 @@ export function buildView(M, view) {
         extra.push(Dots(faceDots(F, [free], 0.05), { size: 0.55, tone: "hi" }));
       }
     }
-    boxSolid(d, d.id, g, { tone }, { r: 1.5, steps: 2, bevel: 0.4, inner: Ln(seam, { tone: "faint" }), extra: extra.join(""), ground: onWall(d) || undefined });
+    boxSolid(d, d.id, g, { tone }, { r: 1.5, steps: 2, bevel: 0.4, inner: Ln(seam, { tone: "faint" }), extra: extra.join(""), ground: (onWall(d) && !onBoard(centreOf(g))) || undefined });
     for (const n of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1]]) jacks(d, faceOf(g, n));
   }
 
@@ -715,7 +817,7 @@ export function buildView(M, view) {
       c[long] = g.min[long] + g.size[long] * f;
       c[other] = (g.min[other] + g.max[other]) / 2;
       discSolid(d, `${d.id}.standoff`, G.frameAlong(c, best.dir), 0, best.t - 0.02, r, { tone: "lo" });
-      if (best.wall) {
+      if (best.wall && !onBoard(c)) {
         // the wall plug the standoff screws into (the building)
         const Fw = G.frameAlong(add3(c, mul3(best.dir, best.t)), best.dir);
         const shape = rec(A.disc(Fw, 0, 2, r + 3, { name: `stand.wall.${d.id}`, ground: true }));
@@ -942,7 +1044,6 @@ export function buildView(M, view) {
     const t = Math.max(1.5, Math.min(6, floorTop - g.min[2]));
     const rear = rearMounted(d);
     const pt = 3;
-    const panelH = Math.min(g.size[2], RK.pitch - 0.95);
     const yF = rear ? g.min[1] : g.max[1] - pt; // the mounting plane's panel
     const floor = rear ? { min: [g.min[0] + RK.bodyInset, g.min[1] + pt, g.min[2]], max: [g.max[0] - RK.bodyInset, g.max[1], g.min[2] + t] } : { min: [g.min[0] + RK.bodyInset, g.min[1], g.min[2]], max: [g.max[0] - RK.bodyInset, g.max[1] - pt, g.min[2] + t] };
     // the lowest edge of any plug on a kid's cabled port, front-facing and rear-facing
@@ -987,7 +1088,7 @@ export function buildView(M, view) {
         const r = [floor.min[0] + 20 + i * 16, floor.min[1] + 24, floor.min[0] + 25 + i * 16, floor.max[1] - 24];
         if (vented || clear(taken, r)) slots.push(faceSlot(Ft, ...r, 0.05));
       }
-      fe.push(Ln(slots.join(""), { tone: "faint" }));
+      fe.push(Knock(slots.join(""), { tone: "faint" }));
     }
     // the floor, the front lip at the panel plane and the rear upstand: three items (the floor is under what stands on
     // the shelf, the lips in front of and behind it)
@@ -1003,12 +1104,16 @@ export function buildView(M, view) {
       boxSolid(d, `${d.id}.upstand`, { min: [floor.min[0], y0, zT], max: [floor.max[0], y0 + 2, zT + lipRear] }, { tone: "mid" });
     }
     const nOut = rear ? [0, -1, 0] : [0, 1, 0];
-    // the ears: one per post, the shelf's full mounting height, screwed to the post
+    // the ears: one per post, over the twin box's full height (a shelf's box includes the clearance above it for
+    // what stands on it, as the twin viewer draws it: its ears span the whole box), screwed to the post in every U
+    const earH = g.size[2];
+    const holes = [];
+    for (let u = 0; u * RK.pitch < earH; u++) for (const dz of [6.35, 38.1]) if (u * RK.pitch + dz < earH - 2) holes.push(u * RK.pitch + dz);
     for (const [x0, x1] of [[g.min[0], g.min[0] + RK.bodyInset], [g.max[0] - RK.bodyInset, g.max[0]]]) {
-      const ear = { min: [x0, yF, g.min[2]], max: [x1, yF + pt, g.min[2] + panelH] };
+      const ear = { min: [x0, yF, g.min[2]], max: [x1, yF + pt, g.min[2] + earH] };
       const F = faceOf(ear, nOut);
       const xh = x0 < g.min[0] + 1 ? g.min[0] + RK.holeFromEdge : g.max[0] - RK.holeFromEdge;
-      const ed = seen(F.normal) ? Ln([6.35, 38.1].filter((dz) => dz < panelH - 2).map((dz) => faceRound(F, xh, g.min[2] + dz, 4.2, 0.05, 12)).join(""), { tone: "lo" }) + Dots(faceDots(F, [6.35, 38.1].filter((dz) => dz < panelH - 2).map((dz) => [xh, g.min[2] + dz]), 0.05), { size: 0.45, tone: "mid" }) : "";
+      const ed = seen(F.normal) ? Ln(holes.map((dz) => faceRound(F, xh, g.min[2] + dz, 4.2, 0.05, 12)).join(""), { tone: "lo" }) + Dots(faceDots(F, holes.map((dz) => [xh, g.min[2] + dz]), 0.05), { size: 0.45, tone: "mid" }) : "";
       boxSolid(d, `${d.id}.ear`, ear, { tone: "mid" }, { extra: ed, bevel: 0.3 });
     }
   }
@@ -1026,7 +1131,7 @@ export function buildView(M, view) {
         const pitch = 9;
         const nf = Math.floor((g.size[0] - 24) / pitch);
         for (let i = 0; i < nf; i++) fins.push(faceSlot(F, g.min[0] + 12 + i * pitch, g.min[1] + 14, g.min[0] + 15 + i * pitch, g.max[1] - 14, 0.05));
-        extra.push(Ln(fins.join(""), { tone: "lo" }));
+        extra.push(Knock(fins.join(""), { tone: "lo" }));
       } else if (n[1] !== 0) {
         if (g.size[F.ua] > 140 && g.size[2] > 50) extra.push(labelPlate(F, g.min[F.ua] + 20, g.min[2] + 12, g.min[F.ua] + 90, g.min[2] + 36));
       }
@@ -1090,13 +1195,14 @@ export function buildView(M, view) {
     const baseH = 8;
     const panelD = Math.min(24, depth * 0.45);
     const base = { min: [cx - 110, g.min[1], g.min[2]], max: [cx + 110, g.max[1], g.min[2] + baseH] };
-    boxSolid(d, `${d.id}.base`, base, { tone: "mid" }, { r: 6, steps: 3, bevel: 0.5 });
+    boxSolid(d, `${d.id}.base`, base, { tone: "mid" }, { r: 6, steps: 3, bevel: 0.5, extra: Dots([at([cx - 14, (base.min[1] + base.max[1]) / 2 - 10, base.max[2]]), at([cx + 14, (base.min[1] + base.max[1]) / 2 - 10, base.max[2]])], { size: 0.5, tone: "mid" }) });
     const panelZ0 = g.min[2] + Math.min(60, g.size[2] * 0.18);
     const neck = { min: [cx - 22, g.min[1] + 4, g.min[2] + baseH], max: [cx + 22, g.max[1] - panelD, panelZ0 + 60] };
     boxSolid(d, `${d.id}.neck`, neck, { tone: "mid" }, { r: 4, steps: 2 });
     const panel = { min: [g.min[0], g.max[1] - panelD, panelZ0], max: [g.max[0], g.max[1], g.max[2]] };
     const F = faceOf(panel, [0, 1, 0]);
-    const extra = seen(F.normal) ? Ln(faceRect(F, panel.min[0] + 10, panel.min[2] + 16, panel.max[0] - 10, panel.max[2] - 10, 0.05) + faceRect(F, panel.min[0] + 12, panel.min[2] + 18, panel.max[0] - 12, panel.max[2] - 12, 0.05), { tone: "lo" }) + Dots(faceDots(F, [[panel.max[0] - 24, panel.min[2] + 8]], 0.05), { size: 0.5, tone: "hi" }) : "";
+    // the bezel, the screen inside it and a faint inset at the screen's edge, the power LED and the menu keys
+    const extra = seen(F.normal) ? Ln(faceRect(F, panel.min[0] + 10, panel.min[2] + 16, panel.max[0] - 10, panel.max[2] - 10, 0.05) + faceRect(F, panel.min[0] + 12, panel.min[2] + 18, panel.max[0] - 12, panel.max[2] - 12, 0.05), { tone: "lo" }) + Ln(faceRect(F, panel.min[0] + 16, panel.min[2] + 22, panel.max[0] - 16, panel.max[2] - 16, 0.05), { tone: "faint" }) + Dots(faceDots(F, [[panel.max[0] - 24, panel.min[2] + 8]], 0.05), { size: 0.5, tone: "hi" }) + Dots(faceDots(F, [[panel.max[0] - 40, panel.min[2] + 8], [panel.max[0] - 50, panel.min[2] + 8], [panel.max[0] - 60, panel.min[2] + 8]], 0.05), { size: 0.45, tone: "mid" }) : "";
     boxSolid(d, `${d.id}.panel`, panel, { tone: "mid" }, { r: 4, steps: 2, bevel: 0.5, extra });
     // the electronics housing on the panel's back, out to the twin's back face, carrying the ports
     const rearPorts = (d.ports ?? []).filter((p) => p.normal[1] < -0.5);
@@ -1106,7 +1212,7 @@ export function buildView(M, view) {
       const hz0 = Math.max(panel.min[2] + 10, Math.min(...zs) - 30);
       const housing = { min: [Math.max(panel.min[0] + 20, Math.min(...xs) - 50), g.min[1], hz0], max: [Math.min(panel.max[0] - 20, Math.max(...xs) + 50), panel.min[1], Math.min(panel.max[2] - 20, Math.max(...zs) + 90)] };
       const hb = faceOf(housing, [0, -1, 0]);
-      const hextra = seen(hb.normal) ? portsOnFace(d, hb, housing) + Ln(ventField(hb, housing.min[0] + 8, Math.max(...zs) + 20, housing.max[0] - 8, housing.max[2] - 8, [], { pitch: 8, slot: 3 }).join(""), { tone: "faint" }) : "";
+      const hextra = seen(hb.normal) ? portsOnFace(d, hb, housing) + Knock(ventField(hb, housing.min[0] + 8, Math.max(...zs) + 20, housing.max[0] - 8, housing.max[2] - 8, [], { pitch: 8, slot: 3 }).join(""), { tone: "faint" }) : "";
       boxSolid(d, `${d.id}.housing`, housing, { tone: "mid" }, { r: 3, steps: 2, bevel: 0.4, extra: hextra });
     }
   }
@@ -1274,7 +1380,7 @@ export function buildView(M, view) {
           stats.cornersMoved = [...(stats.cornersMoved ?? []), { cable: c.id, end: e.port, mm: f1(out + 1 - leg) }];
         }
       }
-      pts = smoothJogs(pts, 2.6 * Rb, c.id);
+      pts = smoothJogs(pts, 2.6 * Rb, c.id, r);
       pts = restRoute(pts, r, rests, restOn);
 
       const endInfo = [0, 1].map((i) => {
@@ -1347,7 +1453,8 @@ export function buildView(M, view) {
       const gaps = [];
       if (endInfo[0].len > 0) gaps.push([0, Math.min(endInfo[0].len, total / 2)]);
       if (endInfo[1].len > 0) gaps.push([Math.max(total - endInfo[1].len, total / 2), total]);
-      out.push({ c, pts, twinPts, r, ends, endInfo, route, total, gaps, restOn, dev: deviationOf(route, cleanRoute(g.route, null)) });
+      const twinLine = cleanRoute(g.route, null);
+      out.push({ c, pts, twinPts, r, ends, endInfo, route, total, gaps, restOn, dev: hausdorff(route, twinLine), devAxis: hausdorff(pts, twinLine) });
     }
     return out;
   }
@@ -1404,16 +1511,24 @@ export function buildView(M, view) {
     return out;
   }
 
-  // A jog shorter than a bend (the twin's 1-12 mm steps between lanes) is taken up by the legs beside it: an inner jog
-  // collapses to its midpoint, a jog next to an end leg collapses onto that leg's corner (the end legs never move).
-  function smoothJogs(pts, J, id) {
+  // A jog shorter than a bend (the twin's 1-20 mm steps between lanes, a drop onto the table top) is eased, keeping the
+  // drawn line close to the twin polyline:
+  //   a tiny jog (under 6 mm or 2.2 radii, less than the tube's own width) collapses: an inner one to its midpoint, one
+  //   next to an end leg onto that leg's corner (the end legs never move); the line moves by less than the jog
+  //   a larger jog becomes a diagonal through its middle that takes half the jog's length from each leg beside it (a
+  //   45-degree slope, within a quarter of the jog of the twin's line); next to an end leg the end corner stays and the
+  //   diagonal lands half the jog along the far leg (within 0.45 of the jog)
+  function smoothJogs(pts, J, id, r) {
     let q = pts.map((p) => [...p]);
-    for (let guard = 0; guard < 50 && q.length > 3; guard++) {
+    const tiny = Math.max(6, 2.2 * r);
+    const eased = [];
+    const isEased = (a, b) => eased.some(([p, s]) => len3(sub3(p, a)) < 1e-6 && len3(sub3(s, b)) < 1e-6);
+    for (let guard = 0; guard < 60 && q.length > 3; guard++) {
       let pick = -1;
       let best = Infinity;
       for (let i = 1; i + 2 <= q.length - 2; i++) {
         const L = len3(sub3(q[i + 1], q[i]));
-        if (L < J && L < best && !(i === 1 && i + 1 === q.length - 2)) {
+        if (L < J && L < best && !(i === 1 && i + 1 === q.length - 2) && !isEased(q[i], q[i + 1])) {
           best = L;
           pick = i;
         }
@@ -1421,10 +1536,22 @@ export function buildView(M, view) {
       if (pick < 0) break;
       const a = q[pick];
       const b = q[pick + 1];
-      if (pick === 1) q.splice(pick + 1, 1);
-      else if (pick + 1 === q.length - 2) q.splice(pick, 1);
-      else q.splice(pick, 2, G.lerp3(a, b, 0.5));
-      if (id) stats.jogs.push({ cable: id, mm: f1(best) });
+      if (best < tiny) {
+        if (pick === 1) q.splice(pick + 1, 1);
+        else if (pick + 1 === q.length - 2) q.splice(pick, 1);
+        else q.splice(pick, 2, G.lerp3(a, b, 0.5));
+        if (id) stats.jogs.push({ cable: id, mm: f1(best), how: "collapsed" });
+      } else {
+        const legIn = len3(sub3(a, q[pick - 1]));
+        const legOut = len3(sub3(q[pick + 2], b));
+        const endIn = pick === 1;
+        const endOut = pick + 1 === q.length - 2;
+        const p1 = endIn ? [...a] : sub3(a, mul3(unit3(sub3(a, q[pick - 1])), Math.min(best / 2, legIn * 0.45)));
+        const p2 = endOut ? [...b] : add3(b, mul3(unit3(sub3(q[pick + 2], b)), Math.min(best / 2, legOut * 0.45)));
+        q.splice(pick, 2, p1, p2);
+        eased.push([p1, p2]);
+        if (id) stats.jogs.push({ cable: id, mm: f1(best), how: "diagonal" });
+      }
       q = cleanRoute(q, null);
     }
     return q;
@@ -1489,16 +1616,25 @@ export function buildView(M, view) {
     return q;
   }
 
-  // the largest distance from the drawn centreline to the twin polyline (the bends cut the corners)
+  // the largest distance from one polyline to the other, both ways (two-sided Hausdorff, both lines sampled every 2 mm):
+  // how far the drawn centreline strays from the twin polyline and the twin polyline from the drawn line
   function deviationOf(route, pts) {
     let worst = 0;
-    for (const q of route) {
-      let best = Infinity;
-      for (let i = 0; i + 1 < pts.length; i++) best = Math.min(best, segDist(q, pts[i], pts[i + 1]));
-      worst = Math.max(worst, best);
+    for (let k2 = 0; k2 < route.length; k2++) {
+      const a = route[k2];
+      const b = route[k2 + 1] ?? a;
+      const n = Math.max(1, Math.ceil(len3(sub3(b, a)) / 2));
+      for (let j = 0; j <= (k2 + 1 < route.length ? n : 0); j++) {
+        const q = G.lerp3(a, b, j / n);
+        let best = Infinity;
+        for (let i = 0; i + 1 < pts.length; i++) best = Math.min(best, segDist(q, pts[i], pts[i + 1]));
+        if (pts.length === 1) best = len3(sub3(q, pts[0]));
+        worst = Math.max(worst, best);
+      }
     }
     return worst;
   }
+  const hausdorff = (a, b) => (a.length < 2 || b.length < 2 ? 0 : Math.max(deviationOf(a, b), deviationOf(b, a)));
 
   function cleanRoute(route, id) {
     let pts = route.map((p) => [...p]);
@@ -1713,7 +1849,7 @@ export function buildView(M, view) {
       const sp = spans.find(([a, b]) => s >= a - 1e-6 && s <= b + 1e-6);
       return sp ? sp[2] : c.id;
     };
-    const touch = [c.id, ...rc.restOn];
+    const touch = [c.id, ...rc.restOn, ...(wallTouch.get(c.id) ?? [])];
     const cuts = [...new Set(spans.flatMap(([a, b]) => [a, b]).filter((s) => s > 1e-3 && s < total - 1e-3))].sort((a, b) => a - b);
     const runs = runsBetween(total, gaps);
     const recorded = [];
@@ -1780,6 +1916,27 @@ export function buildView(M, view) {
         s0 += L;
       }
     }
+    // and where it crosses the front or rear edge plane of a shelf or tray floor near it (a chunk lies over the floor
+    // or in front of it, not both: the floor is one wide item)
+    const floorBreaks = [];
+    {
+      let s0 = 0;
+      const floors = devices.filter((d) => ["shelf", "tray", "ip50shelf", "attshelf"].includes(d.kind) && d.geom?.min).map((d) => d.geom);
+      for (let i = 0; i + 1 < route.length; i++) {
+        const a = route[i];
+        const b = route[i + 1];
+        const L = len3(sub3(b, a));
+        // the edge plane that faces the camera (the one a chunk can be both over and in front of)
+        for (const bx of floors) for (const plane of [V[1] > 0 ? bx.max[1] : bx.min[1]]) {
+          if ((a[1] - plane) * (b[1] - plane) >= 0) continue;
+          const t = (plane - a[1]) / (b[1] - a[1]);
+          const q = G.lerp3(a, b, t);
+          if (q[0] < bx.min[0] || q[0] > bx.max[0] || q[2] < bx.min[2] - 5 || q[2] > bx.min[2] + 40) continue;
+          floorBreaks.push(s0 + t * L);
+        }
+        s0 += L;
+      }
+    }
     // and where it gets onto or off a resting surface (the bridge, the table top): a chunk lies on it or it does not
     const restBreaks = [];
     for (const { box } of restSurfaces()) {
@@ -1806,12 +1963,27 @@ export function buildView(M, view) {
         }
       }
     }
-    const breaks = [...new Set([...cuts, ...[...bendBreaks, ...postBreaks, ...restBreaks].filter((b) => b > 2 && b < total - 2)])].sort((a, b) => a - b);
+    // and where the build asks for one: the middle of a chunk the audit found in a depth cycle on an earlier try
+    const askBreaks = view.extraBreaks?.get(c.id) ?? [];
+    const breaks = [...new Set([...cuts, ...[...bendBreaks, ...postBreaks, ...floorBreaks, ...restBreaks, ...askBreaks].filter((b) => b > 2 && b < total - 2)])].sort((a, b) => a - b);
     const pieces = tubePieces(route, r, P, { maxLength: Math.max(40, 26 / KS), spacing: Math.max(r * 0.8, 1.4 / KS), gaps, breaks });
+    // a missing cable carries a dashed centre stripe (its colour-blind cue: the face hatch is coarser than a tube), the
+    // dashes laid along the whole route (each chunk's stripe starts where the last one's dash pattern left off)
+    let dashAt = 0;
     pieces.forEach((piece, index) => {
       stats.chunks++;
       const loom = ownerAt((piece.from + piece.to) / 2);
-      put(c, `${c.id}:${index}`, piece.mid, tubeSvg(piece, { tone: "mid" }), [A.tube(piece.points, piece.radii)], { route: c.id, chunk: index, loom: loom.startsWith("loom") ? loom : undefined });
+      let stripe = "";
+      if (c.missing && piece.points.length > 1) {
+        const all = piece.points.map(at);
+        // thinned to points 2.5 px apart (and the last), off the line by less than a tenth of a pixel on a bend
+        const scr = [all[0]];
+        for (let q = 1; q < all.length; q++) if (q === all.length - 1 || Math.hypot(all[q][0] - scr[scr.length - 1][0], all[q][1] - scr[scr.length - 1][1]) >= 2.5) scr.push(all[q]);
+        stripe = `<path class="pc-dash" d="${k.pathOf(scr)}" style="stroke-dashoffset:${(-dashAt).toFixed(1)}"/>`;
+        for (let q = 1; q < scr.length; q++) dashAt += Math.hypot(scr[q][0] - scr[q - 1][0], scr[q][1] - scr[q - 1][1]);
+      }
+      stats.chunkSpans[`${c.id}:${index}`] = [piece.from, piece.to];
+      put(c, `${c.id}:${index}`, piece.mid, tubeSvg(piece, { tone: "mid" }) + stripe, [A.tube(piece.points, piece.radii)], { route: c.id, chunk: index, loom: loom.startsWith("loom") ? loom : undefined });
     });
     // the connector stacks: plug shells and elbows, owned like the run they end (the run touches its own plug)
     endInfo.forEach((ei, i) => {
@@ -1908,7 +2080,7 @@ export function buildView(M, view) {
   stats.looms = looms.list.map((L) => ({ id: L.id, cables: [...L.cables].sort(), stretches: L.spans.length, metres: f1(L.length / 1000) }));
   stats.harnesses = looms.harnesses;
   stats.crowdAllow = looms.pairs;
-  // precision: each device's drawn body against its twin box (the shelves' twin boxes include their clearance above)
+  // precision: each device's drawn body against its twin box
   stats.precision = [];
   for (const d of devices) {
     const got = drawn.get(d.id)?.body;
@@ -1922,6 +2094,7 @@ export function buildView(M, view) {
   for (const rc of routes) {
     if (rc.joint) continue;
     for (const name of rc.restOn) links.push([rc.c.id, name]);
+    if (wallTouch.has(rc.c.id)) for (const sh of R.solids) if ((sh.name ?? "").startsWith("stand.wall.")) links.push([rc.c.id, sh.name]);
     if (rc.harness) links.push([rc.c.id, rc.harness]);
     // a cable and the looms it runs in (their plugs and elbows are owned by the loom)
     for (const sp of rc.spans ?? []) links.push([rc.c.id, sp[2]]);
@@ -2038,7 +2211,8 @@ function rackOf(rack) {
       box: { min: [p.min[0], y0, bottom], max: [p.max[0], y0 + depth, topZ] },
       // EIA-310 hole line: 465.1 mm between the hole centres of a 482.6 mm panel
       holeX: left ? (RKd.panel_w - 465.1) / 2 : RKd.panel_w - (RKd.panel_w - 465.1) / 2,
-      numbers: left ? { normal: front ? [0, 1, 0] : [0, -1, 0], u: (p.min[0] + 0) / 2, dir: front ? 1 : -1 } : null,
+      // the U numbers: on the front-left flange only (the drawing's one engraved label), every 5 U
+      numbers: left && front ? { normal: [0, 1, 0], u: (p.min[0] + 0) / 2, dir: 1, every: 5 } : null,
     };
   });
   const inner = Math.max(...posts.filter((p) => p.left).map((p) => p.box.max[0]));
