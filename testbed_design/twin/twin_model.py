@@ -91,6 +91,43 @@ class Scene:
                        "each (front and rear edge of the lower lid, fixed with double-sided foam tape) so the lower radio "
                        "(about 58 W) keeps a convection gap; about 6 kg each; 120 mm or more between front and back rows "
                        "for the rear connectors")
+        elif hops and b.mw_rack:
+            S, rs = C.IP50_SLOT, C.TABLE_DEV["ip50"]["size"]
+            out.append(
+                f"IP-50 hops in the rack (owner, 2026-12-06): one {S['u']}U slot per hop (IP50-SHELF-<hop>, U{{ip50_u}}): a 1U "
+                f"{S['shelf']} 4-post vented shelf (fixed platform about {S['platform'][1]:g} x {S['platform'][0]:g} mm, rated "
+                f"113 kg; part figures from StarTech / retailer listings, to confirm) and {S['u'] - 1}U clear above. The radio "
+                f"is the size ESTIMATE {rs[0]:g} W x {rs[1]:g} H x {rs[2]:g} D mm (about 6 kg; the IP-20C / IP-50C family "
+                "envelope): two side by side (644 mm) do not fit the platform, and front and back with the flanges facing "
+                "each other along the depth they would need about 2 x 322 + 70 (transitions) + 151 (pad stacks) + 120 (the "
+                "cable's bend) = 985 mm, more than the 700 mm platform and the 900 mm rails. So both radios lie front and back, "
+                "322 mm across, flanges on the RIGHT (the front radio upside down, ports to the front; the back radio ports "
+                "to the rear); PEWCA1003 is a RIGHT-ANGLE transition (Pasternack selection guide): its SMA, about "
+                f"{S['tr_sma']:g} mm out from the flange face (estimate), is set to point at the other radio, so the two pad "
+                "stacks and the one SMA cable lie along the depth beside the radios' right faces ({ip50_gap}). Assumed: the "
+                "radio's waveguide port (remote-mount adapter) can be set so that the transition's SMA points front / back "
+                "(the guide's narrow side horizontal); otherwise the SMA points up and the slot needs about 5U. The shelf's "
+                "fixed platform depth (about 700 mm, from listings) carries this layout: the back radio ends 6 mm from its "
+                "rear edge; with a shallower platform the slot layout is re-derived")
+            out.append(f"IP-50 slot height: {S['u']}U = 4 mm shelf plate + {rs[1]:g} mm radio + about 43 mm for air and the "
+                       "SMA cable's arc. A 2U slot (88.9 mm: plate 4 + radio + about 5 mm air) needs a radio under about "
+                       "80 mm thick AND Ceragon's yes to running it lying flat (the front one upside down) with that little "
+                       "air (open question 5); the four slots would then take 8U instead of 12U, but the cable could no "
+                       "longer bow up, and its arc does not fit to the right of the stacks either (it would reach past the "
+                       "platform edge and the right posts, into the data lane): the 2U layout is re-derived once the real "
+                       "size is known. The real IP-50CX size (not found: ceragon.com not reachable) decides 2U or 3U, the "
+                       "radio positions on the platform and whether the switched supply still fits beside the CORE radio")
+            out.append("IP-50 cooling and orientation: the IP-50CX is an outdoor unit (about 58 W, convection cooled); two "
+                       "share each shelf with about 43 mm of air above them, the front one upside down, and the shelf is "
+                       "vented. Assumed acceptable indoors; to confirm with Ceragon (orientation, clearance above and around "
+                       "the radio): open question 5")
+            if b.psu:
+                L, H, D = C.TABLE_DEV["psu"]["size"]
+                out.append(f"Switched supplies ({', '.join(b.psu.values())}): isolated 48 V 120 W desktop bricks (Mean Well "
+                           f"GST120A48 class, {L:g} x {D:g} x {H:g} mm, estimate), output floating, wired -48 V through a "
+                           "barrel-to-terminal adaptor; each stands on its long edge on its hop's shelf, left of the CORE radio, "
+                           "connectors the same way as the radio's, strapped through the shelf vents; mains from PDU-C (O5 / "
+                           "O6, switched at t0)")
         elif hops and b.mw_pads:
             out.append("IP-50 radios in hop pairs: the two radios of a hop sit side by side on the table, flanges facing "
                        f"each other, {self.TABLE_PADS['chain_gap']:g} mm between the two pad stacks for the one SMA cable; "
@@ -188,14 +225,24 @@ class Scene:
                    "landed; any other voltage or function: STOP, design change")
         out.append("Earthing: the rack frame is bonded to the lab earth bar (B001, 6 mm2 green/yellow)" +
                    ("; the -48 V system is positive grounded by bonding the DC-DIST2 RTN bus (= DC-RECT2 +V) to the rack "
-                    "earth bar" if b.ip50 else "") +
-                   "; the +48 V node system (DC-RECT) stays floating" +
-                   (f"; the switched supplies ({', '.join(b.psu.values())}) are isolated and float" if b.psu else "") +
-                   "; the GNSS arrestor is bonded to the lab earth bar" +
-                   ("; every IP-50 chassis ground screw is bonded (2.5 mm2) to the bench-table earth bar TABLE-EARTH, "
-                    "which is bonded (6 mm2) to the rack earth bar: the radio DC input may be isolated from the chassis "
-                    "or tied to its 0 V, both fit (RTN is earthed, the switched supplies float); confirm with Ceragon's "
-                    "indoor guidance" if b.ip50 else ""))
+                    "earth bar; the +48 V node system (DC-RECT) stays floating" +
+                    (f"; the switched supplies ({', '.join(b.psu.values())}) are isolated and float" if b.psu else "") +
+                    "; the GNSS arrestor is bonded to the lab earth bar; every IP-50 chassis ground screw is bonded (2.5 mm2) "
+                    "to its stud on the rack earth bar RACK-EARTH beside its shelf (no bench-table earth bar: the radios are "
+                    "in the rack). RACK-EARTH is a vertical bar on the left rear post from U1 to the top IP-50 shelf (part "
+                    "TBC): the grounding kit's small bar has too few studs for the lab bond, the -48 V RTN and 8 radios. The "
+                    "radio DC input may be isolated from the chassis or tied to its 0 V, both fit (RTN is earthed, the "
+                    "switched supplies float); confirm with Ceragon's indoor guidance" if b.mw_rack else "") +
+                   ("" if b.mw_rack else
+                    ("; the -48 V system is positive grounded by bonding the DC-DIST2 RTN bus (= DC-RECT2 +V) to the rack "
+                     "earth bar" if b.ip50 else "") +
+                    "; the +48 V node system (DC-RECT) stays floating" +
+                    (f"; the switched supplies ({', '.join(b.psu.values())}) are isolated and float" if b.psu else "") +
+                    "; the GNSS arrestor is bonded to the lab earth bar" +
+                    ("; every IP-50 chassis ground screw is bonded (2.5 mm2) to the bench-table earth bar TABLE-EARTH, "
+                     "which is bonded (6 mm2) to the rack earth bar: the radio DC input may be isolated from the chassis "
+                     "or tied to its 0 V, both fit (RTN is earthed, the switched supplies float); confirm with Ceragon's "
+                     "indoor guidance" if b.ip50 else "")))
         return out
 
     def __init__(self, b):
@@ -205,8 +252,23 @@ class Scene:
         # what the Spider box's rear DC input is called: the lab photo (PoC 1) shows a green 4-pole pluggable header
         self.dcin_word = b.d.get("dcin_word", "DC terminal block")
         self.dcin_plug = b.d.get("dcin_plug")
-        self.assumed = list(C.RACK["assumed"]) + list(C.TABLE["assumed"]) + list(self.LAYOUT_ASSUMED) + \
-            self._layout_assumed()
+        lay = list(self.LAYOUT_ASSUMED)
+        if b.mw_rack:                       # no radio on the table: the lanes carry the operator station's cables only
+            lay = [a if not a.startswith("Bench-table cable lanes") else
+                   "Bench-table cable lanes along the back edge: data bundle 70-110 mm from the back edge, power bundle within "
+                   "30 mm of it (50 mm or more apart); the table carries only the operator station, the strip and the "
+                   "analyser (the IP-50 hops are in the rack); the two management cables (BENCH-CTL, analyser) cross from the "
+                   "rack on the cable bridge (CABLE-BRIDGE, data only); the strip cord crosses the floor under a cable "
+                   "protector, the only cable on the floor" for a in lay]
+            # the 4-post IP-50 shelves take nuts at both post pairs; the shelves make the rack top-heavy
+            lay = [a.replace("4 per front- or rear-mounted item (2 per ear), 2 per rear lacing bar",
+                             "4 per front- or rear-mounted item (2 per ear), 8 per 4-post IP-50 shelf (front and rear "
+                             "posts), 2 per rear lacing bar")
+                   .replace("the rack's stabiliser or floor anchor fitted if supplied, before the servers go in",
+                            "the rack's stabiliser or floor anchor fitted (mandatory: the IP-50 shelves put about 70 kg at "
+                            "the top of the rack; floor anchors if the rack ships without a stabiliser), before the servers "
+                            "go in") for a in lay]
+        self.assumed = list(C.RACK["assumed"]) + list(C.TABLE["assumed"]) + lay + self._layout_assumed()
         self.counters = {}
         self._rack()
         self._arm_budget()
@@ -258,6 +320,10 @@ class Scene:
                 note = (f"{r['n']}U of rack space: a 1U vented shelf StarTech CABSHELFV1U (254 mm deep) in the lower U; "
                         f"the upper {r['n'] - 1}U stays open for the DC blocks, pads, plugs and cable bends on the "
                         "coupler CPL ports")
+            elif kind == "ip50shelf":                          # (one text for every slot: the guide prints it once)
+                note = (f"{r['n']}U slot: StarTech ADJSHELFHDV 1U 4-post vented shelf (platform about 700 x 446 mm, 113 kg; "
+                        f"to confirm), rear brackets set to the rail depth; the upper {r['n'] - 1}U clear for the two radios "
+                        "lying flat and the arc of the chain's SMA cable")
             elif kind == "rect":
                 nm = BS.RECT_MODULES.get(rid, 1)
                 note = (f"Mean Well RCP-1UI (350.8 mm), {nm} RCP-1000-48 module{'s' if nm > 1 else ''} fitted: one C14 "
@@ -491,6 +557,65 @@ class Scene:
                     self.add_port(aid, nm, (px + 20 + j * 35, y + 30, pz if front else pz + ms[2]),
                                   (0, 0, -1) if front else (0, 0, 1), "RJ45" if nm != "ac" else "C5", nm)
 
+    def _ports_ip50shelf(self, dv, rid):
+        """mw_rack: one IP-50 hop on its shelf (catalog.IP50_SLOT). The A radio lies at the front (upside down, ports to the
+        FRONT), the B radio at the back (ports to the REAR), both 322 mm across with the flange on the RIGHT face; a
+        right-angle transition on each flange turns its SMA toward the other radio, so the pad stacks (_pads) and the one
+        SMA cable lie along the depth beside the radios' right faces; the switched supply of a CORE radio stands on its long
+        edge left of that radio, its connectors on the same face as the radio's."""
+        b, S = self.b, C.IP50_SLOT
+        x, y, z, w, h, dd = self._face(dv)
+        sid, hop, ra, rb, psu = next(t for t in BS.ip50_slots(b) if t[0] == rid)
+        rs, ts = C.TABLE_DEV["ip50"]["size"], S["tr_size"]
+        yb = y + S["plate"]                                 # the shelf floor
+        dv.update(hop=hop, radios=[ra, rb], supply=psu, slot_u=S["u"])
+        tr = C.SMALL["transition_ra"]
+        for side, r_, z0 in (("A", ra, S["z"][0]), ("B", rb, S["z"][1])):
+            front = side == "A"
+            site = b.ip50[r_][1]
+            x0 = S["x0"]
+            self.add_dev(r_, "ip50", r_, f"IP-50, hop {hop} at {site} ({side} side): {'front' if front else 'back'} of "
+                         f"{rid}, lying flat" + (" upside down" if front else "") + f", ports to the "
+                         f"{'FRONT' if front else 'REAR'}, flange on the RIGHT", (x0, yb, z0), rs,
+                         C.TABLE_DEV["ip50"]["color"], "rack", C.TABLE_DEV["ip50"]["conf"],
+                         C.TABLE_DEV["ip50"]["note"].replace("laid flat; waveguide flange on the side toward MWATT",
+                                                             "lying flat on its rack shelf; waveguide flange on its right side"),
+                         parent=rid, hop=hop, hop_side=side, stack=r_, row="front" if front else "back",
+                         orientation=("upside down, ports to the front, flange on the right" if front else
+                                      "ports to the rear, flange on the right"))
+            pz, nz = (z0, -1) if front else (z0 + rs[2], 1)
+            # data: the 10GbE SFP+ port (SR optic + OM4 to SW-DATA, as in the cable schedule); mgmt: the RJ45 port
+            for nm, f, pt in (("data", 0.25, "SFP"), ("mgmt", 0.5, "RJ45"), ("dc", 0.75, "DC")):
+                self.add_port(r_, nm, (x0 + rs[0] * f, yb + rs[1] / 2, pz), (0, 0, nz), pt,
+                              "data (10GbE SFP+)" if nm == "data" else nm)
+            self.add_port(r_, "gnd", (x0 + rs[0] * 0.92, yb + (rs[1] - 20 if front else 20), pz), (0, 0, nz), "PE",
+                          "chassis ground screw (position TBC)")
+            wx, yc, zc = x0 + rs[0], yb + rs[1] / 2, z0 + rs[2] / 2
+            self.add_port(r_, "wg", (wx, yc, zc), (1, 0, 0), "WG", "waveguide flange (right side)")
+            tid = f"WGT-{hop}-{side}"
+            sz = 1 if front else -1                         # the SMA toward the other radio
+            self.add_dev(tid, "transition", tid, tr["note"], (wx, yc - ts[1] / 2, zc - ts[2] / 2), ts, tr["color"], "rack",
+                         "estimate", tr["note"], parent=r_, right_angle=True,
+                         orientation=f"flange on {r_}'s right side, SMA toward the {'back' if front else 'front'} radio")
+            self.add_port(tid, "wg", (wx, yc, zc), (-1, 0, 0), "WG", "flange")
+            self.add_port(tid, "coax", (wx + S["tr_sma"], yc, zc + sz * ts[2] / 2), (0, 0, sz), "SMA",
+                          "coax (SMA-F on the side of the body, toward the other radio): the pad stack screws on here")
+        if psu:
+            core = ra if ra in b.psu else rb
+            front = core == ra
+            L, H, D = C.TABLE_DEV["psu"]["size"]            # 167 x 35 x 67: on its long edge, 167 along the depth
+            size = (H, D, L)
+            z0 = S["z"][0] if front else S["z"][1] + rs[2] - L
+            t = C.TABLE_DEV["psu"]
+            self.add_dev(psu, "psu", psu, f"isolated -48 V supply (floating), switched at t0: on its long edge beside {core} "
+                         f"on {rid}, connectors to the {'FRONT' if front else 'REAR'}", (S["psu_x"], yb, z0), size, t["color"],
+                         "rack", t["conf"], t["note"] + "; on the rack shelf it stands on its long edge left of the CORE radio",
+                         parent=rid, feeds=core, orientation="on its long edge, connectors to the " +
+                         ("front" if front else "rear"))
+            pz, nz = (z0, -1) if front else (z0 + L, 1)
+            self.add_port(psu, "out", (S["psu_x"] + H / 2, yb + 17, pz), (0, 0, nz), "DC", "out (DC lead)")
+            self.add_port(psu, "ac", (S["psu_x"] + H / 2, yb + 50, pz), (0, 0, nz), "C14", "ac (C14 inlet)")
+
     def _small(self, sid, kind, cx, y, z0, parent, *ports, color=None, spare=False, **kw):
         s = C.SMALL[kind]
         w, h, dd = s["size"]
@@ -573,6 +698,8 @@ class Scene:
     # mw_pads (no MWATT): the two radios of a hop side by side, flanges facing; hops in a 2 x 2 grid (front / back row,
     # two columns), none stacked; chain_gap = between the two pad stacks' OUT ports (one SMA cable, about 0.3 m)
     TABLE_PADS = dict(radio_rows=(-145.0, 245.0), radio_x0=1500.0, chain_gap=180.0, aisle=150.0, specan_gap=40.0)
+    # mw_rack (IP-50 hops in the rack): the table keeps the operator station, the strip and the analyser, right of the strip
+    TABLE_RACK = dict(specan_gap=60.0)
 
     def _table(self):
         b, d, T = self.b, self.d, C.TABLE
@@ -591,7 +718,9 @@ class Scene:
         hops = list(d.get("mw_links", {}).items())
         mx, mz = TP["mwatt_x"], TP["mwatt_z"]
         specan_x, earth_cx = TP["specan_x"], mx + C.TABLE_DEV["mwatt"]["size"][0] / 2
-        if hops and not b.mwatt:
+        if b.mw_rack:                                      # IP-50 hops in the rack: the analyser beside the strip
+            specan_x = TP["strip"][0] + C.TABLE_DEV["strip"]["size"][1] + self.TABLE_RACK["specan_gap"]
+        elif hops and not b.mwatt:
             x_end = self._hop_pairs(hops, top)
             specan_x = max(specan_x, x_end + self.TABLE_PADS["specan_gap"])
             earth_cx = (self.TABLE_PADS["radio_x0"] + x_end) / 2
@@ -646,7 +775,7 @@ class Scene:
                     self.add_port(tid, "coax", (wx + face * ts[0], yr + rs[1] / 2, zr + rs[2] / 2), (face, 0, 0),
                                   "SMA", "coax + 30 dB pad")
         px, pz, pp = TP["psu"]
-        for i, p in enumerate(b.psu.values()):
+        for i, p in enumerate(() if b.mw_rack else b.psu.values()):
             self._tdev(p, "psu", "isolated -48 V supply (floating), switched at t0 (operator end of the table)",
                        (px + i * pp, top, pz), C.TABLE_DEV["psu"]["size"], ("out", "DC"), ("ac", "C14"))
         self._tdev("SPECAN", "specan", "spectrum analyser / power sensor", (specan_x, top, mz),
@@ -663,7 +792,7 @@ class Scene:
                           (0, 1, 0), "C13", f"O{i}" + ("" if i <= n else " (spare)"))
         self.add_port("TABLE-STRIP", "inlet", (stx + sw_ / 2, top + sh / 2, stz + sl), (0, 0, 1), "C20", "C20 inlet")
         self._room()
-        if b.ip50:                                         # bench-table earth bar on the back edge, behind MWATT
+        if b.ip50 and not b.mw_rack:                       # bench-table earth bar on the back edge, behind MWATT
             nr = len(b.ip50)                               # (no MWATT: behind the aisle between the radio columns)
             L = 40 + 22 * nr
             cx = earth_cx
@@ -768,10 +897,29 @@ class Scene:
         self.add_port("LAB-EARTH", "bar", (-185, 335, rd + 260), (0, 0, -1), "PE", "earth stud")
         self.add_port("LAB-EARTH", "bar2", (-210, 350, rd + 270), (0, 1, 0), "PE", "earth stud 2 (GNSS arrestor)")
         e = C.SMALL["earthbar"]
-        self.add_dev("RACK-EARTH", "earthbar", "RACK-EARTH", "rack earth bar, left rear post (grounding kit)",
-                     (-30, 160, rd + 5), e["size"], e["color"], "room", "estimate", e["note"])
-        for i in range(1, 5):
-            self.add_port("RACK-EARTH", f"E{i}", (-15, 180 + (i - 1) * 45, rd + 15), (0, 0, 1), "PE", f"stud {i}")
+        if b.mw_rack:
+            # the grounding kit's bar has too few studs for the lab bond, the -48 V RTN and 8 radio bonds: a vertical bar on
+            # the left rear post from U1 to the top IP-50 shelf, E1-E4 at the bottom as before, R<k> beside each radio's shelf
+            studs = []
+            for sid, hop, ra, rb, psu in BS.ip50_slots(b):
+                y0 = self.dev[sid]["pos"][1]
+                for r_, dy in ((ra, 35.0), (rb, 90.0)):
+                    studs.append((list(b.ip50).index(r_) + 1, r_, y0 + dy))
+            top = max(y for _, _, y in studs) + 30
+            self.add_dev("RACK-EARTH", "earthbar", "RACK-EARTH", "vertical rack earth bar, left rear post, U1 to the top IP-50 "
+                         f"shelf ({len(studs) + 4} M6 studs)", (-30, 160, rd + 5), (e["size"][0], top - 160, e["size"][2]),
+                         e["color"], "room", "estimate", "vertical rack earth bar on the left rear post (part TBC; replaces the "
+                         "grounding kit's small bar, which has too few studs): E1-E4 at the bottom (lab bond, -48 V RTN), "
+                         "one stud R<k> beside each IP-50 radio's shelf", vertical=True)
+            for i in range(1, 5):                           # (the label is what the bar's face shows: E1-E4, R1-R8)
+                self.add_port("RACK-EARTH", f"E{i}", (-15, 180 + (i - 1) * 45, rd + 15), (0, 0, 1), "PE", f"E{i}")
+            for k, r_, y in sorted(studs):
+                self.add_port("RACK-EARTH", f"R{k}", (-15, y, rd + 15), (0, 0, 1), "PE", f"stud R{k} ({r_})")
+        else:
+            self.add_dev("RACK-EARTH", "earthbar", "RACK-EARTH", "rack earth bar, left rear post (grounding kit)",
+                         (-30, 160, rd + 5), e["size"], e["color"], "room", "estimate", e["note"])
+            for i in range(1, 5):
+                self.add_port("RACK-EARTH", f"E{i}", (-15, 180 + (i - 1) * 45, rd + 15), (0, 0, 1), "PE", f"stud {i}")
         # GNSS: the roof antenna's lead comes down behind the wall and enters the room at the surge arrestor, which sits
         # just above the lab earth bar so its bond is short and straight
         self.add_dev("GNSS-ANT", "antenna", "GNSS-ANT", "101898-00 roof antenna; its LMR-400 lead comes down behind the "
@@ -787,7 +935,10 @@ class Scene:
         self.add_port("GNSS-ARR", "gnd", (-210, 440, rd + 247), (0, -1, 0), "PE", "ground lug")
         # rack-to-table cable bridge: its floor at table height, clear of the rack-side drops (x <= 557)
         g = C.SMALL["bridge"]
-        self.add_dev("CABLE-BRIDGE", "bridge", "CABLE-BRIDGE", g["note"], (C.TABLE["x0"] - g["size"][0], C.TABLE["top"] -
+        sub = ("rack-to-table cable bridge: wire-basket cable tray section on two brackets, rack right post to the table "
+               "edge, its floor at table height; data only: the two management cables (BENCH-CTL and the analyser to "
+               "SW-OOB), no divider, no power (part TBC)" if b.mw_rack else g["note"])
+        self.add_dev("CABLE-BRIDGE", "bridge", "CABLE-BRIDGE", sub, (C.TABLE["x0"] - g["size"][0], C.TABLE["top"] -
                      g["size"][1], C.TABLE["z1"] - g["size"][2] + 5), g["size"], g["color"], "room", "estimate",
                      "rack-to-table cable bridge (wire-basket section, part TBC)")
 
@@ -925,6 +1076,27 @@ class Scene:
         # the side lane, outside the rack footprint
         z0, z1 = back(p0), back(p1)
         return [p0, [p0[0], p0[1], z0], [sx, p0[1], z0], [sx, p0[1], z1], [sx, p1[1], z1], [p1[0], p1[1], z1], p1]
+
+    RADIO_DC_LOW = 12.0     # mm above the shelf floor: a radio DC lead's run along the radio's port face
+
+    def radio_dc_route(self, P0, P1, cls, lane):
+        """mw_rack: a radio's DC lead from DC-DIST2 leaves the DC port straight out, drops at the port's own x to
+        RADIO_DC_LOW above the shelf floor and runs along the radio face there, below the data port (its SFP+ optic and LC
+        plug stand 50-60 mm proud at mid-height), never across that plug. A lead within one shelf (the switched supply
+        to its CORE radio) already runs low (supply out at the shelf floor + 17 mm): the plain rack route."""
+        if self.top_dev(P0["device"])["id"] == self.top_dev(P1["device"])["id"]:
+            return self.rack_route(P0, P1, cls, lane)
+        Q = []
+        for P in (P0, P1):
+            dv = self.dev[P["device"]]
+            Q.append(dict(P, pos=[P["pos"][0], dv["pos"][1] + self.RADIO_DC_LOW, P["pos"][2]])
+                     if dv["kind"] == "ip50" else P)
+        pts = self.rack_route(Q[0], Q[1], cls, lane)
+        if Q[0] is not P0:                                 # out at the port's height, then down to the low run
+            pts = [P0["pos"], [pts[1][0], P0["pos"][1], pts[1][2]]] + pts[1:]
+        if Q[1] is not P1:
+            pts = pts[:-1] + [[pts[-2][0], P1["pos"][1], pts[-2][2]], P1["pos"]]
+        return pts
 
     # bench-table routing: cables lie on the table top and find their way on a 10 mm grid around every body
     GRID, INFL, TURN = 10.0, 6.0, 30.0
@@ -1091,9 +1263,13 @@ class Scene:
             return [p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s]
         a, bpt = off(p0, n0, so), off(p1, n1, so)
         T = C.TABLE
+        if cls == "WG" and d0["kind"] == d1["kind"] == "padstack" and g0 == g1 == "rack":
+            return self.shelf_arc(P0, P1)
         if g0 == "rack" and g1 == "rack" and cls == "RF":
             return self.rf_front(P0, P1, lane, side or "left")
         if g0 == "rack" and g1 == "rack":
+            if cls == "DC" and "ip50" in (d0["kind"], d1["kind"]):
+                return self.radio_dc_route(P0, P1, cls, lane)
             return self.rack_route(P0, P1, cls, lane)
         if {g0, g1} == {"rack", "table"}:
             # rack end: out, to the RIGHT side of the rack at its lane depth, down to table height, across the
@@ -1167,6 +1343,30 @@ class Scene:
         # room to room (earth bars, antenna lead to the arrestor)
         return [p0, a, [a[0], bpt[1], a[2]], [bpt[0], bpt[1], a[2]], bpt, p1]
 
+    ARC_RISE, ARC_RAMP = 40.0, 30.0             # the chain cable's sizing route on a shelf: rises 40 mm over 30 mm after each plug
+
+    def shelf_arc(self, P0, P1, drawn=True):
+        """mw_rack: the hop's one SMA cable between the two pad stacks' OUTs (facing each other along the depth, beside the
+        radios' right faces): out of each plug, up and over in an easy arc. drawn=True: the arc the stock cable takes, a
+        clamped bow (y = h/2 (1 - cos 2 pi t)) as high as ip50_shelf_fit's bow (its length is the cable's own, so it
+        is not the sizing route); drawn=False: the sizing route, the shortest easy arc (rises ARC_RISE), which picks the
+        stock length like every other cable (route + 5 %)."""
+        p0, n0, p1, n1 = P0["pos"], P0["normal"], P1["pos"], P1["normal"]
+        a = [p0[k] + n0[k] * self.PLUG_MM for k in range(3)]
+        b_ = [p1[k] + n1[k] * self.PLUG_MM for k in range(3)]
+        d = [b_[k] - a[k] for k in range(3)]
+        L = math.dist(a, b_) or 1.0
+        if drawn:
+            Lf = self.CABLE_FLEX_MM
+            h = 2 * math.sqrt(max(0.0, L * (Lf - L))) / math.pi if L < Lf else 0.0
+            n = 16
+            return [p0] + [[a[0] + d[0] * t, a[1] + d[1] * t + h / 2 * (1 - math.cos(2 * math.pi * t)), a[2] + d[2] * t]
+                           for t in (i / n for i in range(n + 1))] + [p1]
+        u = [v / L for v in d]
+        r = min(self.ARC_RAMP, L / 3)
+        up = lambda q, t: [q[0] + u[0] * t, q[1] + self.ARC_RISE, q[2] + u[2] * t]
+        return [p0, a, up(a, r), up(b_, -r), b_, p1]
+
     @staticmethod
     def plen(pts):
         return sum(math.dist(p, q) for p, q in zip(pts, pts[1:]))
@@ -1189,6 +1389,7 @@ class Scene:
                                            < C.PANEL_W / 2 else "right")
             lanes.append((key, lane, side))
         routes = {}
+        sizing = {}                                         # a route whose drawn shape is not its sizing path (shelf arc)
         # data and coax first, power second: on the table power then keeps clear of the data runs already laid
         order = sorted(range(len(b.cables)), key=lambda i: b.cables[i]["cls"] in C.POWER_CLS)
         for i in order:
@@ -1197,9 +1398,13 @@ class Scene:
                 routes[i] = [self.ports[a]["pos"], self.ports[z]["pos"]]
             else:
                 routes[i] = self.route(self.ports[a], self.ports[z], c["cls"], lane, side)
+                if c["cls"] == "WG" and self.dev[self.ports[a]["device"]]["kind"] == "padstack" and \
+                        self.dev[self.ports[z]["device"]]["kind"] == "padstack" and \
+                        self.dev[self.ports[a]["device"]]["group"] == "rack":
+                    sizing[i] = self.shelf_arc(self.ports[a], self.ports[z], drawn=False)
         for i, (c, (a, z), (key, lane, side)) in enumerate(zip(b.cables, ends, lanes)):
             pts = routes[i]
-            L = self.plen(pts)
+            L = self.plen(sizing.get(i, pts))
             m = re.match(r"^\s*([\d.]+)\s*m\b", str(c["length"]))
             spec = float(m.group(1)) * 1000 if m else None
             stack = {}
@@ -1331,15 +1536,12 @@ class Scene:
               "power lane to the strip inlet. {servers}",
         "FIB": "Data runs up the RIGHT side of the rack as seen from the front (your left-hand side at the rear). Node "
                "SFP+ (rear) to SW-DATA (front): cross from the rear to the front on the right side at SW-DATA's U. "
-               "{agents}Runs to the bench table leave the rack on the right at about 560 mm behind the front rail and "
-               "cross in the FRONT (data) compartment of the cable bridge (CABLE-BRIDGE) into the table's data lane, 50 mm "
-               "or more in front of the power lane. Clean every LC end with the one-click cleaner before mating. Bend "
+               "{agents}{fib_table}Clean every LC end with the one-click cleaner before mating. Bend "
                "radius: OM4 30 mm or more, DAC 50 mm or more, Cat6A 4 x diameter. Coil slack behind the cable manager, "
                "Velcro only.",
         "ETH": "Management runs up the RIGHT side as seen from the front. SW-OOB and the PDUs sit on the rear posts, so "
                "their runs stay at the rear; {att_lan}BENCH-CTL{mwatt} and "
-               "the analyser come from the table's data lane through the front (data) compartment of the cable bridge "
-               "and up the right side. {agents}Cat6A bend radius 4 x diameter; Velcro every 300 mm; slack on the lacing "
+               "the analyser come from the table's data lane through {bridge_data} and up the right side. {agents}Cat6A bend radius 4 x diameter; Velcro every 300 mm; slack on the lacing "
                "bars.",
         "GNSS": "{arrestor}Jumpers down the RIGHT side of the rack, just outside the rails about {gz} mm behind the front "
                 "rail (not the rear post), then in behind each Spider box to its node's GNSS SMA. {spare}RG-316 bend "
@@ -1366,7 +1568,12 @@ class Scene:
         lead = self._cid(a="GNSS-ANT")
         jmp = self._cid(a="GNSS-ARR.eqp")
         fill = dict(
-            table_dc=(("The IP-50 feeds are the exception: from DC-DIST2's front fuse outputs they run along the front "
+            table_dc=("The IP-50 feeds run from DC-DIST2's front fuse outputs along the front of its U to the LEFT side "
+                      f"lane and up it to their shelf ({self.ip50_u()}): the front radio's feed in along the front of its "
+                      "shelf to its DC input, the back radio's round the left side to the rear; each switched supply's lead "
+                      "stays on its shelf (front or rear face, as the CORE radio). No DC cable goes to the bench table. "
+                      if b.mw_rack else
+                      ("The IP-50 feeds are the exception: from DC-DIST2's front fuse outputs they run along the front "
                        "of its U to the RIGHT side of the rack, back to about 640 mm behind the front rail and up to table "
                        "height in their own wrapped power bundle, then cross in the REAR (power) compartment of the cable "
                        "bridge. " if b.fuse else "") +
@@ -1379,7 +1586,11 @@ class Scene:
                   (f" and its pin order: then each run goes into the screw terminals of its {self.dcin_plug.split(',')[0]} "
                    f"(the plug, not the {self.dcin_word}, takes the conductors)" if self.dcin_plug else "") + ". " + twin_txt
                   if dcin else ""),
-            table_ac=(" The leads of the switched -48 V supplies (" + ", ".join(b.psu.values()) + ") leave the rack low "
+            table_ac=(" The leads of the switched -48 V supplies (" + ", ".join(b.psu.values()) + ") run from their "
+                      f"shelves ({self.ip50_u()}) down the LEFT side to PDU-C at the rear, with the other rack mains runs; no "
+                      "mains "
+                      "lead goes from the rack to the table." if b.mw_rack and b.psu else
+                      " The leads of the switched -48 V supplies (" + ", ".join(b.psu.values()) + ") leave the rack low "
                       "on the RIGHT in their own wrapped power bundle (about 640 mm behind the front rail), 50 mm or more "
                       "from the data bundle, and cross in the REAR (power) compartment of the cable bridge into the "
                       "table's power lane." if b.psu else ""),
@@ -1392,6 +1603,15 @@ class Scene:
                       f"{self.dcin_word.replace('4-pole ', '')}, "
                       f"{self.dcin_plug.split(', ')[-1]})" if self.dcin_plug else "Spider DCIN terminal"),
             att_lan="the attenuator LAN ports are at the back of each box; " if b.atts else "",
+            fib_table=(f"The IP-50 radios' data runs start on their shelves ({self.ip50_u()}): the front radio's from its "
+                       "front port along the front of its shelf to the RIGHT side, the back radio's from its rear port round "
+                       "the right side; both down the right side to SW-DATA's U and in at the front. No data cable goes to "
+                       "the bench table. " if b.mw_rack else
+                       "Runs to the bench table leave the rack on the right at about 560 mm behind the front rail and "
+                       "cross in the FRONT (data) compartment of the cable bridge (CABLE-BRIDGE) into the table's data lane, "
+                       "50 mm or more in front of the power lane. "),
+            bridge_data=("the cable bridge (CABLE-BRIDGE, data only)" if b.mw_rack else
+                         "the front (data) compartment of the cable bridge"),
             mwatt=", MWATT" if b.mwatt else "",
             gz=self._gnss_depth(),
             agents=("The front-row agent PCs face the front: their data and management leads run along the front of "
@@ -1502,15 +1722,26 @@ class Scene:
         self.step_no = getattr(self, "step_no", {})
         nlace = math.ceil(b.total / BS.LACE_EVERY_U)
         pe1 = cid(a="RACK-EARTH.E1")
+        nr_ = len([p_ for p_ in self.dev["RACK-EARTH"]["ports"] if ".R" in p_])
         step("Assemble the rack", f"Build the {C.RACK['part']} ({self.rack['units']}U), set the rail-to-rail depth to "
              f"{int(C.RACK['rail_depth'])} mm and level it. Make it stable before anything heavy goes in: lower the "
              "levelling feet until the castors are off the floor (or lock every castor) and fit the rack's stabiliser "
-             "or floor anchor if one is supplied. Fit the rack earth bar (RACK-EARTH, grounding kit) on the left rear "
-             "post with paint-piercing washers; it is bonded to the lab earth bar in the next step, before anything "
+             + ("or floor anchor (mandatory here: the IP-50 shelves put about 70 kg at the top of the rack; floor anchors "
+                "if the rack ships without a stabiliser). " if b.mw_rack else "or floor anchor if one is supplied. ") +
+             ("Fit the rack earth bar (RACK-EARTH) on the left rear post with paint-piercing washers: a vertical bar "
+              f"about 1.8 m long, {self.dev['RACK-EARTH']['size'][1] / 1000:.2f} m fitted from U1 up to the top IP-50 "
+              f"slot, studs E1-E4 at the bottom and one stud R1-R{nr_} beside each IP-50 radio's shelf (the grounding kit's "
+              "small bar has too few studs); "
+              if b.mw_rack else "Fit the rack earth bar (RACK-EARTH, grounding kit) on the left rear post with "
+              "paint-piercing washers; ") +
+             "it is bonded to the lab earth bar in the next step, before anything "
              "else goes in. Stack from U1 upwards, power at the bottom. Fit the M6 cage nuts with the cage-nut tool as "
-             f"each item goes in: 4 per front- or rear-mounted item, {nuts(list(rows))} for the items plus 2 per rear "
+             f"each item goes in: 4 per front- or rear-mounted item" +
+             (" (8 per IP-50 shelf: front and rear posts)" if b.mw_rack else "") +
+             f", {nuts(list(rows))} for the items plus 2 per rear "
              f"lacing bar ({nuts(list(rows)) + 2 * nlace} in all; front or rear posts as each step says; rail-kit "
-             "servers, the UNIRAILS1U rails (own M5 hardware) and blanking panels need none).", view="front")
+             "servers, the UNIRAILS1U rails (own M5 hardware) and blanking panels need none).",
+             ["RACK-EARTH"] if b.mw_rack else (), view="rear" if b.mw_rack else "front")
         step("Cable: Earth bond", f"Bond the rack earth bar (RACK-EARTH, left rear post) to the lab earth bar with "
              f"{pe1}: 6 mm2 green/yellow, 2-hole lug with paint-piercing washers at the rack bar, ring lug at the lab "
              "bar; crimp the lugs with the ring-lug crimper and torque them with the torque wrench to the value marked "
@@ -1528,7 +1759,7 @@ class Scene:
         strap = cid(a="DC-DIST2.strapA")
         pe2 = cid(a="DC-DIST2.rtn")
         tbond = cid(a="TABLE-EARTH.bond")
-        rbond = [c["id"] for c in self.cables if c["cls"] == "PE" and c["b"].startswith("TABLE-EARTH.R")]
+        rbond = [c["id"] for c in self.cables if c["cls"] == "PE" and c["b"].startswith(("TABLE-EARTH.R", "RACK-EARTH.R"))]
         # fitted first in the DC cable step: the -48 V system's own wiring and the radio earth bonds
         self._dc_first = [x for x in [pe2, strap, tbond] + rbond if x]
         step("Mount the DC drawers", "Rectifier shelves and distribution panels above the PDUs, on the front posts "
@@ -1705,10 +1936,17 @@ class Scene:
              + (f"; agent PCs on their shelf at {u('AGENTS')}: back row with connectors to the rear, front row turned "
                 "round with connectors to the FRONT, so no connector faces another PC; each PC's power brick is Velcroed "
                 "to the rear lacing bar beside the shelf" if ag else "") +
-             f". Then fit {nlace} lacing bars on the rear posts (2 cage nuts each), power on the left and data on the "
-             "right as seen from the front.",
+             (f". Then fit {nlace} lacing bars on the rear posts (2 cage nuts each) at "
+              f"{', '.join(f'U{x}' for x in self.lace_u())} (rear posts free there), power on the left and data on the "
+              f"right as seen from the front; none at {self.ip50_u()}: a bar there would block a shelf slot's rear opening "
+              "(the B radios go in from the rear) and take the holes of the shelf's rear brackets." if b.mw_rack else
+              f". Then fit {nlace} lacing bars on the rear posts (2 cage nuts each), power on the left and data on the "
+              "right as seen from the front."),
              by(lambda k: k in ("CM", "SW-DATA", "SW-OOB", "GNSS-SPL", "AGENTS")) +
              [k for k, v in devs.items() if v.get("parent") == "AGENTS"], view="front")
+        if b.mw_rack:
+            self.step_no["IP-50 shelves"] = self._ip50_shelf_step(step, devs, u)
+            self.step_no["IP-50 conducted chains"] = self._ip50_chain_step(step, devs)
         step("Blanking panels", "Blank every empty U (toolless panels, no cage nuts).", [k for k in devs if k.startswith("BLANK")],
              view="front")
         table = [k for k, v in devs.items() if v["group"] == "table" and not v.get("parent")]
@@ -1717,33 +1955,49 @@ class Scene:
         dl, pl = self.LANES["data"], self.LANES["power"]
         st_ = devs["TABLE-STRIP"]
         extra = [k for k in ("CABLE-BRIDGE", "TABLE-EARTH") if k in devs]
-        step("Bench table", "Place the bench table to the right of the rack and fit the cable bridge (CABLE-BRIDGE) from "
-             "the rack's right post to the table's rack-side end, its floor at table height, divider in: data in the "
-             "front compartment, power in the rear one. Set out the equipment at the positions in the table (every item "
-             "5 mm or more from the next): the operator station nearest the rack (keyboard at the front, monitor behind "
-             "it, BENCH-CTL behind the monitor"
-             + (", the switched -48 V supplies beside BENCH-CTL" if b.psu else "") +
-             f") and the strip lengthwise just right of the monitor ({st_['pos'][0] - T['x0']:.0f} mm from the "
-             "rack-side end), inlet toward the back edge; " +
-             ("MWATT in the middle, 90 mm in from the front edge, with the IP-50 radios left (A side) and right (B side) "
-              "of it in a front and a back row 120 mm apart, waveguide flanges toward MWATT" if b.mwatt else
-              "the IP-50 radios in hop pairs, the two radios of a hop side by side with their waveguide flanges facing "
-              f"each other ({self._hop_pair_text()}), in a front and a back row 120 mm apart and two columns with a "
-              f"{self.TABLE_PADS['aisle']:g} mm aisle between them; the gap between the two radios of a hop takes the "
-              "transitions, the pad stacks and the hop's one SMA cable (IP-50 chain step); no radio is stacked" +
-              ("; " + self._hop_slide_text(later=True)[:-1] if b.mw_pads else ""))
-             + (f"; stacked radios sit on two {BS.SPACER_MM:g} mm spacer bars on the lid of the one below (front and "
-                "rear edge), each bar fixed to the lower lid with double-sided foam tape and the upper radio pressed onto "
-                f"tape on the bars so it cannot slide: {', '.join(stacked)}" if stacked else "") +
-             "; the analyser at the far end" +
-             ("; screw the table earth bar (TABLE-EARTH) to the table's back edge behind " +
-              ("MWATT" if b.mwatt else "the aisle between the radio columns") + ", studs up just below the top"
-              if "TABLE-EARTH" in devs else "") +
-             f". Keep the back {T['z1'] - dl[0]:.0f} mm of the table clear for the cable lanes: data bundle "
-             f"{T['z1'] - dl[1]:.0f}-{T['z1'] - dl[0]:.0f} mm from the back edge, power bundle within "
-             f"{T['z1'] - pl[0]:.0f} mm of it; keep the aisle between the strip and the A-side radios clear.",
-             table + [k for k, v in devs.items() if v["group"] == "table" and v.get("parent") and
-                      v["kind"] != "padstack"] + extra, view="table")
+        if b.mw_rack:
+            sp = devs["SPECAN"]
+            step("Bench table", "Place the bench table to the right of the rack and fit the cable bridge (CABLE-BRIDGE) "
+                 "from the rack's right post to the table's rack-side end, its floor at table height: it carries the table's "
+                 "two management cables (BENCH-CTL and the analyser to SW-OOB) off the floor; no power crosses it. The table "
+                 "carries the operator station, the strip and the analyser only: the IP-50 radios and their supplies are in "
+                 f"the rack (step {self.step_no.get('IP-50 shelves', '?')}), so there is no table earth bar. Set out the "
+                 "equipment at the positions in the table (every item 5 mm or more from the next): the operator station "
+                 "nearest the rack (keyboard at the front, monitor behind it, BENCH-CTL behind the monitor), the strip "
+                 f"lengthwise just right of the monitor ({st_['pos'][0] - T['x0']:.0f} mm from the rack-side end), inlet "
+                 f"toward the back edge, and the analyser right of the strip ({sp['pos'][0] - T['x0']:.0f} mm from the "
+                 f"rack-side end, {sp['pos'][2] - T['z0']:.0f} mm from the front edge); the rest of the table stays free. "
+                 f"Keep the back {T['z1'] - dl[0]:.0f} mm of the table clear for the cable lanes: data bundle "
+                 f"{T['z1'] - dl[1]:.0f}-{T['z1'] - dl[0]:.0f} mm from the back edge, power bundle within "
+                 f"{T['z1'] - pl[0]:.0f} mm of it.", table + extra, view="table")
+        else:
+            step("Bench table", "Place the bench table to the right of the rack and fit the cable bridge (CABLE-BRIDGE) from "
+                 "the rack's right post to the table's rack-side end, its floor at table height, divider in: data in the "
+                 "front compartment, power in the rear one. Set out the equipment at the positions in the table (every item "
+                 "5 mm or more from the next): the operator station nearest the rack (keyboard at the front, monitor behind "
+                 "it, BENCH-CTL behind the monitor"
+                 + (", the switched -48 V supplies beside BENCH-CTL" if b.psu else "") +
+                 f") and the strip lengthwise just right of the monitor ({st_['pos'][0] - T['x0']:.0f} mm from the "
+                 "rack-side end), inlet toward the back edge; " +
+                 ("MWATT in the middle, 90 mm in from the front edge, with the IP-50 radios left (A side) and right (B side) "
+                  "of it in a front and a back row 120 mm apart, waveguide flanges toward MWATT" if b.mwatt else
+                  "the IP-50 radios in hop pairs, the two radios of a hop side by side with their waveguide flanges facing "
+                  f"each other ({self._hop_pair_text()}), in a front and a back row 120 mm apart and two columns with a "
+                  f"{self.TABLE_PADS['aisle']:g} mm aisle between them; the gap between the two radios of a hop takes the "
+                  "transitions, the pad stacks and the hop's one SMA cable (IP-50 chain step); no radio is stacked" +
+                  ("; " + self._hop_slide_text(later=True)[:-1] if b.mw_pads else ""))
+                 + (f"; stacked radios sit on two {BS.SPACER_MM:g} mm spacer bars on the lid of the one below (front and "
+                    "rear edge), each bar fixed to the lower lid with double-sided foam tape and the upper radio pressed onto "
+                    f"tape on the bars so it cannot slide: {', '.join(stacked)}" if stacked else "") +
+                 "; the analyser at the far end" +
+                 ("; screw the table earth bar (TABLE-EARTH) to the table's back edge behind " +
+                  ("MWATT" if b.mwatt else "the aisle between the radio columns") + ", studs up just below the top"
+                  if "TABLE-EARTH" in devs else "") +
+                 f". Keep the back {T['z1'] - dl[0]:.0f} mm of the table clear for the cable lanes: data bundle "
+                 f"{T['z1'] - dl[1]:.0f}-{T['z1'] - dl[0]:.0f} mm from the back edge, power bundle within "
+                 f"{T['z1'] - pl[0]:.0f} mm of it; keep the aisle between the strip and the A-side radios clear.",
+                 table + [k for k, v in devs.items() if v["group"] == "table" and v.get("parent") and
+                          v["kind"] != "padstack"] + extra, view="table")
         # DC before AC: the DC is wired with no mains cord anywhere near a wall socket
         groups = [("DC", "DC power", "rear"), ("POE", "PoE to the nodes", "rear"), ("AC", "AC mains", "rear"),
                   ("FIB", "Data to SW-DATA", "rear"), ("ETH", "Management to SW-OOB", "rear"), ("GNSS", "GNSS", "rear"),
@@ -1764,6 +2018,10 @@ class Scene:
                                "under the cable protector with the strip cord) and each IP-50 radio's chassis ground screw "
                                f"to its TABLE-EARTH stud with {rbond[0]}-{rbond[-1]} (2.5 mm2 green/yellow; ground screw "
                                "position TBC); " if tbond and rbond else "")
+                            + (f"bond each IP-50 radio's chassis ground screw to its stud on the rack earth bar beside its "
+                               f"shelf (RACK-EARTH R1-R{len(rbond)}) with {rbond[0]}-{rbond[-1]} (2.5 mm2 green/yellow; ground "
+                               "screw position TBC): the front radio's lead from its front face round the left side of the "
+                               "rack to the rear, the back radio's straight across the rear; " if rbond and not tbond else "")
                             + "crimp the lugs with the ring-lug crimper, torque them with the torque wrench to the value "
                             "marked on each stud, and check every bond end to end with the multimeter (leads nulled, under 0.1 ohm). ")
                     title = "DC power and earth bonds" if any(self.cable_cls(x) == "PE" for x in first) else title
@@ -1912,7 +2170,7 @@ class Scene:
                  f"(assumptions): attenuator about {pad.get('att_nominal', '?')} dB at INR {pad.get('inr_nominal', 13):g} "
                  "dB.", stacks, cables=ids, view="front")
         ws = [c["id"] for c in self.cables if c["cls"] == "WG"]
-        if ws:
+        if ws and not b.mw_rack:
             ls = sorted({c["length"] for c in self.cables if c["cls"] == "WG" and "SMSM" in c["pn"]},
                         key=lambda v: float(v.split()[0]))
             rng = ls[0] if len(ls) == 1 else f"{ls[0].split()[0]}-{ls[-1]}"
@@ -1953,9 +2211,98 @@ class Scene:
         self.steps = S
         self.step_titles = step_of
 
+    def _ip50_shelf_step(self, step, devs, u):
+        """mw_rack: the IP-50 shelves step: the four shelves, the radios on them and the CORE radios' switched supplies
+        (the transitions, pad stacks and the SMA cable follow in the IP-50 chain step, right after it)."""
+        b, S = self.b, C.IP50_SLOT
+        slots = list(reversed(BS.ip50_slots(b)))           # bottom up: the order they go in
+        shelves = [sid for sid, *_ in slots]
+        radios = [r for _, _, ra, rb, _ in slots for r in (ra, rb)]
+        psus = [p_ for *_, p_ in slots if p_]
+        top_y = max(devs[s_]["pos"][1] for s_ in shelves) + S["plate"]
+        ra0, rb0 = devs[radios[0]], devs[radios[1]]
+        rs = C.TABLE_DEV["ip50"]["size"]
+        air = S["u"] * C.U - S["plate"] - rs[1]           # clear space over a radio once the shelf above is in
+        load = 2 * 6.0 + 1.0                              # two radios (about 6 kg each, estimate) + transitions and pads
+        side = {p_: ("front" if devs[devs[p_]["feeds"]]["row"] == "front" else "back") for p_ in psus}
+        txt = (f"One {S['u']}U slot per IP-50 hop at {self.ip50_u()}, above GNSS-SPL; bottom to top: " +
+               ", ".join(f"{hop} ({u(sid)})" for sid, hop, ra, rb, p_ in slots) +
+               f". First the four shelves, bottom up: in each slot a 1U {S['shelf']} 4-post vented shelf at the bottom: set "
+               f"its rear brackets to the {int(C.RACK['rail_depth'])} mm rail depth, fix it at the front AND rear posts (4 + "
+               f"4 cage nuts) and leave the {S['u'] - 1}U above open. Then load the shelves, lowest slot first. Once the shelf "
+               f"above is in, only about {air:.0f} mm is left over a radio, so every radio is slid in at shelf level, never "
+               "lowered from above, and never past another radio's flange: first the B radio (second site of the hop name) "
+               "from the REAR, the right way up, ports to the rear, flange on the right (as seen from the front), pushed "
+               f"forward until its front edge is {rb0['pos'][2]:.0f} mm behind the front rail; then the A radio from the "
+               f"FRONT, upside down, ports to the front, flange on the right, {ra0['pos'][2]:.0f} mm behind the front rail; "
+               f"both {ra0['pos'][0]:.0f} mm from the left ear, in line. Dust covers stay on the flanges until the chain "
+               "step (next). " +
+               ("Then the CORE radios' switched supplies, on their long edge left of their radio, connectors the same way, "
+                "slid in from their radio's side (" +
+                ", ".join(f"{p_} from the {'front' if side[p_] == 'front' else 'rear'} of {sid}"
+                          for sid, hop, ra, rb, p_ in slots if p_) + "). " if psus else "") +
+               f"Strap every radio to its shelf with {BS.RADIO_STRAPS} hook-and-loop straps through the shelf vents (one near "
+               "each end of the radio)" + (" and each supply with one" if psus else "") + ", so nothing can creep toward "
+               f"the open front or rear. Shelf load about {load:.0f} kg (two radios of about 6 kg, estimate, and the chain), "
+               f"far under the shelf's rating; the top shelf floor is {top_y / 1000:.2f} m up. Nothing is powered or cabled "
+               "yet.")
+        return step("IP-50 shelves", txt, shelves + radios + psus, view="front")
+
+    def _ip50_chain_step(self, step, devs):
+        """mw_rack: the IP-50 conducted chains, built on the shelves right after the radios are in, while the rack's right
+        side is still open (before the blanking panels, the bench table and its cable bridge): the flange screws and the
+        SMA joints are reached from the right, between the front and rear posts."""
+        b, d, S = self.b, self.d, C.IP50_SLOT
+        ws = [c["id"] for c in self.cables if c["cls"] == "WG"]
+        if not ws:
+            return None
+        ls = sorted({c["length"] for c in self.cables if c["cls"] == "WG" and "SMSM" in c["pn"]},
+                    key=lambda v: float(v.split()[0]))
+        rng = ls[0] if len(ls) == 1 else f"{ls[0].split()[0]}-{ls[-1]}"
+        wp = [k for k, v in devs.items() if v["kind"] == "padstack" and v["chain"] == "ip50"]
+        hop_n = list(d.get("mw_links", {}))
+        trs = sorted((k for k, v in devs.items() if v["kind"] == "transition"),
+                     key=lambda k: (hop_n.index(k[4:-2]), k[-1]))
+        hi, lo = BS.MW_PAD_HI, BS.MW_PAD_LO
+        rs = C.TABLE_DEV["ip50"]["size"]
+        room = (C.PANEL_W + S["platform"][0]) / 2 - (S["x0"] + rs[0])     # radio right face to the right posts
+        parts = [devs[k] for k in trs + wp]
+        z0 = min(v["pos"][2] for v in parts)
+        z1 = max(v["pos"][2] + v["size"][2] for v in parts)
+        return step("IP-50 conducted chains", f"Per hop, on its shelf ({self.ip50_u()}): radio A (front) -> right-angle "
+                    f"transition (PEWCA1003, on the radio's right-side flange) -> {hi[0]} {hi[1]} dB 10 W pad -> {lo[0]} "
+                    f"{lo[1]} dB pad -> ONE SMA cable ({rng}) -> {hi[0]} -> transition -> radio B (back): {2 * hi[1] + lo[1]} "
+                    "dB fixed. Build the chains now, while the rack's RIGHT side is still open (before the blanking panels, "
+                    "the bench table and its cable bridge go in): the flange screws and every SMA joint sit in the about "
+                    f"{round(room / 5) * 5:.0f} mm between the radios' right faces and the right posts, {z0:.0f}-{z1:.0f} mm "
+                    "behind the front rail, and are reached from the right, between the front and rear posts, from a step "
+                    "stool for the upper slots. Slot by slot from the bottom, never leaning on a fitted chain; at the dry fit "
+                    "check that the torque wrench swings there (handle along the depth). First bolt a transition onto "
+                    f"each radio's flange ({trs[0]} to {trs[-1]}; screws crosswise, the gasket only for a choke flange: open "
+                    "question 5), its SMA pointing along the depth at the other radio (A's backwards, B's forwards; waveguide "
+                    "orientation TBC). Then the pads on each transition's SMA: the 30 dB 10 W pad, input (high-power) side on "
+                    f"the transition (an arrow points away from the radio), then the {lo[1]} dB pad on the A side's (stacks "
+                    f"{wp[0]} to {wp[-1]}); the transition carries the stack. {self._hop_slide_text()} Then the SMA cable from "
+                    "the A stack's OUT to the B stack's OUT. Every SMA joint 8 in-lb (0.9 N m), backing-wrench rule: a 30 dB "
+                    "pad onto its transition, the backing wrench on that pad's body (never on the transition); the 10 dB pad and "
+                    "each cable plug onto a stack's OUT, on the body of the stack's outer pad; a body the 5/16 in wrench does not "
+                    f"fit (open question 9) held by hand. 23 GHz band: the {lo[1]} dB pad becomes a {BS.MW_PAD_LO_K}. The "
+                    "radios stay unpowered until the last power-up stage, every chain complete.", trs + wp, cables=ws,
+                    view="front")
+
     def _hop_slide_text(self, later=False):
         """fixed-pad IP-50 chains: the sentence that sets each hop's B-side radio from the stack OUTs (owner, 2026-11-25);
-        the gap is the twin's (A stack OUT to B stack OUT), the table positions assume the estimated pad lengths."""
+        the gap is the twin's (A stack OUT to B stack OUT), the table positions assume the estimated pad lengths. On rack
+        shelves (mw_rack) the radio positions on the platform set the gap."""
+        if self.b.mw_rack:
+            fit = self.ip50_shelf_fit()
+            g = max((f["gap"] for f in fit), default=0)
+            bow = max((f["bow"] for f in fit), default=0)
+            room = min((f["room"] for f in fit), default=0)
+            return (f"The radio positions set the two stack OUTs about {round(g / 5) * 5:.0f} mm apart, beside the radios' right "
+                    f"faces: the 0.30 m cable bows up about {bow:.0f} mm in an easy arc, {room:.0f} mm under the unit above "
+                    "(estimated pad lengths: if the pads are shorter, loosen the back radio's straps and slide it forward "
+                    "until the cable again lies in an easy arc; never pull it straight).")
         gaps = [math.dist(self.ports[f"WGP-{k}-A.out"]["pos"], self.ports[f"WGP-{k}-B.out"]["pos"])
                 for k in self.d.get("mw_links", {}) if f"WGP-{k}-A.out" in self.ports and f"WGP-{k}-B.out" in self.ports]
         ls = sorted({c["length"] for c in getattr(self, "cables", []) if c["cls"] == "WG" and "SMSM" in c["pn"]})
@@ -2185,7 +2532,9 @@ class Scene:
                    ", ".join(f"{c['a'].split('.')[1]} ({c['b'].split('.')[0]})" for c in fs) if fs else "") +
                   (f"; switch ON {on_list(pp)}" if psu else "") +
                   "; after 30 min check every radio's temperature" +
-                  (" (the stacked ones in particular)" if b.stacked_hops else "") + " in the IP-50 web UI "
+                  (" (the stacked ones in particular)" if b.stacked_hops else
+                   " (two per rack shelf, about 43 mm of air above them: the upper slots in particular)" if b.mw_rack
+                   else "") + " in the IP-50 web UI "
                   "or CLI, reached in-band over the data network from SRV-E2E (the NMS host; BENCH-CTL has no data-"
                   "network port); " + cur,
                   list(b.ip50) + psu, [c["a"] for c in fs] + [o for o, _, _ in pp])
@@ -2245,12 +2594,16 @@ class Scene:
                        ok=all(p in used for p in dcin),
                        detail=", ".join(f"{p} <- {next(c['a'] for c in self.cables if c['b'] == p)}" for p in dcin if p in used)
                        or "none fed"))
-        want = ["RACK-EARTH.E1", "GNSS-ARR.gnd"] + (["DC-DIST2.rtn", "TABLE-EARTH.bond"] if self.b.ip50 else []) + \
+        rack_ip = self.b.mw_rack                       # IP-50 radios in the rack: bonded to the rack bar, no table bar
+        want = ["RACK-EARTH.E1", "GNSS-ARR.gnd"] + (["DC-DIST2.rtn"] + ([] if rack_ip else ["TABLE-EARTH.bond"])
+                                                     if self.b.ip50 else []) + \
             [f"{k}.gnd" for k in self.b.ip50]
         miss = [p for p in want if not any(c["cls"] == "PE" and p in (c["a"], c["b"]) for c in self.cables)]
-        ch.append(dict(name="Every earth bond is in the schedule (rack, -48 V RTN, GNSS arrestor, table bar, each radio)",
+        ch.append(dict(name="Every earth bond is in the schedule (rack, -48 V RTN, GNSS arrestor, " +
+                       ("each radio to the rack bar)" if rack_ip else "table bar, each radio)"),
                        ok=not miss, detail=", ".join(miss) or f"{sum(1 for c in self.cables if c['cls'] == 'PE')} PE bonds"))
         ch += self._cable_checks(used)
+        ch += self._ip50_shelf_check()
         ch += self._arm_fit_check()
         ch += self._power_budget_check()
         if getattr(self.b, "arm_pad", None) is not None:
@@ -2278,7 +2631,7 @@ class Scene:
         bodies of their own); everything else its full box."""
         lo = list(v["pos"])
         hi = [v["pos"][k] + v["size"][k] for k in range(3)]
-        if v["kind"] in ("shelf", "tray", "attshelf"):
+        if v["kind"] in ("shelf", "tray", "attshelf", "ip50shelf"):
             hi[1] = lo[1] + 4
         return lo, hi
 
@@ -2402,6 +2755,34 @@ class Scene:
                      detail="; ".join(val) or "; ".join(f"{k} {v['target']:g} -> {v['text']} = {v['db']} dB"
                                                          for k, v in b.pad_links.items()) or "no IF pads")]
 
+    def _ip50_shelf_check(self):
+        """mw_rack: each hop's chain fits its slot: the radios (and the switched supply) on the platform, the pad stacks
+        clear of the radios' right faces, the 0.30 m cable neither pulled straight nor bowing into the unit above."""
+        fit = self.ip50_shelf_fit()
+        if not fit:
+            return []
+        bad = []
+        for f in fit:
+            if f["rear"] < 0 or f["right"] < 0:
+                bad.append(f"{f['shelf']}: a body off the {C.IP50_SLOT['platform'][1]:g} x {C.IP50_SLOT['platform'][0]:g} mm "
+                           "platform")
+            if f["stack_x"] < 5:
+                bad.append(f"{f['shelf']}: pad stacks {f['stack_x']:.0f} mm from the radios' right faces")
+            if f["chord"] >= f["stock"] - 2 * self.PLUG_MM - 15:
+                bad.append(f"{f['shelf']}: the {f['stock'] / 1000:.2f} m cable is pulled nearly straight ({f['gap']:.0f} mm)")
+            if f["room"] < 3:
+                bad.append(f"{f['shelf']}: the cable's arc reaches the unit above ({f['room']:.0f} mm)")
+        f0 = fit[0]
+        return [dict(name="IP-50 shelves: each hop's chain fits its slot (radios on the platform, pad stacks clear of the "
+                          "radios, the SMA cable in an easy arc under the unit above)", ok=not bad,
+                     detail="; ".join(bad) or
+                     f"{len(fit)} slots: stack OUTs " +
+                     (f"{min(f['gap'] for f in fit):.0f}-" if round(min(f['gap'] for f in fit)) != round(max(f['gap'] for f in fit))
+                      else "") + f"{max(f['gap'] for f in fit):.0f} mm apart, the {f0['stock'] / 1000:.2f} m cable bows about {max(f['bow'] for f in fit):.0f} mm, "
+                     f"{min(f['room'] for f in fit):.0f} mm or more under the unit above; radios "
+                     f"{min(f['rear'] for f in fit):.0f} mm from the platform's rear edge, stacks "
+                     f"{min(f['stack_x'] for f in fit):.0f} mm clear of the radios")]
+
     def _arm_fit_check(self):
         """coupler CPL stacks: DC block (+ pad) + plug + bend fit under the unit above the coupler tray."""
         if not self.b.coupled:
@@ -2458,7 +2839,7 @@ class Scene:
                      detail="; ".join(f"{s_['supply']} ({s_['circuit']}) {s_['total_w']} W" for s_ in self.budget))]
 
     # body geometry: no overlaps, clearance between loose parts, every part on its support, explicit stacks
-    LOOSE_PARENTS = ("shelf", "tray", "attshelf")
+    LOOSE_PARENTS = ("shelf", "tray", "attshelf", "ip50shelf")
     CLEAR_MM = 5.0
 
     def _ancestors(self, did):
@@ -2567,6 +2948,73 @@ class Scene:
                      detail="; ".join(later[:20]) + (f" (+{len(later) - 20} more)" if len(later) > 20 else "") or
                      f"IF runs use the side lanes; {earlier} passes in front of tiles fitted earlier")]
 
+    # IP-50 hops on rack shelves (mw_rack) --------------------------------------------------------------
+    CABLE_FLEX_MM = 305.0 - 2 * 18.0           # CBL-1FT-SMSM+: 1 ft overall, less the two plug bodies (PLUG_MM each)
+
+    def ip50_shelf_fit(self):
+        """per IP-50 shelf: the pad stacks' OUT-to-OUT gap, the bow of the hop's SMA cable (a stock length over the chord
+        between its plug tails, clamped at both ends: h = 2 sqrt(c (L - c)) / pi), the room from the bow's top to the unit
+        above, the platform margins and the stacks' clearance from the radios."""
+        out = []
+        S = C.IP50_SLOT
+        for v in self.dev.values():
+            if v["kind"] != "ip50shelf":
+                continue
+            hop = v["hop"]
+            pa, pb = self.ports.get(f"WGP-{hop}-A.out"), self.ports.get(f"WGP-{hop}-B.out")
+            if not (pa and pb):
+                continue
+            gap = math.dist(pa["pos"], pb["pos"])
+            cab = next((c for c in self.cables if c["cls"] == "WG" and {c["a"], c["b"]} == {pa["id"], pb["id"]}), None)
+            stock = dict(BS.RF_STOCK).get(cab["pn"], 305) if cab else 305
+            Lf = stock - 2 * self.PLUG_MM
+            chord = gap - 2 * self.PLUG_MM
+            bow = 2 * math.sqrt(max(0.0, chord * (Lf - chord))) / math.pi if chord < Lf else 0.0
+            top = v["pos"][1] + v["u_n"] * C.U                  # bottom of the unit above (the slot's top)
+            apex = pa["pos"][1] + bow + C.CABLE_DIA["WG"] / 2
+            kids = [self.dev[k] for k in v.get("radios", []) + ([v["supply"]] if v.get("supply") else [])]
+            back = max(k["pos"][2] + k["size"][2] for k in kids)
+            side = min(S["platform"][0] / 2 + C.PANEL_W / 2 - (k["pos"][0] + k["size"][0]) for k in kids)
+            stacks = [self.dev[f"WGP-{hop}-{sd}"] for sd in "AB" if f"WGP-{hop}-{sd}" in self.dev]
+            rad = [self.dev[r] for r in v.get("radios", [])]
+            sx = min(s_["pos"][0] for s_ in stacks) - max(r["pos"][0] + r["size"][0] for r in rad) if stacks else 0.0
+            out.append(dict(shelf=v["id"], hop=hop, gap=gap, chord=chord, stock=stock, bow=bow, room=top - apex,
+                            rear=S["platform"][1] - back, right=side, stack_x=sx, route=cab["route_mm"] if cab else None,
+                            cable=cab["id"] if cab else None))
+        return out
+
+    def lace_u(self):
+        """mw_rack: the U of the rear lacing bars: spread over the units below the IP-50 slots whose rear posts are free
+        (no rear-mounted item, rail kit or rails at that U)."""
+        b = self.b
+        lo = min((r["top"] - r["n"] + 1 for r in b.rows if BS.rack_kind(r["id"]) == "ip50shelf"), default=b.total + 1)
+        free = []
+        for r in b.rows:
+            where, fr, rr, extra = C.MOUNT[BS.rack_kind(r["id"])]
+            if rr or "rail" in where:
+                continue
+            free += [x for x in range(r["top"] - r["n"] + 1, r["top"] + 1) if x < lo]
+        free.sort()
+        n = math.ceil(b.total / BS.LACE_EVERY_U)
+        if len(free) <= n or n < 2:
+            return free[:n]
+        return sorted({free[round(i * (len(free) - 1) / (n - 1))] for i in range(n)})
+
+    def ip50_u(self):
+        """'U29-U40': the rack units of the IP-50 shelves (mw_rack), '' without."""
+        us = [(v["u_top"] - v["u_n"] + 1, v["u_top"]) for v in self.dev.values() if v["kind"] == "ip50shelf"]
+        return f"U{min(a for a, _ in us)}-U{max(z for _, z in us)}" if us else ""
+
+    def ip50_gap_text(self, fit=None):
+        fit = fit or self.ip50_shelf_fit()
+        if not fit:
+            return "no IP-50 shelf"
+        g = max(f["gap"] for f in fit)
+        bow = max(f["bow"] for f in fit)
+        room = min(f["room"] for f in fit)
+        return (f"the stack OUTs about {round(g / 5) * 5:.0f} mm apart; the 0.30 m cable bows up about {bow:.0f} mm, "
+                f"{room:.0f} mm under the unit above")
+
     # output ----------------------------------------------------------------------------------------
     def if_slack(self):
         """lowest slack of an IF / IP-50 SMA cable (stock length over its route), as text for the assumptions."""
@@ -2584,6 +3032,8 @@ class Scene:
                                                           getattr(self, "step_no", {}).get(m.group(1), "?")), text)
         if "{tray_headroom}" in text:
             text = text.replace("{tray_headroom}", f"{self.tray_headroom():.0f}")
+        if "{ip50_u}" in text or "{ip50_gap}" in text:
+            text = text.replace("{ip50_u}", self.ip50_u()[1:] or "?").replace("{ip50_gap}", self.ip50_gap_text())
         return text.replace("{if_slack}", self.if_slack())
 
     def to_json(self):

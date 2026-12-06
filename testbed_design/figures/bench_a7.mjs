@@ -11,7 +11,9 @@
 // the others: stack on the A-end tile -> cable -> B tile); one cable drawn per sector side;
 // the E2-W2 bridge is the lit accent.  On the bench beside the rack, the four IP-50 hops in
 // a 2 x 2 grid, the two radios of a hop facing: radio, transition, 30 dB pad, 10 dB pad,
-// one SMA cable, 30 dB pad, transition, radio.
+// one SMA cable, 30 dB pad, transition, radio.  NOTE (owner, 2026-12-06): the IP-50 hops have
+// since moved into the rack, one 3U shelf slot per hop at U29-U40 (install guide, blueprint
+// sheets 1 and 5); this figure still draws them on the bench, and its label and caption say so.
 //
 // World units: 1 unit = 2 mm; x across the rack front, y toward the front, z up.
 //
@@ -469,17 +471,17 @@ function front() {
 const svg = k.figureSvg({
   width: WIDTH,
   height: HEIGHT,
-  label: "The A7 conducted bench. A 19-inch rack holds, top to bottom, blanking panels, a Netgear switch, a shelf of six agent PCs, a cable manager, the four Siklu Spider boxes with sixteen SMA ports each, a tray with the hub's splitters, a DC drawer and a PDU. Each link's front cables run tile to tile through fixed pad stacks screwed onto Spider tiles (on the B-end tiles for the hub's W and E links, after the splitter; on the A-end tiles for the others); the E2 to W2 bridge is highlighted. On the bench beside the rack, the four IP-50 hops, each radio to radio through a 30 dB pad, a 10 dB pad, one SMA cable and a 30 dB pad.",
+  label: "The A7 conducted bench. A 19-inch rack holds, top to bottom, blanking panels, a Netgear switch, a shelf of six agent PCs, a cable manager, the four Siklu Spider boxes with sixteen SMA ports each, a tray with the hub's splitters, a DC drawer and a PDU. Each link's front cables run tile to tile through fixed pad stacks screwed onto Spider tiles (on the B-end tiles for the hub's W and E links, after the splitter; on the A-end tiles for the others); the E2 to W2 bridge is highlighted. Beside the rack, the four IP-50 hops, each radio to radio through a 30 dB pad, a 10 dB pad, one SMA cable and a 30 dB pad; drawn on the bench as first planned, they now sit in the rack, one shelf per hop.",
   body: [rackBack(), bodies(), rackFront(), front(), rackTop(), cables(), bench()],
 });
 
 const plate = k.plateHtml({
   fig: "Fig 1",
   title: "A7 conducted bench",
-  hint: "rack front: TG over IF cables through fixed pads · bench: IP-50 hops",
+  hint: "rack front: TG over IF cables through fixed pads · bench: IP-50 hops (now in the rack)",
   readout: "16 sector modules · 9 TG links · 36 pad stacks · 4 IP-50 hops",
   keys: [{ mark: "lit", label: "E2⇄W2 bridge" }, { mark: "raised", label: "Spider boxes" }, { mark: "flat", label: "cables, pads and chains" }],
-  caption: "One cable is drawn per sector side; a link uses all four ports of a sector, each tile path through its own pad stack. PoC 1 has no programmable attenuators. The IP-50 radios and the hop cables are drawn smaller than scale.",
+  caption: "One cable is drawn per sector side; a link uses all four ports of a sector, each tile path through its own pad stack. PoC 1 has no programmable attenuators. The IP-50 radios and the hop cables are drawn smaller than scale, and on the bench as first planned: since 2026-12-06 the four hops sit in the rack, one 3U shelf slot each at U29-U40 (see the installation guide).",
   body: `<div class="iso-stage">${svg}</div>`,
 });
 

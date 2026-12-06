@@ -197,6 +197,12 @@ function pageApply(spec) {
       if (pe) pe.mesh.visible = false;
     }
   }
+  // the rack frame left out (a close-up of one shelf the posts would cross), and cables left out (another hop's chain)
+  if (V.rackFrame) V.rackFrame.visible = !spec.hideFrame;
+  for (const id of spec.hideCables || []) {
+    const e = V.cab.get(id);
+    if (e) e.mesh.visible = false;
+  }
   // cables cut above a height (e.g. the tray ends only, without their rises to the boxes above the tray)
   if (spec.cableClipY != null) {
     const Vec3 = V.camera.position.constructor;
@@ -472,16 +478,23 @@ function buildSpecs(scene) {
   const rackRange = (st) => {
     let y0 = Infinity;
     let y1 = -Infinity;
-    const add = (d) => {
+    const add = (d, p) => {
       if (!d || (d.group !== 'rack' && d.group !== 'room')) return;   // room: earth bars, arrestor by the rack
-      const top = d.parent && d.group === 'rack' ? devs.get(d.parent) : d;
+      if (p && d.group === 'room' && d.size[1] > 400) {
+        // a tall room item (PoC 1's vertical rack earth bar): only where this cable lands on it
+        y0 = Math.min(y0, p.pos[1] - 30);
+        y1 = Math.max(y1, p.pos[1] + 30);
+        return;
+      }
+      let top = d.parent && d.group === 'rack' ? devs.get(d.parent) : d;
+      while (top.parent && top.group === 'rack' && devs.get(top.parent)) top = devs.get(top.parent);   // a part on a part on a shelf
       y0 = Math.min(y0, top.pos[1]);
       y1 = Math.max(y1, top.pos[1] + top.size[1]);
     };
     for (const id of st.devices) add(devs.get(id));
     for (const cid of st.cables) {
       const c = cabs.get(cid);
-      for (const pid of [c.a, c.b]) if (ports.get(pid)) add(devs.get(ports.get(pid).device));
+      for (const pid of [c.a, c.b]) if (ports.get(pid)) add(devs.get(ports.get(pid).device), ports.get(pid));
     }
     return [y0, y1];
   };
@@ -529,6 +542,13 @@ function buildSpecs(scene) {
     const xs = st.cables.flatMap((id) => (cabs.get(id).route || []).map((p) => p[0]));
     const toTable = xs.length && Math.max(...xs) > 650;
     const rr = rackRange(st);
+    if (st.n === 1 && st.devices.some((id) => (devs.get(id) || {}).kind === 'earthbar')) {
+      // PoC 1: the empty rack and its vertical earth bar on the left rear post (the step's only item), from behind on the left
+      // (portrait: the guide sets it beside the rack-facts table)
+      specs.push({ name: `step_${pad2(st.n)}`, ...base, subject: 'rack', dir: [-0.5, 0.25, 1], fov: 30, margin: 1.04, anchors,
+        viewport: { width: 1200, height: 1700 } });
+      continue;
+    }
     if (st.view === 'rear' && Number.isFinite(rr[0]) && (st.devices.length || st.cables.length)) {
       let [y0, y1] = rr;
       y0 = Math.max(R.u1_y - 70, y0 - 0.7 * U);
@@ -565,6 +585,20 @@ function buildSpecs(scene) {
           anchors: [...tableAnchors(ids.filter((id) => devs.get(id).kind !== 'transition')), ...st.cables.map((id) => ({ kind: 'cable', id }))],
         });
       }
+    } else if (st.devices.some((id) => ['ip50shelf', 'ip50'].includes(devs.get(id).kind)
+      || (devs.get(id).kind === 'transition' && devs.get(id).group === 'rack'))) {
+      // IP-50 hops on rack shelves (PoC 1): the slots from the front right, so the chains beside the radios' right faces show
+      const sh = scene.devices.filter((d) => d.kind === 'ip50shelf');
+      const kids = scene.devices.filter((d) => d.group === 'rack' && d.parent && sh.some((x) => x.id === d.parent || (devs.get(d.parent) || {}).parent === x.id
+        || ((devs.get((devs.get(d.parent) || {}).parent) || {}).parent === x.id)));
+      // the shelves step (radios and supplies, no chain yet) from the front LEFT: the switched supplies stand left of their
+      // CORE radio; the chain step from the front right, where the chains lie
+      const chain = st.devices.some((id) => ['transition', 'padstack'].includes(devs.get(id).kind));
+      specs.push({
+        name: `step_${pad2(st.n)}`, ...base, cableLabelMax: 0,
+        boxIds: [...sh, ...kids].map((d) => ['device', d.id]), boxPad: [30, 20, 30],
+        dir: chain ? [0.62, 0.32, -1] : [-0.62, 0.32, -1], fov: 20, margin: 1.05, anchors,
+      });
     } else {
       specs.push({ name: `step_${pad2(st.n)}`, ...base, fov: st.view === 'front' ? 20 : 30, anchors });
     }
@@ -772,11 +806,17 @@ function buildSpecs(scene) {
   specs.push({ name: 'data_mgmt', title: 'Data (SW-DATA) and management (SW-OOB) only (from the rear)', opts: { classes: ['FIB', 'ETH'] }, subject: 'all', dir: rearIso });
   const wg = idsOf(['WG']);
   if (wg.length) {
-    const ip = scene.devices.filter((d) => d.group === 'table' && ['ip50', 'transition', 'padstack', 'mwatt', 'psu'].includes(d.kind)).map((d) => d.id);
+    const onShelf = scene.devices.some((d) => d.kind === 'ip50shelf');
+    const ip = scene.devices.filter((d) => (d.group === 'table' || (onShelf && d.group === 'rack' && d.kind !== 'padstack') ||
+      (onShelf && d.kind === 'padstack' && d.chain === 'ip50')) && ['ip50', 'transition', 'padstack', 'mwatt', 'psu'].includes(d.kind)).map((d) => d.id);
     const box = { boxIds: [...ip.map((id) => ['device', id]), ...wg.map((id) => ['cable', id])], boxPad: [60, 20, 60] };
     const anchors = [...wg.map((id) => ({ kind: 'cable', id })), ...devAnchors(ip, 'top')];
-    specs.push({ name: 'ip50_chains', title: 'IP-50 conducted chains on the bench table', opts: { classes: ['WG'] }, hl: { devices: ip, cables: wg }, ...box, dir: [0, 1.05, -1], margin: 1.05, anchors });
-    specs.push({ name: 'ip50_chains_top', title: 'IP-50 conducted chains, from above', opts: { classes: ['WG'] }, hl: { devices: ip, cables: wg }, ...box, dir: [0, 1, -0.0015], margin: 1.04, anchors });
+    if (onShelf) {
+      specs.push({ name: 'ip50_chains', title: 'IP-50 conducted chains on their rack shelves, from the front right', opts: { classes: ['WG'] }, hl: { devices: ip, cables: wg }, ...box, dir: [0.62, 0.32, -1], margin: 1.05, anchors });
+    } else {
+      specs.push({ name: 'ip50_chains', title: 'IP-50 conducted chains on the bench table', opts: { classes: ['WG'] }, hl: { devices: ip, cables: wg }, ...box, dir: [0, 1.05, -1], margin: 1.05, anchors });
+      specs.push({ name: 'ip50_chains_top', title: 'IP-50 conducted chains, from above', opts: { classes: ['WG'] }, hl: { devices: ip, cables: wg }, ...box, dir: [0, 1, -0.0015], margin: 1.04, anchors });
+    }
     // one close-up per radio column (radios on either side of the MWATT)
     const mw = scene.devices.find((d) => d.kind === 'mwatt');
     const radios = scene.devices.filter((d) => d.group === 'table' && d.kind === 'ip50');
@@ -800,6 +840,35 @@ function buildSpecs(scene) {
             ...tr.flatMap((id) => (devs.get(id).ports || []).map((pid) => ({ kind: 'port', id: pid })))],
           radios: ids, transitions: tr, cables: wgc,
         });
+      });
+    }
+    // IP-50 hops on rack shelves (PoC 1): one close-up per hop from the front right, above, the units above its shelf left out
+    const shelfRadios = scene.devices.filter((d) => d.kind === 'ip50' && d.group === 'rack' && d.hop);
+    for (const hop of [...new Set(shelfRadios.map((d) => d.hop))]) {
+      const rs = shelfRadios.filter((d) => d.hop === hop).sort((a, b) => a.pos[2] - b.pos[2]);
+      const shelf = devs.get(rs[0].parent);
+      const ids = rs.map((d) => d.id);
+      const tr = scene.devices.filter((d) => d.kind === 'transition' && ids.includes(d.parent)).map((d) => d.id);
+      const pads = scene.devices.filter((d) => d.kind === 'padstack' && tr.includes(d.parent)).map((d) => d.id);
+      const psu = scene.devices.filter((d) => d.kind === 'psu' && d.parent === shelf.id).map((d) => d.id);
+      const mine = new Set([...ids, ...tr, ...pads, ...psu]);
+      const wgc = scene.cables.filter((c) => c.cls === 'WG' && [c.a, c.b].some((pid) => mine.has((ports.get(pid) || {}).device))).map((c) => c.id);
+      // the shelf on its own: every other device, the rack frame and the other hops' chains left out
+      const keep = new Set([shelf.id, ...ids, ...tr, ...pads, ...psu]);
+      const away = scene.devices.filter((d) => !keep.has(d.id)).map((d) => d.id);
+      specs.push({
+        name: `ip50_hop_${hop}`, title: `IP-50 hop ${hop} on its shelf ${shelf.id} (${shelf.u}): radio, transition, pads, SMA cable, pads, transition, radio`,
+        opts: { classes: ['WG'] }, hideLabels: true, hideDevices: away, hideFrame: true,
+        hideCables: scene.cables.filter((c) => c.cls === 'WG' && !wgc.includes(c.id)).map((c) => c.id),
+        hl: { devices: [...mine], cables: wgc, ports: [] },
+        boxIds: [['device', shelf.id], ...[...mine].map((id) => ['device', id]), ...wgc.map((id) => ['cable', id])], boxPad: [20, 10, 20],
+        dir: [1, 0.62, -0.28], fov: 20, margin: 1.04, insets: INS, clip: { box: 'frame', pad: 6 },
+        badge: ['FROM THE RIGHT, ABOVE', 'the rack front on the left, its rear on the right; the rest of the rack left out'],
+        anchors: [...ids.map((id) => ({ kind: 'device', id, face: 'top' })), ...psu.map((id) => ({ kind: 'device', id, face: 'top' })),
+          ...tr.map((id) => ({ kind: 'device', id, face: 'center' })),
+          ...pads.map((id) => ({ kind: 'device', id, face: 'center' })), ...wgc.map((id) => ({ kind: 'cable', id, at: 0.5 })),
+          ...[...tr, ...pads].flatMap((id) => (devs.get(id).ports || []).map((pid) => ({ kind: 'port', id: pid })))],
+        radios: ids, transitions: tr, pads, cables: wgc, hop,
       });
     }
     const hops = [...new Set(radios.filter((d) => d.hop).map((d) => d.hop))];
@@ -827,7 +896,7 @@ function buildSpecs(scene) {
     }
   }
   if ((scene.meta.switched || []).length) {
-    // the rack plus every switched device (some stand on the bench table)
+    // the rack plus every switched device (PoC 2: some stand on the bench table)
     const sw = scene.meta.switched.map((id) => devs.get(id)).filter(Boolean);
     const mn = [RACK_X[0], 0, -100];
     const mx = [RACK_X[1], rackTopY + 60, rd];

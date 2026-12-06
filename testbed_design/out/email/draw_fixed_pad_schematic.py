@@ -64,7 +64,7 @@ for name, a_box, a_lab, spl, port, padv, b_box, b_lab, col, fate in rows:
 
 # IP-50 hops
 y0 = y - 1.0
-ax.text(3, y0, "IP-50 hops on the bench table (one chain per hop, the Keysight J7204B is replaced by a fixed 10 dB pad)", fontsize=11,
+ax.text(3, y0, "IP-50 hops on rack shelves (one shelf and one chain per hop, U29-U40; a fixed 10 dB pad replaces the Keysight J7204B)", fontsize=11,
         weight="bold", color=INK)
 chain = ["radio", "WR-62\ntransition", "30 dB\n10 W", "10 dB", "SMA cable", "30 dB\n10 W", "WR-62\ntransition", "radio"]
 xs = [3, 15, 27, 39, 51, 63, 75, 87]

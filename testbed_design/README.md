@@ -106,7 +106,10 @@ do not face each other, and its strength is whatever the attenuators set.
 No radio radiates. On the PoC 1 bench each IP-50 hop runs radio to radio
 through a waveguide–coax transition, a 30 dB 10 W pad (plus a 10 dB pad on
 the A side), one SMA cable, a 30 dB 10 W pad and a transition: 70 dB fixed.
-The TG nodes are cabled over the Spider boxes' IF SMA tiles. Every cabled TG
+The hops are in the rack (owner, 2026-12-06): one 3U slot per hop at U29-U40,
+a 1U 4-post vented shelf with the hop's two radios lying flat front and back
+and its chain beside them; the bench table keeps the operator station and the
+analyser. The TG nodes are cabled over the Spider boxes' IF SMA tiles. Every cabled TG
 path (the six hub paths and the three MARL bridges) has a fixed pad stack per
 tile, sized from the A7 radio model. The hub's W and E modules feed two peers
 each through 2-way splitters. At t0 switched PDU outlets cut the hub, CORE's
@@ -211,13 +214,13 @@ row); editable `.svg` next to each. Numbers: `out/tables.md`; every check:
 | `animate.py` | Writes `out/anim_*.gif`: normal → broken → reconnected, with the TG beams turning slowly to their new peers |
 | `option_a_plan.py` | Writes `out/option_A_plan.md`: the option A bench plan (carts, sector ports, V-band attenuator settings per state, microwave chains) |
 | `kit_change.py` | Writes `out/kit_change.png`: option A beside A7 (the delivered N367 kit), each node with its sectors, and the bridges kept, still possible or out of reach |
-| `figures/bench_a7.mjs` | Writes `out/bench_a7.html` (and `.svg`; `out/bench_a7.png` is its capture): the A7 bench as one isometric figure drawn with the Anatomy kit, a 19-inch rack with the switch, agent PCs, the four Spider boxes, the hub splitter tray and the links' fixed pad stacks, DC drawer and PDU, front cables per link, and the IP-50 bench (pad - cable - pad chains). `node figures/bench_a7.mjs`; the kit and its capture and line-check scripts are vendored in `vendor/anatomy/` (MIT) |
+| `figures/bench_a7.mjs` | Writes `out/bench_a7.html` (and `.svg`; `out/bench_a7.png` is its capture): the A7 bench as one isometric figure drawn with the Anatomy kit, a 19-inch rack with the switch, agent PCs, the four Spider boxes, the hub splitter tray and the links' fixed pad stacks, DC drawer and PDU, front cables per link, and the IP-50 bench (pad - cable - pad chains; drawn before the IP-50 hops moved into the rack on 2026-12-06, so it still shows them on the bench table; its label and caption say so). `node figures/bench_a7.mjs`; the kit and its capture and line-check scripts are vendored in `vendor/anatomy/` (MIT) |
 | `poc2.py` | PoC 2 (DPIR only, fixed point-to-point ring on the two GTS003 boxes): design, checks, capacity model, baselines, sweeps, QoS-Null case, dynamic runs; writes `out/poc2_results.json`, `out/poc2_plan.md`, `out/poc2_hardware.md` (`python3 poc2.py`, non-zero exit on failure) |
 | `poc2_render.py` | Writes `out/poc2_topology.png|svg` (hop-count against DPIR on the ring), `out/poc2_sweep.png` (delivered against coupling strength) and `out/poc2_dynamic.png` (bursty runs) |
 | `figures/bench_poc2.mjs` | Writes `out/bench_poc2.html` (and `.svg`; `out/bench_poc2.png` is its capture): the PoC 2 rack (two Spider boxes, coupler tray, six IF attenuators, coupling arms lit) and the table with controllers, time server and spectrum analyser |
 | `hub_ports.py` | Writes `out/hub_ports.png`: how the A7 hub serves six links from four RF ports (point-to-multipoint sectors, splitters on the bench) |
 | `option_a_sectors.py` | Writes `out/option_A_sectors.md`: option A with only the final plan cabled (sectors per node, attenuators that take links down, site-switch port map) |
 | `bench_spec.py` | The bench as data for PoC 1 (A7) and PoC 2: every cable with an ID, part, length (IF lengths from the rack span) and VLAN; the rack layout; the exploded parts list counted from the cables. Nodes are managed in-band, so no node ETH2 is cabled |
-| `blueprint.py` | Writes `out/poc1_blueprint.pdf` and `out/poc2_blueprint.pdf` (7 A3 sheets each, plus one PNG per sheet): rack elevation, front panels and IF cabling, power, data and management (site VLAN clusters), bench table, RF ladder with the pad schedule (PoC 1) or the attenuator schedule (PoC 2), parts list; and `out/poc{1,2}_cable_schedule.md|csv` (with switch port plans) and `out/poc{1,2}_parts_list.md|csv` (`python3 blueprint.py`) |
+| `blueprint.py` | Writes `out/poc1_blueprint.pdf` and `out/poc2_blueprint.pdf` (7 A3 sheets each, plus one PNG per sheet): rack elevation, front panels and IF cabling, power, data and management (site VLAN clusters), IP-50 hops and bench table, RF ladder with the pad schedule (PoC 1) or the attenuator schedule (PoC 2), parts list; and `out/poc{1,2}_cable_schedule.md|csv` (with switch port plans) and `out/poc{1,2}_parts_list.md|csv` (`python3 blueprint.py`) |
 
 Requires `matplotlib` and `networkx`.

@@ -146,7 +146,9 @@ def main():
               "programmable attenuators (rows 4 and 8 are 0 for PoC 1, row 5 is one SMA cable per hop, no J7204B, and rows",
               "10-11 count PoC 1's fixed pads and one IF cable per tile path: the 'PoC 1:' figures in the A7 column); every IF",
               "tile path has a fixed BW-S pad stack, and each IP-50 hop is a fixed 70 dB chain (2 x SA18S10W-30 + BW-S10W2+,",
-              "one SMA cable)."]
+              "one SMA cable). PoC 1 puts the IP-50 hops in the rack, one 3U slot per hop (a 1U StarTech ADJSHELFHDV 4-post",
+              "vented shelf with the hop's two radios and its chain), and row 20 is its -48 V rectifier and fuse panel in the",
+              "rack (DC-RECT2, DC-DIST2), not a bench supply."]
     lines += ["", "## V-band RF mesh per option", ""]
     for k in keys:
         fo = CONFIGS[k].get("bench_final_only", False)

@@ -10,7 +10,7 @@ per bench:
   2 front panels and IF cabling          (every SMA cable, tile by tile)
   3 power: AC, DC and PoE                (wall -> PDU -> loads; DC drawers -> adaptors -> node ETH1)
   4 data and management                  (site VLAN clusters between SW-DATA and SW-OOB)
-  5 bench table                          (IP-50 conducted hops, compute, GNSS)
+  5 IP-50 hops and bench table           (conducted hops: PoC 1 on rack shelves, PoC 2 on the table; compute, GNSS)
   6 RF ladder and attenuator schedule    (one row per path, settings, one link tile by tile); with fixed pads
                                          (PoC 1, bench_spec 'if_pads') the pad schedule instead
   7 exploded parts list
@@ -559,17 +559,19 @@ def sheet_rack(b, pdf, n, N, prefix):
     yb = s.table(128, 272, cols, trs, [12, 82, 74], fs=4.4, rh=3.7)
     off = [[sv[0], sv[1][:30], "bench table (operator station)"] for sv in b.d["servers"] if sv[0] in BS.TABLE_SERVERS]
     off += [["MONITOR", "monitor + keyboard/mouse", "bench table"]]
-    off += [[k, f"IP-50 radio, hop {hop}", f"site {site}"] for k, (hop, site) in b.ip50.items()]
-    off += [[v, "-48 V supply (floating), switched (t0)", f"feeds {k}"] for k, v in b.psu.items()]
+    if not b.mw_rack:                       # mw_rack: the radios and their supplies are on the IP-50 shelves (rack schedule)
+        off += [[k, f"IP-50 radio, hop {hop}", f"site {site}"] for k, (hop, site) in b.ip50.items()]
+        off += [[v, "-48 V supply (floating), switched (t0)", f"feeds {k}"] for k, v in b.psu.items()]
     if b.mwatt:
         off.append(["MWATT", "Keysight J7204B, 4 ch", "IP-50 hop attenuator"])
     off += [["TABLE-STRIP", f"bench mains strip, {BS.STRIP_OUT} x C13, switch", f"{len(b.table_loads)} loads"],
             ["SPECAN", "spectrum analyser / power sensor", "bench table"], ["GNSS-ANT", "GNSS antenna (TBC)", "roof"],
             ["GNSS-ARR", "GNSS surge arrestor (DC pass)", "room entry, wall"],
-            ["RACK-EARTH", "rack earth bar (grounding kit)", "left rear post"],
+            ["RACK-EARTH", "vertical rack earth bar, a stud per radio" if b.mw_rack else "rack earth bar (grounding kit)",
+             "left rear post"],
             ["LAB-EARTH", "lab earth bar (rack + arrestor bonds)", "wall (TBC)"],
-            ["CABLE-BRIDGE", "rack-to-table cable bridge", "rack right post"]]
-    if b.ip50:
+            ["CABLE-BRIDGE", "rack-to-table cable bridge" + (" (data)" if b.mw_rack else ""), "rack right post"]]
+    if b.ip50 and not b.mw_rack:
         off.append(["TABLE-EARTH", "bench-table earth bar (radios)", "table back edge"])
     s.text(302, 276, "OFF-RACK", fs=6.5, fontweight="bold")
     s.table(302, 272, ["ID", "Item", "Where"], off, [24, 50, 30], fs=4.2, rh=3.6)
@@ -577,14 +579,18 @@ def sheet_rack(b, pdf, n, N, prefix):
         "Spider boxes shaded; their modules and ports are drawn on sheet 2 (front) and sheets 3-4 (rear).",
         "Power at the bottom (PDUs, rectifiers, distribution, adaptors), as in figures/bench_a7.mjs.",
         "IF cable lengths come from the twin routes through the side lanes (sheet 6, cable schedule).",
-        "The rack earth bar (left rear post) is bonded to the lab earth bar (" +
-        b.cable(cls="PE", a="RACK-EARTH.E1")["id"] + ") before anything is powered.",
+        "The rack earth bar (left rear post" + ("; here a vertical bar with a stud beside each IP-50 shelf for the radio "
+                                                "bonds, no bench-table earth bar" if b.mw_rack else "") +
+        ") is bonded to the lab earth bar (" + b.cable(cls="PE", a="RACK-EARTH.E1")["id"] + ") before anything is powered.",
         f"Keep AC, DC, Ethernet/fibre and SMA bundles apart. Blank the {size - total} empty U (AR8136BLK).",
         "Rack depth, rail type and the Spider boxes' rear panels to confirm before ordering shelves.",
-    ] + (["No programmable attenuators and no J7204B: fixed pad stacks on Spider tiles (sheet 2), values in the pad "
+    ] + ([f"IP-50 hops in the rack ({ip50_u(b)}): one {TW.C.IP50_SLOT['u']}U slot each (1U ADJSHELFHDV 4-post shelf + "
+          f"{TW.C.IP50_SLOT['u'] - 1}U clear; sheet 5); 2U only if the real radio is under about 80 mm thick (estimate: "
+          "86 mm)."] if b.mw_rack else [])
+      + (["No programmable attenuators and no J7204B: fixed pad stacks on Spider tiles (sheet 2), values in the pad "
           "schedule (sheet 6); the IP-50 chains' fixed pads are on sheet 5."]
          if b.if_pads else [])
-      + ([f"Event: {b.d['event']}"] if b.d.get("event") else []), width=78)
+      + ([f"Event: {b.d['event']}"] if b.d.get("event") else []), width=96 if b.mw_rack else 78)
     s.save(pdf, os.path.join(OUT, f"{prefix}_blueprint_{n}.png"))
 
 
@@ -906,7 +912,8 @@ def sheet_power(b, pdf, n, N, prefix):
             cab = b.cable(cls="DC", a=f"DC-DIST2.F{i}")
             s.line([p0, (p0[0], p0[1] + 3.5)], color=CLS["DC"][0], lw=0.9, z=9)
             s.tag(p0[0], p0[1] + 3.8, f"{cab['id']} {k.replace('IP50-', '')}", CLS["DC"][0], va="bottom", fs=3.3)
-        s.text(16, 108.5, "-> IP-50 radios on the bench table (sheet 5)" +
+        s.text(16, 108.5, (f"-> IP-50 radios on their rack shelves {ip50_u(b)} (sheet 5)" if b.mw_rack else
+                           "-> IP-50 radios on the bench table (sheet 5)") +
                (f"; {', '.join(b.psu)} have their own switched supplies" if b.psu else ""), fs=4.0, color=CLS["DC"][0])
     # PDUs side by side, loads straight under their outlets
     pdu_ports = {}
@@ -932,7 +939,8 @@ def sheet_power(b, pdf, n, N, prefix):
             s.tag(p1[0] + 5.5, p1[1] + 0.6, cab["id"], CLS["AC"][0], rot=0, va="bottom", fs=3.8)
         else:
             off = ld in b.switched
-            sub = ("on PA-SHELF" if ld in b.inj.values() else "to table" if ld in b.psu.values() else "rack") if off else \
+            sub = ("on PA-SHELF" if ld in b.inj.values() else ("on shelf" if b.mw_rack else "to table") if ld in b.psu.values()
+                   else "rack") if off else \
                 ("C5 brick" if "C5" in cab["part"] else "C14")
             vtile(s, p0[0], vy, 4.0 if npdu > 2 else 4.8, vh, ld, sub, ec=OFF if off else INK)
             s.line([p0, (p0[0], vy + vh)], color=CLS["AC"][0], lw=0.9, z=9)
@@ -1171,7 +1179,9 @@ def sheet_data(b, pdf, n, N, prefix):
 # ------------------------------------------------------------------------------------------
 def sheet_table(b, pdf, n, N, prefix):
     d = b.d
-    s = Sheet(b, n, N, "Bench table: IP-50 hops, compute, GNSS", "conducted microwave chains and the off-rack equipment")
+    s = (Sheet(b, n, N, "IP-50 hops on rack shelves, bench table, GNSS", "conducted microwave chains (in the rack, "
+               f"{ip50_u(b)}) and the off-rack equipment") if b.mw_rack else
+         Sheet(b, n, N, "Bench table: IP-50 hops, compute, GNSS", "conducted microwave chains and the off-rack equipment"))
     y = 246
     if b.mw_pads:
         y = table_hops_pads(s, b, y)
@@ -1322,7 +1332,8 @@ def sheet_table(b, pdf, n, N, prefix):
            color=DIM, va="center")
     wl = ", ".join(sorted({c["length"] for c in b.cables if c["cls"] == "WG" and "SMSM" in c["pn"]},
                           key=lambda v: float(v.split()[0])))
-    s.notes(gx, gy - 48, [
+    # (mw_rack: the hops' shelf notes make the list longer: it takes the free middle of the sheet, clear of the title block)
+    s.notes(*((112, gy - 4) if b.mw_rack else (gx, gy - 48)), [
         "IP-50 band, flange (WR-62 / WR-42 / WR-28) and Tx power TBC; " +
         ("a hop goes down only when a radio's supply is switched off (W1-CORE, CORE-E1 at t0)." if b.mw_pads else
          ">= 110 dB in the chain takes a hop down."),
@@ -1335,13 +1346,32 @@ def sheet_table(b, pdf, n, N, prefix):
          ["30 dB 10 W pads screw onto both transitions; an SMA cable (" + wl +
           ", length from the twin route) joins each pad to its MWATT port.",
           "MWATT is commanded over its LAN from SW-OOB; set each channel before the radios are powered."]) + ["Earth: " + "; ".join(x for x in (
-        (f"radio ground screws to TABLE-EARTH ({rb[0]['id']}-{rb[-1]['id']}, 2.5 mm2), TABLE-EARTH to RACK-EARTH "
+        (f"radio ground screws to their studs on RACK-EARTH beside each shelf ({rb[0]['id']}-{rb[-1]['id']}, 2.5 mm2)"
+         if rb and b.mw_rack else
+         f"radio ground screws to TABLE-EARTH ({rb[0]['id']}-{rb[-1]['id']}, 2.5 mm2), TABLE-EARTH to RACK-EARTH "
          f"({b.cable(cls='PE', a='TABLE-EARTH.bond')['id']})" if rb else ""),
         f"GNSS-ARR to LAB-EARTH ({ge['id']}) before the roof lead {g['id']} is connected") if x) + "."
-         for rb in [[c for c in b.cables if c["cls"] == "PE" and c["b"].startswith("TABLE-EARTH.R")]]] + (["Event: CORE's two radios lose power at t0 (switched supplies), which takes W1-CORE and CORE-E1 down; "
+         for rb in [[c for c in b.cables if c["cls"] == "PE" and c["b"].startswith(("TABLE-EARTH.R", "RACK-EARTH.R"))]]]
+      + ([f"Each hop lies on its own 1U StarTech ADJSHELFHDV (4-post, vented, 700 mm platform) at the bottom of a "
+          f"{TW.C.IP50_SLOT['u']}U slot: radio A at the front upside down (ports to the front), radio B at the back (ports to "
+          "the rear), both flanges on the right; right-angle transitions turn the SMA toward each other, the pad stacks "
+          "and the SMA cable lie along the depth beside the radios. 3U because the radio is an 86 mm thick estimate: 2U only "
+          "if it is under about 80 mm and Ceragon allows it to run lying flat with about 5 mm of air (the 2U layout is then "
+          "re-derived)."] if b.mw_rack else []) + (["Event: CORE's two radios lose power at t0 (switched supplies), which takes W1-CORE and CORE-E1 down; "
           "W1-W2 and E1-E2 stay."] if d.get("event") else []),
-        fs=4.4, step=2.9, width=72)
+        fs=4.4, step=2.9, width=100 if b.mw_rack else 72)
     s.save(pdf, os.path.join(OUT, f"{prefix}_blueprint_{n}.png"))
+
+
+def ip50_u(b):
+    """'U29-U40': the rack units of the IP-50 shelves (mw_rack)."""
+    us = [(r["top"] - r["n"] + 1, r["top"]) for r in b.rows if r["id"].startswith("IP50-SHELF-")]
+    return f"U{min(a for a, _ in us)}-U{max(z for _, z in us)}" if us else ""
+
+
+def shelf_u(b, hop):
+    r = next(r for r in b.rows if r["id"] == f"IP50-SHELF-{hop}")
+    return f"U{r['top'] - r['n'] + 1}-U{r['top']}"
 
 
 def table_hops_pads(s, b, y):
@@ -1349,8 +1379,9 @@ def table_hops_pads(s, b, y):
     cable -> 30 dB 10 W pad -> transition -> radio. Returns the y below the hops."""
     d = b.d
     hi, lo = BS.MW_PAD_HI, BS.MW_PAD_LO
-    s.text(16, 270, f"IP-50 CONDUCTED HOPS  (fixed pads, no programmable attenuator: {2 * hi[1] + lo[1]} dB per chain; the two "
-           "radios of a hop sit side by side on the table)", fs=6.2, fontweight="bold")
+    s.text(16, 270, f"IP-50 CONDUCTED HOPS  (fixed pads, no programmable attenuator: {2 * hi[1] + lo[1]} dB per chain; " +
+           (f"one rack shelf per hop, {ip50_u(b)}: radio A at the front, B at the back, the chain beside them)" if b.mw_rack else
+            "the two radios of a hop sit side by side on the table)"), fs=6.2, fontweight="bold")
     hops = list(d["mw_links"].items())
     wg = CLS["WG"][0]
     for j, (k, (a, bb)) in enumerate(hops):
@@ -1376,7 +1407,8 @@ def table_hops_pads(s, b, y):
         s.tag(173, yy + 9.4, f"{w2['id']} · one SMA cable {w2['length']} · {w2['pn']}", wg, rot=0, fs=3.8)
         s.tag(41, yy + 11.5, w1["id"], wg, rot=0)
         s.tag(305, yy + 11.5, w3["id"], wg, rot=0)
-        s.text(80, yy + 14.4, f"hop {k}:  {a}  <->  {bb}", fs=4.8, fontweight="bold")
+        s.text(80, yy + 14.4, f"hop {k}:  {a}  <->  {bb}" + (f"   ·   shelf IP50-SHELF-{k}, {shelf_u(b, k)}" if b.mw_rack
+                                                              else ""), fs=4.8, fontweight="bold")
         s.text(173, yy + 4.6, f"WGP-{k}-A: {hi[1]} + {lo[1]} dB   ·   WGP-{k}-B: {hi[1]} dB", fs=3.6, color=DIM,
                ha="center", va="center")
         if d.get("mw_set", {}).get(k):

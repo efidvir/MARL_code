@@ -26,9 +26,9 @@ Below is the simplified bill of materials for PoC 1, the conducted Spider-box be
 - 108 x Fixed pad, SMA male-female, DC-18 GHz, 2 W, Mini-Circuits BW-S<dB>W2+ (e.g. BW-S1W2+ = 1 dB): 9 x 1 dB, 4 x 2 dB, 13 x 3 dB, 5 x 4 dB, 9 x 5 dB, 5 x 7 dB, 9 x 8 dB, 9 x 10 dB, 5 x 12 dB, 18 x 20 dB, 22 x 30 dB (includes 20 tuning pads, 4 each of 1, 2, 3, 5 and 10 dB, used to trim the links during commissioning; 5 of the 10 dB pads go in the IP-50 chains, section 4)
 - 48 x SMA cable 18 GHz, Mini-Circuits: 4 x 0.30 m (CBL-1FT-SMSM+), 20 x 0.91 m (CBL-3FT-SMSM+), 16 x 1.22 m (CBL-4FT-SMSM+), 8 x 1.52 m (CBL-5FT-SMSM+) (TBC: catalogue lengths of the 1.22 m and 1.52 m cables)
 
-4. IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)
+4. IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)
   Note: Each link also uses one 10 dB pad and one 0.30 m SMA cable from section 3. If the radios turn out to be 18-26.5 GHz (e.g. 23 GHz), the transitions become Pasternack PEWCA1018 (WR-42), the 30 dB pads Fairview FMAT4009-30, and the 5 x 10 dB pads and 4 x 0.30 m cables become 2.92 mm (DC-40 GHz) parts; the flange screws and gaskets then follow the WR-42 flange.
-- 8 x Waveguide-to-SMA transition, WR-62, 12.4-18 GHz: Pasternack PEWCA1003 (TBC: band and flange)
+- 8 x Waveguide-to-SMA transition, WR-62, 12.4-18 GHz, right-angle: Pasternack PEWCA1003 (TBC: band and flange)
 - 9 x Fixed pad 30 dB, 10 W, DC-18 GHz: Fairview SA18S10W-30 (8 + 1 spare)
 - 40 x WR-62 flange screws #4-40 with lock washers (32 + 8 spare; TBC: length per the transition datasheet)
 - 8 x WR-62 flange gasket (TBC: only if the radio flange needs one)
@@ -37,7 +37,7 @@ Below is the simplified bill of materials for PoC 1, the conducted Spider-box be
 - 3 x Rack PDU 1U, 16 A, 12 x C13, switched per outlet, with IEC 60309 16 A cord: Raritan PX3-5260R or equivalent (TBC: model)
 - 1 x Bench-table mains strip, 6 x C13, C20 inlet 16 A, on/off switch (TBC: the lab may have one)
 - 1 x Power cord IEC 60309 16 A to C19, 3 m, for the strip (TBC)
-- 19 x Power lead C14 to C13, Eaton Tripp Lite: 6 x 1.83 m (P004-006), 12 x 3.05 m (P004-010), 1 x 4.57 m (P004-015)
+- 19 x Power lead C14 to C13, Eaton Tripp Lite: 7 x 1.83 m (P004-006), 12 x 3.05 m (P004-010)
 - 7 x Power lead C14 to C5, Eaton Tripp Lite: 2 x 1.83 m (P014-006), 5 x 3.05 m (P014-010)
 - 1 x Floor cable protector, about 1.5 m (TBC)
 
@@ -49,40 +49,43 @@ Below is the simplified bill of materials for PoC 1, the conducted Spider-box be
 - 8 x GMT fuse, 3 A: Bussmann or Littelfuse (6 + 2 spare; TBC: rating)
 - 1 x Bag of 10 passive DC/PoE adaptors: Siklu EH-PoE-DC-Adaptor-10 (6 used, 4 spare)
 - 1 x AC PoE injector 60 W, 10G: Siklu AX-IN-10G-60W-AC-PoE-xx (TBC: xx = our mains-plug code)
-- 2 x Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios (TBC: part number)
+- 2 x Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios (desktop brick, on the rack shelf beside its radio) (TBC: part number)
 - 2 x DC barrel plug to screw-terminal adaptor, to match the output plug of those isolated supplies (TBC)
 - 8 x IP-50 DC power cable / connector: Ceragon (TBC: may ship with the radios)
 - 5 x 4-pole pluggable screw-terminal plug with flange, for the Spider-box DC header: Phoenix Contact MSTB 2.5/4-STF-5.08 or equivalent (4 + 1 spare; TBC: pitch; skip if the lab has them)
-- 2 x DC cable 2 x 18 AWG, 100 ft spool (47 m needed): Belden 8461
+- 1 x DC cable 2 x 18 AWG, 100 ft spool (29.4 m needed): Belden 8461 (TBC: a second spool if the runs come out longer at the dry fit)
 - 80 x Wire ferrule for 18 AWG: Phoenix Contact 3200519
 - 2 x DC bus link, rectifier to distribution, made on site from 2 x 10 AWG (6 mm2) cable, 2.5 m in all (TBC: cable type; lugs in section 7)
 - 1 x Fuse-panel bus A-B strap (both poles): vendor strap kit, or made on site from 10 AWG cable and lugs (TBC: not needed if the panel ships strapped)
 
 7. Earthing
 - 1 x Rack grounding kit (earth bar, lugs, star washers, bonding screws) (TBC: from the rack vendor (StarTech) or equivalent)
-- 1 x Bench-table earth bar with 9 x M6 studs (TBC)
-- Green/yellow earth cable: 13 m of 6 mm2 (10 AWG), 11 m of 2.5 mm2 (14 AWG) (TBC)
-- 42 x Insulated ring lug: 24 x 6 mm2, M6 hole (20 + 4 spare), 18 x 2.5 mm2 (for the radio ground screws) (TBC: stud and screw sizes; the 6 mm2 lugs also make up the DC bus links and strap)
+- 1 x Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted), 12 or more M6 studs, for the rack's left rear post (replaces the grounding kit's small bar: a stud beside each IP-50 radio's shelf) (TBC)
+- Green/yellow earth cable: 8 m of 6 mm2 (10 AWG), 13 m of 2.5 mm2 (14 AWG) (TBC)
+- 38 x Insulated ring lug: 20 x 6 mm2, M6 hole (18 + 2 spare), 18 x 2.5 mm2 (for the radio ground screws and the rack earth bar studs) (TBC: stud and screw sizes; the 6 mm2 lugs also make up the DC bus links and strap)
 
 8. Network
 - 1 x Data switch, 24 x SFP+ + 4 x SFP28: Netgear M4350-24F4V (XSM4328FV)
 - 1 x Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+: Netgear M4250-26G4XF-PoE+ (GSM4230PX)
 - 6 x 1000BASE-T copper SFP: Netgear AGM734-10000S (TBC: switch compatibility)
-- 28 x SFP+ SR (multimode) optic: 14 x Netgear AXM761-10000S (switch side), 6 x Siklu AX-SFP+10G-MM (node side), 8 x to match the traffic-host NICs (TBC: the host-side optic)
+- 28 x SFP+ SR (multimode) optic: 14 x Netgear AXM761-10000S (switch side), 6 x Siklu AX-SFP+10G-MM (node side), 8 x for the IP-50CX radios' SFP+ ports (TBC: the IP-50CX-side optic, compatible with the radio's SFP+ port)
 - 8 x SFP+ DAC cable 3 m: Netgear AXC763-10000S
-- 14 x OM4 LC-LC duplex fibre, Panduit: 1 x 2 m (FZ2ERLNLNSNM002), 5 x 3 m (FZ2ERLNLNSNM003), 6 x 5 m (FZ2ERLNLNSNM005), 2 x 7 m (FZ2ERLNLNSNM007) (TBC: the 7 m length)
-- 32 x Cat6A S/FTP patch cord, Panduit: 3 x 1 m (STP6X1MBU), 18 x 2 m (STP6X2MBU), 10 x 3 m (STP6X3MBU), 1 x 7 m (STP6X7MBU)
+- 14 x OM4 LC-LC duplex fibre, Panduit: 5 x 2 m (FZ2ERLNLNSNM002), 9 x 3 m (FZ2ERLNLNSNM003)
+- 32 x Cat6A S/FTP patch cord, Panduit: 3 x 1 m (STP6X1MBU), 18 x 2 m (STP6X2MBU), 10 x 3 m (STP6X3MBU), 1 x 5 m (STP6X5MBU)
 - 1 x Video cable DisplayPort / HDMI 1.8 m, bench PC to monitor (TBC)
 
 9. Rack
-- 1 x 19-inch 4-post rack, 42U (28U used): StarTech 4POSTRACK42
+- 1 x 19-inch 4-post rack, 42U (40U used): StarTech 4POSTRACK42
+- 1 x Rack stabiliser feet or floor anchor kit, only if the rack does not ship with one (TBC: part; mandatory, the IP-50 shelves put about 70 kg at the top of the rack)
 - 3 x 1U vented shelf, 254 mm deep: StarTech CABSHELFV1U
+- 4 x 1U 4-post adjustable-depth vented shelf, heavy duty, 700 mm platform, 113 kg, one per IP-50 radio link (its two radios and their chain; 3U slot each): StarTech ADJSHELFHDV (TBC: part number, platform size and rating)
+- 20 x Hook-and-loop strap with buckle, 25 mm x about 600 mm, holding the IP-50 radios (2 each) and the two switched supplies (1 each) on their shelves (18 + 2 spare; TBC: part number)
 - 7 pairs of 1U adjustable rails 420-1054 mm: StarTech UNIRAILS1U
-- 2 x Pack of 50 M6 cage nut + screw + washer sets: StarTech CABSCREWM6 or equivalent
+- 3 x Pack of 50 M6 cage nut + screw + washer sets: StarTech CABSCREWM6 or equivalent
 - 1 x Horizontal cable manager: Panduit NCMHF1
-- 2 x Blanking panels, pack of 10: APC AR8136BLK
-- 4 x Cable lacing bar, 19-inch, rear posts (TBC)
-- 1 x Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with a divider and 2 brackets (TBC)
+- 1 x Blanking panels, pack of 10: APC AR8136BLK
+- 5 x Cable lacing bar, 19-inch, rear posts (TBC)
+- 1 x Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with 2 brackets (the table's two management cables only) (TBC)
 
 10. GNSS timing (only if the Spider boxes take an external GNSS feed)
 - 1 x GNSS antenna: Protempis 101898-00 (TBC)
@@ -95,8 +98,8 @@ Below is the simplified bill of materials for PoC 1, the conducted Spider-box be
 
 11. Consumables
   Note: Generic items, any make; part numbers TBC unless given.
-- 250 x Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre): VELCRO ONE-WRAP or equivalent
-- 2 x Self-laminating cable ID label cartridge (368 labels: 184 cables x 2 ends; about 250 per cartridge): Brady M21-750-427 (TBC: labels per cartridge)
+- 200 x Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre): VELCRO ONE-WRAP or equivalent
+- 2 x Self-laminating cable ID label cartridge (366 labels: 183 cables x 2 ends; about 250 per cartridge): Brady M21-750-427 (TBC: labels per cartridge)
 - 2 x Heat-shrink conductor marker pack, one red (+48 V) and one blue (-48 V); 52 pieces needed in all
 - 20 x LC dust caps (spare)
 - 1 x Roll of PVC insulating tape 19 mm
@@ -124,5 +127,6 @@ Please confirm before we order:
 2. Whether the Spider boxes need an external GNSS feed (section 10 is only bought if they do).
 3. The PDU model, and which of the items above the lab already has.
 4. Whether the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats (decides the backing wrenches).
+5. The IP-50CX's outer size, and whether it may run indoors lying flat (one radio of each pair upside down) with little air above it: the radio links sit in the rack, one shelf per link, 3U each for a radio about 86 mm thick (2U only if it is under about 80 mm and may run with about 5 mm of air above it).
 
 Thanks,

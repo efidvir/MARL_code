@@ -26,7 +26,7 @@ A024,AC,PDU-C.O5,PSU-W1-CORE@CORE.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05
 A025,AC,PDU-C.O6,PSU-CORE-E1@CORE.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,switched off at t0 (outlet switching)
 A026,AC,TABLE-STRIP.O1,BENCH-CTL.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
 A027,AC,TABLE-STRIP.O2,MONITOR.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
-A028,AC,TABLE-STRIP.O3,SPECAN.ac,Eaton Tripp Lite P004-015 C14-C13 lead 4.57 m,4.57 m,,length from the twin route (3733 mm)
+A028,AC,TABLE-STRIP.O3,SPECAN.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
 A029,AC,PDU-B.O9,DC-RECT.ac2,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,rectifier module 2 of 2 (one cord per module)
 A030,AC,WALL.S4 (lab wall socket IEC 60309 16 A),TABLE-STRIP.inlet,"CORD-60309-C19-3M power cord IEC 60309 16 A (2P+E) plug to IEC C19, 3 m (part TBC)",3 m,,bench strip supply on its own wall socket (not a PDU outlet): BENCH-CTL stays powered through t0; leave the plug OUT of the wall until power-up
 X001,AUX,BENCH-CTL.video,MONITOR.in,DisplayPort / HDMI cable 1.8 m (part TBC),1.8 m,,operator station
@@ -39,14 +39,14 @@ D005,DC,DC-DIST.CB4,PA-04.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0
 D006,DC,DC-DIST.CB5,PA-05.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0.75 m (cut),,"feeds node E1: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
 D007,DC,DC-DIST.CB6,PA-06.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1 m (cut),,"feeds node E2: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
 D008,DC,DC-RECT2.out,DC-DIST2.bus,"DC bus link 2 x 10 AWG with ring lugs: RECT2 -V to DC-DIST2 BAT A (-48 V), RECT2 +V to RTN",1.25 m (cut),,"-48 V bus; positive grounded by the green/yellow bond from the RTN bus to the rack earth bar; DC-DIST2 has no main breaker: bus link protected by the rectifier current limit only (1 x RCP-1000-48, about 22 A into 2 x 10 AWG, within the 10 AWG rating)"
-D009,DC,DC-DIST2.F1,IP50-W1-CORE@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3.75 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D010,DC,PSU-W1-CORE@CORE.out,IP50-W1-CORE@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),3 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
-D011,DC,PSU-CORE-E1@CORE.out,IP50-CORE-E1@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),1.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
-D012,DC,DC-DIST2.F2,IP50-CORE-E1@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),4.25 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D013,DC,DC-DIST2.F3,IP50-W1-W2@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D014,DC,DC-DIST2.F4,IP50-W1-W2@W2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),6 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D015,DC,DC-DIST2.F5,IP50-E1-E2@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),4.75 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D016,DC,DC-DIST2.F6,IP50-E1-E2@E2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),5.25 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D009,DC,DC-DIST2.F1,IP50-W1-CORE@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D010,DC,PSU-W1-CORE@CORE.out,IP50-W1-CORE@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),0.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
+D011,DC,PSU-CORE-E1@CORE.out,IP50-CORE-E1@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),0.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
+D012,DC,DC-DIST2.F2,IP50-CORE-E1@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D013,DC,DC-DIST2.F3,IP50-W1-W2@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2.25 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D014,DC,DC-DIST2.F4,IP50-W1-W2@W2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D015,DC,DC-DIST2.F5,IP50-E1-E2@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2.5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D016,DC,DC-DIST2.F6,IP50-E1-E2@E2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3.5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
 D017,DC,DC-DIST2.strapA,DC-DIST2.busB,"DC-DIST2 bus A to bus B strap (-48 V and RTN), 2 x 10 AWG with ring lugs",0.5 m (cut),,feeds bus B (fuses F6-F10) from bus A; omit if the panel ships strapped
 D018,DC,DC-DIST.CB7,SB1.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB1 box fans + Raspberry Pi: CB7 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi input; any other voltage or function: STOP, design change"
 D019,DC,DC-DIST.CB8,SB2.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.5 m (cut),,"SB2 box fans + Raspberry Pi: CB8 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi input; any other voltage or function: STOP, design change"
@@ -55,15 +55,14 @@ D021,DC,DC-DIST.CB10,SB4.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,
 B001,PE,RACK-EARTH.E1,LAB-EARTH.bar,"green/yellow earth cable 6 mm2 (10 AWG), 2-hole lug at the rack bar, ring lug at the lab bar",site (allow 5 m),,"rack earth bar to the lab earth bar; fitted first, before anything is powered"
 B002,PE,DC-DIST2.rtn,RACK-EARTH.E2,green/yellow earth cable 6 mm2 (10 AWG) with ring lugs,1.5 m (cut),,-48 V return bus (= DC-RECT2 +V) to the rack earth: this bond makes the -48 V system positive grounded
 B003,PE,GNSS-ARR.gnd,LAB-EARTH.bar2,"green/yellow earth cable 6 mm2 (10 AWG) with ring lugs, short and straight, no loops",0.25 m (cut),,"GNSS surge arrestor ground lug to the lab earth bar; fitted BEFORE the antenna lead is connected (if the building has its own entry arrestor, bond to that: facilities)"
-B004,PE,TABLE-EARTH.bond,RACK-EARTH.E3,green/yellow earth cable 6 mm2 (10 AWG) with ring lugs,4.75 m (cut),,"bench-table earth bar to the rack earth bar (the radios' one earth point, through the rack); along the floor under the cable protector with the strip cord"
-B005,PE,IP50-W1-CORE@W1.gnd,TABLE-EARTH.R1,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1.5 m (cut),,radio chassis ground screw to the table earth bar
-B006,PE,IP50-W1-CORE@CORE.gnd,TABLE-EARTH.R2,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,0.75 m (cut),,radio chassis ground screw to the table earth bar
-B007,PE,IP50-CORE-E1@CORE.gnd,TABLE-EARTH.R3,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1.25 m (cut),,radio chassis ground screw to the table earth bar
-B008,PE,IP50-CORE-E1@E1.gnd,TABLE-EARTH.R4,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,0.5 m (cut),,radio chassis ground screw to the table earth bar
-B009,PE,IP50-W1-W2@W1.gnd,TABLE-EARTH.R5,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1.25 m (cut),,radio chassis ground screw to the table earth bar
-B010,PE,IP50-W1-W2@W2.gnd,TABLE-EARTH.R6,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,2 m (cut),,radio chassis ground screw to the table earth bar
-B011,PE,IP50-E1-E2@E1.gnd,TABLE-EARTH.R7,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,0.75 m (cut),,radio chassis ground screw to the table earth bar
-B012,PE,IP50-E1-E2@E2.gnd,TABLE-EARTH.R8,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1.5 m (cut),,radio chassis ground screw to the table earth bar
+B004,PE,IP50-W1-CORE@W1.gnd,RACK-EARTH.R1,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1.75 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B005,PE,IP50-W1-CORE@CORE.gnd,RACK-EARTH.R2,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B006,PE,IP50-CORE-E1@CORE.gnd,RACK-EARTH.R3,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,2 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B007,PE,IP50-CORE-E1@E1.gnd,RACK-EARTH.R4,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B008,PE,IP50-W1-W2@W1.gnd,RACK-EARTH.R5,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,2 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B009,PE,IP50-W1-W2@W2.gnd,RACK-EARTH.R6,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B010,PE,IP50-E1-E2@E1.gnd,RACK-EARTH.R7,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,2 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
+B011,PE,IP50-E1-E2@E2.gnd,RACK-EARTH.R8,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
 Q001,POE,PA-01.rj45,SB1.W1.ETH1,Panduit STP6X1MBU Cat6A S/FTP 1 m,1 m,,power only (passive adaptor)
 Q002,POE,PA-02.rj45,SB1.W2.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,power only (passive adaptor); length from the twin route (943 mm)
 Q003,POE,INJ-HUB.poe,SB2.HUB.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,PoE from the AC injector (power only); switched off at t0; length from the twin route (1039 mm)
@@ -78,22 +77,22 @@ F004,FIB,AGENT-E2.data,SW-DATA.P4,Panduit STP6X3MBU Cat6A S/FTP 3 m + Netgear AG
 F005,FIB,AGENT-S.data,SW-DATA.P5,Panduit STP6X3MBU Cat6A S/FTP 3 m + Netgear AGM734 1000BASE-T SFP at the switch,3 m,106,MARL agent + site routing; length from the twin route (1987 mm)
 F006,FIB,AGENT-N.data,SW-DATA.P6,Panduit STP6X3MBU Cat6A S/FTP 3 m + Netgear AGM734 1000BASE-T SFP at the switch,3 m,107,MARL agent + site routing; length from the twin route (1845 mm)
 F007,FIB,SB1.W1.SFP+,SW-DATA.P7,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,101,"node W1 data, in-band management; length from the twin route (2155 mm)"
-F008,FIB,IP50-W1-CORE@W1.data,SW-DATA.P8,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM005 OM4 LC-LC 5 m,5 m,101,hop W1-CORE: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (3207 mm)
-F009,FIB,IP50-W1-W2@W1.data,SW-DATA.P9,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM005 OM4 LC-LC 5 m,5 m,101,hop W1-W2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (4449 mm)
+F008,FIB,IP50-W1-CORE@W1.data,SW-DATA.P8,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,101,hop W1-CORE: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
+F009,FIB,IP50-W1-W2@W1.data,SW-DATA.P9,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,101,hop W1-W2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
 F010,FIB,HOST-W1.nic10g,SW-DATA.P10,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,101,traffic host
 F011,FIB,SB1.W2.SFP+,SW-DATA.P11,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,102,"node W2 data, in-band management; length from the twin route (1930 mm)"
-F012,FIB,IP50-W1-W2@W2.data,SW-DATA.P12,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM007 OM4 LC-LC 7 m,7 m,102,hop W1-W2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (5095 mm)
+F012,FIB,IP50-W1-W2@W2.data,SW-DATA.P12,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,102,hop W1-W2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (2278 mm)
 F013,FIB,HOST-W2.nic10g,SW-DATA.P13,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,102,traffic host
-F014,FIB,IP50-W1-CORE@CORE.data,SW-DATA.P14,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM005 OM4 LC-LC 5 m,5 m,103,hop W1-CORE: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (3892 mm)
-F015,FIB,IP50-CORE-E1@CORE.data,SW-DATA.P15,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM005 OM4 LC-LC 5 m,5 m,103,hop CORE-E1: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (2756 mm)
+F014,FIB,IP50-W1-CORE@CORE.data,SW-DATA.P14,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,103,hop W1-CORE: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (1935 mm)
+F015,FIB,IP50-CORE-E1@CORE.data,SW-DATA.P15,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,103,hop CORE-E1: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
 F016,FIB,SRV-E2E.data,SW-DATA.P16,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,103,TG E2E controller + NMS
 F017,FIB,SRV-DPIR.data,SW-DATA.P17,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,103,DPIR planner + predictor
 F018,FIB,SB4.E1.SFP+,SW-DATA.P18,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,104,"node E1 data, in-band management; length from the twin route (2200 mm)"
-F019,FIB,IP50-CORE-E1@E1.data,SW-DATA.P19,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM005 OM4 LC-LC 5 m,5 m,104,hop CORE-E1: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (3416 mm)
-F020,FIB,IP50-E1-E2@E1.data,SW-DATA.P20,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM005 OM4 LC-LC 5 m,5 m,104,hop E1-E2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (3855 mm)
+F019,FIB,IP50-CORE-E1@E1.data,SW-DATA.P19,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,104,hop CORE-E1: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (1945 mm)
+F020,FIB,IP50-E1-E2@E1.data,SW-DATA.P20,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,104,hop E1-E2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
 F021,FIB,HOST-E1.nic10g,SW-DATA.P21,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,104,traffic host
 F022,FIB,SB4.E2.SFP+,SW-DATA.P22,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,105,"node E2 data, in-band management; length from the twin route (1927 mm)"
-F023,FIB,IP50-E1-E2@E2.data,SW-DATA.P23,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM007 OM4 LC-LC 7 m,7 m,105,hop E1-E2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (4584 mm)
+F023,FIB,IP50-E1-E2@E2.data,SW-DATA.P23,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,105,hop E1-E2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (2250 mm)
 F024,FIB,HOST-E2.nic10g,SW-DATA.P24,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,105,traffic host
 F025,FIB,SB3.S.SFP+,SW-DATA.P25,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,106,"node S data, in-band management; length from the twin route (1965 mm)"
 F026,FIB,HOST-S.nic10g,SW-DATA.P26,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,106,traffic host
@@ -117,7 +116,7 @@ E015,ETH,BENCH-CTL.mgmt,SW-OOB.P15,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,100,"be
 E016,ETH,PDU-A.net,SW-OOB.P16,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,"PDU management, outlet switching"
 E017,ETH,PDU-B.net,SW-OOB.P17,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,"PDU management, outlet switching"
 E018,ETH,PDU-C.net,SW-OOB.P18,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,"PDU management, outlet switching"
-E019,ETH,SPECAN.lan,SW-OOB.P19,Panduit STP6X7MBU Cat6A S/FTP 7 m,7 m,100,analyser; length from the twin route (5160 mm)
+E019,ETH,SPECAN.lan,SW-OOB.P19,Panduit STP6X5MBU Cat6A S/FTP 5 m,5 m,100,analyser; length from the twin route (2811 mm)
 G001,GNSS,GNSS-ANT,GNSS-ARR.ant,"LMR-400 antenna lead, N connectors (part TBC), from the roof antenna to the surge arrestor where the lead enters the room",site,,connect it at the arrestor only after the arrestor's earth bond is fitted
 G002,GNSS,GNSS-SPL.out1,SB1.W1.GNSS,RG-316 SMA coax 2.5 m (part TBC),2.5 m,,only if the node's rear SMA is a GNSS input (TBC); length from the twin route (1868 mm)
 G003,GNSS,GNSS-SPL.out2,SB1.W2.GNSS,RG-316 SMA coax 2 m (part TBC),2 m,,only if the node's rear SMA is a GNSS input (TBC); length from the twin route (1654 mm)

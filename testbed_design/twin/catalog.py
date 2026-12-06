@@ -65,7 +65,34 @@ KIND = {
     "gnss":     dict(d=216, color="#8fbcbb", conf="likely", note="RMALDCBS1X8 1U, 216 mm, 5.4 kg; connectors at the rear assumed"),
     "cm":       dict(d=95, color="#2e3440", conf="likely", note="Panduit NCMHF1 1U horizontal cable manager"),
     "blank":    dict(d=28, color="#20242c", conf="likely", note="APC AR8136BLK toolless blanking panel"),
+    # PoC 1 IP-50 hop slot (bench_spec 'mw_rack'): the shelf's fixed platform, drawn 700 mm deep; its rear brackets reach
+    # the rear posts (not drawn)
+    "ip50shelf": dict(d=700, color="#4c566a", conf="likely", note="StarTech ADJSHELFHDV 1U 4-post adjustable-depth vented "
+                      "shelf (part number and figures from StarTech / retailer listings, to confirm): fixed platform about "
+                      "700 mm deep x 446 mm wide, rear brackets to the rear posts (mounting depth 495-973 mm, set to the "
+                      "900 mm rail depth), rated 113 kg (Rev 01; 150 kg from Rev 02)"),
 }
+
+# IP-50 hops in the rack (PoC 1, bench_spec 'mw_rack'; owner, 2026-12-06): one slot per hop, a 1U shelf with the clear
+# space above it for the two radios lying flat. The radio is the TABLE_DEV 'ip50' estimate (322 W x 86 H x 270 D): two
+# side by side (644 mm) do not fit the 446 mm platform, and front and back with the flanges facing each other along the
+# depth they need 2 x 322 + 2 x 35 (transitions) + 91 + 60 (pad stacks) + the cable's bend, over 900 mm, more than the
+# 700 mm platform. They lie front and back, 322 mm across, both flanges on the RIGHT: the right-angle transitions
+# (PEWCA1003 is a right-angle adapter, SMA on the side of its body) turn both SMA ports toward each other, so the pad
+# stacks and the one SMA cable lie along the depth beside the radios' right faces, the cable bowing up into the clear space.
+# Ports of the front radio face the front, of the back radio the rear (the front radio lies upside down: a mirror of the
+# back one, flange on the same side). TENTATIVE: the radio's size and where its flange and ports are decide the slot.
+IP50_SLOT = dict(
+    u=3,                    # 1U shelf + 2U clear: 4 mm plate + 86 mm radio + 43 mm (the cable arc, air); 2U if the radio
+                            # is under about 80 mm thick (2U = 88.9 mm: plate 4 + radio + about 5 mm air), then the arc
+                            # bows out to the right instead of up
+    shelf="StarTech ADJSHELFHDV", plate=4.0, platform=(446.0, 700.0),
+    x0=66.0,                # radios' left side, mm from the left ear edge (platform from x 18.3 to 464.3)
+    z=(5.0, 424.0),         # front edge of the front radio and of the back radio (both 270 deep; platform to 700)
+    psu_x=25.0,             # the switched supply stands on its long edge beside the CORE radio, left of it
+    tr_size=(35.0, 33.3, 33.3), tr_sma=25.0,   # right-angle transition: 35 mm out from the flange (x), 33.3 square; its
+                            # SMA leaves the side of the body 25 mm from the flange face (estimates, PEWCA1003 drawing TBC)
+)
 
 # table devices: (w, h, d), colour, note
 TABLE_DEV = {
@@ -96,6 +123,9 @@ SMALL = {
     "arrestor": dict(size=(80, 40, 25), color="#2e7d32", note="GNSS surge arrestor, DC pass (the splitter powers the antenna through it), N-female both ends, ground lug (part TBC)"),
     "bridge":   dict(size=(135, 6, 140), color="#6b7785", note="rack-to-table cable bridge: wire-basket cable tray section with a divider (data in front, power behind) on two brackets, rack right post to the table edge, its floor at table height (part TBC)"),
     "transition": dict(size=(33.3, 33.3, 35), color="#d8dee9", note="Pasternack PEWCA1003 WR-62 to SMA-F (33.3 mm flange); band to confirm"),
+    "transition_ra": dict(size=(35, 33.3, 33.3), color="#d8dee9", note="Pasternack PEWCA1003 WR-62 to SMA-F, right-angle "
+                          "body (Pasternack selection guide): UG-419/U square cover flange 33.3 mm on the radio, the SMA on "
+                          "the side of the body about 25 mm from the flange face (estimate); band to confirm"),
     # fixed pads screwed straight onto a port (PoC 1: no programmable attenuators): the stack's size comes from PAD
     "padstack": dict(size=(10, 10, 62), color="#d8a657", note="fixed SMA pad stack (one or two pads screwed together) on "
                      "a port: its IN end is screwed onto the port, the cable goes on its OUT end"),
@@ -176,6 +206,8 @@ MOUNT = {
     "rackserver": ("4-post rail kit (shipped with the server)", 0, 0, "toolless square-hole rails"),
     "tray":       ("front posts (2-post shelf)", 4, 0, ""),
     "shelf":      ("front posts (2-post shelf)", 4, 0, ""),
+    "ip50shelf":  ("front and rear posts (4-post shelf, rear brackets set to the 900 mm rail depth; 2U clear above)", 4, 4,
+                   ""),
     "dcdist":     ("front posts", 4, 0, ""),
     "fuse":       ("front posts", 4, 0, ""),
     "rect":       ("front posts (ears) + rails front and rear", 4, 0, RAILS + " (351 mm shelf, up to 3 modules)"),

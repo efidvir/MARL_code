@@ -868,6 +868,12 @@ class App {
         out.push({ key: 'd:' + id, cls: d.parent ? 'part' : '', html: esc(id), anchor: e.anchor, pri: d.parent ? 25 : 45, occlude: true, outsideRack: true, devId: id });
       } else if (d.parent) {
         if (st.partLabels === false) continue;
+        // an IP-50 radio or switched supply on its rack shelf being fitted (PoC 1): tagged, even one whose id face or
+        // connector face looks away
+        if ((d.kind === 'ip50' || d.kind === 'psu') && e.mode === 'hi') {
+          out.push({ key: 'd:' + id, cls: 'part', html: esc(id), anchor: e.anchor, pri: 22, devId: id });
+          continue;
+        }
         // parts big enough to carry their id on their own face need no overlay
         if (d.size[0] >= 60 && d.size[1] >= 30) continue;
         // pad stacks: only once they are drawn large enough to tell apart (zoomed in)

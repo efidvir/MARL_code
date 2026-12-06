@@ -2,9 +2,12 @@
 
 Writes poc1_bom_email.txt (email body) and poc1_bom_simple.csv (one row per part number, for ordering). In the email,
 rows of one product family (pads, SMA cables, power leads, fibres, patch cords, ...) are merged into one line.
+Also writes poc1_ceragon_pn_worksheet.csv (the same rows, numbered, with empty Ceragon part-number columns for the
+translation), so it cannot drift from the BOM.
 Deliberate differences from the parts list: line 4 (GTSTU022/23, not used) is dropped; the guide's G6 flange screws,
-G7 gaskets and G8 LC dust caps are added; the 6 mm2 ring lugs carry G4's 4 spares (24, not 22); the 50-ohm loads sit
-with the GNSS kit (their only use); the lug crimper covers the 2.5 mm2 lugs too.
+G7 gaskets and G8 LC dust caps are added; the 50-ohm loads sit with the GNSS kit (their only use); the lug crimper
+covers the 2.5 mm2 lugs too. Every quantity that is in the parts list is quoted as the parts list has it (the 6 mm2
+ring lugs: 20 = 18 + 2 spare).
 """
 import csv
 import os
@@ -25,8 +28,8 @@ GROUPS = {
     "sma": ("SMA cable 18 GHz, Mini-Circuits", "TBC: catalogue lengths of the 1.22 m and 1.52 m cables"),
     "c13": ("Power lead C14 to C13, Eaton Tripp Lite", ""),
     "c5": ("Power lead C14 to C5, Eaton Tripp Lite", ""),
-    "optic": ("SFP+ SR (multimode) optic", "TBC: the host-side optic"),
-    "om4": ("OM4 LC-LC duplex fibre, Panduit", "TBC: the 7 m length"),
+    "optic": ("SFP+ SR (multimode) optic", "TBC: the IP-50CX-side optic, compatible with the radio's SFP+ port"),
+    "om4": ("OM4 LC-LC duplex fibre, Panduit", ""),
     "cat6": ("Cat6A S/FTP patch cord, Panduit", ""),
     "earthcable": ("Green/yellow earth cable", "TBC"),
     "lug": ("Insulated ring lug", "TBC: stud and screw sizes; the 6 mm2 lugs also make up the DC bus links and strap"),
@@ -72,12 +75,13 @@ SECTIONS = [
         R("8", "SMA cable 18 GHz, 1.52 m", "CBL-5FT-SMSM+", "Mini-Circuits", "TBC: catalogue length",
           grp=("sma", "1.52 m (CBL-5FT-SMSM+)")),
     ]),
-    ("IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)",
+    ("IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)",
      "Each link also uses one 10 dB pad and one 0.30 m SMA cable from section {RF}. If the radios turn out to be "
      "18-26.5 GHz (e.g. 23 GHz), the transitions become Pasternack PEWCA1018 (WR-42), the 30 dB pads Fairview "
      "FMAT4009-30, and the 5 x 10 dB pads and 4 x 0.30 m cables become 2.92 mm (DC-40 GHz) parts; the flange "
      "screws and gaskets then follow the WR-42 flange.", [
-        R("8", "Waveguide-to-SMA transition, WR-62, 12.4-18 GHz", "PEWCA1003", "Pasternack", "TBC: band and flange"),
+        R("8", "Waveguide-to-SMA transition, WR-62, 12.4-18 GHz, right-angle", "PEWCA1003", "Pasternack",
+          "TBC: band and flange"),
         R("9", "Fixed pad 30 dB, 10 W, DC-18 GHz", "SA18S10W-30", "Fairview", "8 + 1 spare"),
         R("40", "WR-62 flange screws #4-40 with lock washers", note="32 + 8 spare; TBC: length per the transition "
           "datasheet"),
@@ -91,9 +95,8 @@ SECTIONS = [
           "Raritan", "TBC: model"),
         R("1", "Bench-table mains strip, 6 x C13, C20 inlet 16 A, on/off switch", note="TBC: the lab may have one"),
         R("1", "Power cord IEC 60309 16 A to C19, 3 m, for the strip", note="TBC"),
-        R("6", "Power lead C14 to C13, 1.83 m", "P004-006", "Eaton Tripp Lite", grp=("c13", "1.83 m (P004-006)")),
+        R("7", "Power lead C14 to C13, 1.83 m", "P004-006", "Eaton Tripp Lite", grp=("c13", "1.83 m (P004-006)")),
         R("12", "Power lead C14 to C13, 3.05 m", "P004-010", "Eaton Tripp Lite", grp=("c13", "3.05 m (P004-010)")),
-        R("1", "Power lead C14 to C13, 4.57 m", "P004-015", "Eaton Tripp Lite", grp=("c13", "4.57 m (P004-015)")),
         R("2", "Power lead C14 to C5, 1.83 m", "P014-006", "Eaton Tripp Lite", grp=("c5", "1.83 m (P014-006)")),
         R("5", "Power lead C14 to C5, 3.05 m", "P014-010", "Eaton Tripp Lite", grp=("c5", "3.05 m (P014-010)")),
         R("1", "Floor cable protector, about 1.5 m", note="TBC"),
@@ -106,14 +109,15 @@ SECTIONS = [
         R("8", "GMT fuse, 3 A", "-", "Bussmann or Littelfuse", "6 + 2 spare; TBC: rating"),
         R("1", "Bag of 10 passive DC/PoE adaptors", "EH-PoE-DC-Adaptor-10", "Siklu", "6 used, 4 spare"),
         R("1", "AC PoE injector 60 W, 10G", "AX-IN-10G-60W-AC-PoE-xx", "Siklu", "TBC: xx = our mains-plug code"),
-        R("2", "Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios",
-          note="TBC: part number"),
+        R("2", "Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios (desktop "
+          "brick, on the rack shelf beside its radio)", note="TBC: part number"),
         R("2", "DC barrel plug to screw-terminal adaptor, to match the output plug of those isolated supplies",
           note="TBC"),
         R("8", "IP-50 DC power cable / connector", mk="Ceragon", note="TBC: may ship with the radios"),
         R("5", "4-pole pluggable screw-terminal plug with flange, for the Spider-box DC header",
           "MSTB 2.5/4-STF-5.08 or equivalent", "Phoenix Contact", "4 + 1 spare; TBC: pitch; skip if the lab has them"),
-        R("2", "DC cable 2 x 18 AWG, 100 ft spool (47 m needed)", "8461", "Belden"),
+        R("1", "DC cable 2 x 18 AWG, 100 ft spool (29.4 m needed)", "8461", "Belden",
+          "TBC: a second spool if the runs come out longer at the dry fit"),
         R("80", "Wire ferrule for 18 AWG", "3200519", "Phoenix Contact"),
         R("2", "DC bus link, rectifier to distribution, made on site from 2 x 10 AWG (6 mm2) cable, 2.5 m in all",
           note="TBC: cable type; lugs in section {EARTH}"),
@@ -123,13 +127,15 @@ SECTIONS = [
     ("Earthing", "", [
         R("1", "Rack grounding kit (earth bar, lugs, star washers, bonding screws)",
           note="TBC: from the rack vendor (StarTech) or equivalent"),
-        R("1", "Bench-table earth bar with 9 x M6 studs", note="TBC"),
-        R("13 m", "Green/yellow earth cable 6 mm2 (10 AWG)", note="TBC", grp=("earthcable", "6 mm2 (10 AWG)")),
-        R("11 m", "Green/yellow earth cable 2.5 mm2 (14 AWG)", note="TBC", grp=("earthcable", "2.5 mm2 (14 AWG)")),
-        R("24", "Insulated ring lug 6 mm2, M6 hole", note="20 + 4 spare; TBC: stud size",
-          grp=("lug", "6 mm2, M6 hole (20 + 4 spare)")),
+        R("1", "Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted), 12 or more M6 studs, for the "
+          "rack's left rear post (replaces the grounding kit's small bar: a stud beside each IP-50 radio's shelf)",
+          note="TBC"),
+        R("8 m", "Green/yellow earth cable 6 mm2 (10 AWG)", note="TBC", grp=("earthcable", "6 mm2 (10 AWG)")),
+        R("13 m", "Green/yellow earth cable 2.5 mm2 (14 AWG)", note="TBC", grp=("earthcable", "2.5 mm2 (14 AWG)")),
+        R("20", "Insulated ring lug 6 mm2, M6 hole", note="18 + 2 spare; TBC: stud size",
+          grp=("lug", "6 mm2, M6 hole (18 + 2 spare)")),
         R("18", "Insulated ring lug 2.5 mm2", note="TBC: radio ground-screw size",
-          grp=("lug", "2.5 mm2 (for the radio ground screws)")),
+          grp=("lug", "2.5 mm2 (for the radio ground screws and the rack earth bar studs)")),
     ]),
     ("Network", "", [
         R("1", "Data switch, 24 x SFP+ + 4 x SFP28", "M4350-24F4V (XSM4328FV)", "Netgear"),
@@ -138,30 +144,35 @@ SECTIONS = [
         R("14", "SFP+ SR optic, switch side", "AXM761-10000S", "Netgear",
           grp=("optic", "Netgear AXM761-10000S (switch side)")),
         R("6", "SFP+ SR optic, node side", "AX-SFP+10G-MM", "Siklu", grp=("optic", "Siklu AX-SFP+10G-MM (node side)")),
-        R("8", "SFP+ SR optic, traffic-host side", note="TBC: to match the host NICs",
-          grp=("optic", "to match the traffic-host NICs")),
+        R("8", "SFP+ SR optic, IP-50CX radio side (the traffic hosts use DACs)",
+          note="TBC: an optic compatible with the IP-50CX's 10GbE SFP+ port",
+          grp=("optic", "for the IP-50CX radios' SFP+ ports")),
         R("8", "SFP+ DAC cable 3 m", "AXC763-10000S", "Netgear"),
-        R("1", "OM4 LC-LC duplex fibre 2 m", "FZ2ERLNLNSNM002", "Panduit", grp=("om4", "2 m (FZ2ERLNLNSNM002)")),
-        R("5", "OM4 LC-LC duplex fibre 3 m", "FZ2ERLNLNSNM003", "Panduit", grp=("om4", "3 m (FZ2ERLNLNSNM003)")),
-        R("6", "OM4 LC-LC duplex fibre 5 m", "FZ2ERLNLNSNM005", "Panduit", grp=("om4", "5 m (FZ2ERLNLNSNM005)")),
-        R("2", "OM4 LC-LC duplex fibre 7 m", "FZ2ERLNLNSNM007", "Panduit", "TBC: length",
-          grp=("om4", "7 m (FZ2ERLNLNSNM007)")),
+        R("5", "OM4 LC-LC duplex fibre 2 m", "FZ2ERLNLNSNM002", "Panduit", grp=("om4", "2 m (FZ2ERLNLNSNM002)")),
+        R("9", "OM4 LC-LC duplex fibre 3 m", "FZ2ERLNLNSNM003", "Panduit", grp=("om4", "3 m (FZ2ERLNLNSNM003)")),
         R("3", "Cat6A S/FTP patch cord 1 m", "STP6X1MBU", "Panduit", grp=("cat6", "1 m (STP6X1MBU)")),
         R("18", "Cat6A S/FTP patch cord 2 m", "STP6X2MBU", "Panduit", grp=("cat6", "2 m (STP6X2MBU)")),
         R("10", "Cat6A S/FTP patch cord 3 m", "STP6X3MBU", "Panduit", grp=("cat6", "3 m (STP6X3MBU)")),
-        R("1", "Cat6A S/FTP patch cord 7 m", "STP6X7MBU", "Panduit", grp=("cat6", "7 m (STP6X7MBU)")),
+        R("1", "Cat6A S/FTP patch cord 5 m", "STP6X5MBU", "Panduit", grp=("cat6", "5 m (STP6X5MBU)")),
         R("1", "Video cable DisplayPort / HDMI 1.8 m, bench PC to monitor", note="TBC"),
     ]),
     ("Rack", "", [
-        R("1", "19-inch 4-post rack, 42U (28U used)", "4POSTRACK42", "StarTech"),
+        R("1", "19-inch 4-post rack, 42U (40U used)", "4POSTRACK42", "StarTech"),
+        R("1", "Rack stabiliser feet or floor anchor kit, only if the rack does not ship with one",
+          note="TBC: part; mandatory, the IP-50 shelves put about 70 kg at the top of the rack"),
         R("3", "1U vented shelf, 254 mm deep", "CABSHELFV1U", "StarTech"),
+        R("4", "1U 4-post adjustable-depth vented shelf, heavy duty, 700 mm platform, 113 kg, one per IP-50 radio link "
+          "(its two radios and their chain; 3U slot each)", "ADJSHELFHDV", "StarTech",
+          "TBC: part number, platform size and rating"),
+        R("20", "Hook-and-loop strap with buckle, 25 mm x about 600 mm, holding the IP-50 radios (2 each) and the two "
+          "switched supplies (1 each) on their shelves", note="18 + 2 spare; TBC: part number"),
         R("7 pairs", "1U adjustable rails 420-1054 mm", "UNIRAILS1U", "StarTech"),
-        R("2", "Pack of 50 M6 cage nut + screw + washer sets", "CABSCREWM6 or equivalent", "StarTech"),
+        R("3", "Pack of 50 M6 cage nut + screw + washer sets", "CABSCREWM6 or equivalent", "StarTech"),
         R("1", "Horizontal cable manager", "NCMHF1", "Panduit"),
-        R("2", "Blanking panels, pack of 10", "AR8136BLK", "APC"),
-        R("4", "Cable lacing bar, 19-inch, rear posts", note="TBC"),
-        R("1", "Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with a "
-          "divider and 2 brackets", note="TBC"),
+        R("1", "Blanking panels, pack of 10", "AR8136BLK", "APC"),
+        R("5", "Cable lacing bar, 19-inch, rear posts", note="TBC"),
+        R("1", "Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with 2 "
+          "brackets (the table's two management cables only)", note="TBC"),
     ]),
     ("GNSS timing (only if the Spider boxes take an external GNSS feed)", "", [
         R("1", "GNSS antenna", "101898-00", "Protempis", "TBC"),
@@ -175,9 +186,9 @@ SECTIONS = [
         R("4", "RG-316 SMA jumper 2.5 m", note="TBC", grp=("rg316", "2.5 m")),
     ]),
     ("Consumables", "Generic items, any make; part numbers TBC unless given.", [
-        R("250", "Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre)", "ONE-WRAP or equivalent",
+        R("200", "Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre)", "ONE-WRAP or equivalent",
           "VELCRO"),
-        R("2", "Self-laminating cable ID label cartridge (368 labels: 184 cables x 2 ends; about 250 per cartridge)",
+        R("2", "Self-laminating cable ID label cartridge (366 labels: 183 cables x 2 ends; about 250 per cartridge)",
           "M21-750-427", "Brady", "TBC: labels per cartridge"),
         R("2", "Heat-shrink conductor marker pack, one red (+48 V) and one blue (-48 V); 52 pieces needed in all"),
         R("20", "LC dust caps (spare)"),
@@ -284,6 +295,9 @@ body += [
     f"2. Whether the Spider boxes need an external GNSS feed (section {REFS['GNSS']} is only bought if they do).",
     "3. The PDU model, and which of the items above the lab already has.",
     "4. Whether the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats (decides the backing wrenches).",
+    "5. The IP-50CX's outer size, and whether it may run indoors lying flat (one radio of each pair upside down) with "
+    "little air above it: the radio links sit in the rack, one shelf per link, 3U each for a radio about 86 mm thick "
+    "(2U only if it is under about 80 mm and may run with about 5 mm of air above it).",
     "",
     "Thanks,",
 ]
@@ -296,4 +310,15 @@ with open(os.path.join(HERE, "poc1_bom_simple.csv"), "w", newline="") as f:
     for title, _, rows in SECTIONS:
         for r in rows:
             w.writerow([title, r["q"], r["item"], r["pn"], r["mk"], ref(r["note"])])
+# the part-number translation worksheet: the CSV rows, numbered, with the Ceragon columns left empty for the lookup
+with open(os.path.join(HERE, "poc1_ceragon_pn_worksheet.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["#", "Section", "Qty", "Item", "Manufacturer", "Manufacturer part number", "Note", "Ceragon part number",
+                "Ceragon description", "Match (same part / equivalent / not found)", "Comment"])
+    k = 0
+    for title, _, rows in SECTIONS:
+        for r in rows:
+            k += 1
+            w.writerow([k, title, r["q"], r["item"], "" if r["mk"] == "-" else r["mk"], "" if r["pn"] == "-" else r["pn"],
+                        ref(r["note"]), "", "", "", ""])
 print("ok", PADS, "pads;", len(ROWS), "csv rows;", n_items, "email item lines")

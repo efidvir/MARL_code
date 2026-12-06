@@ -24,6 +24,9 @@ A design is a plain dict:
              every other link: the A tile), sized from att_set
   mw_pads    bool  (PoC 1) no J7204B (MWATT): every IP-50 hop is radio - transition - 30 dB 10 W pad - 10 dB pad -
              one SMA cable - 30 dB 10 W pad - transition - radio
+  mw_rack    bool  (PoC 1, with mw_pads) the IP-50 hops are in the rack, not on the bench table: one slot per hop
+             (catalog.IP50_SLOT: a 1U 4-post vented shelf, the hop's two radios lying flat on it front and back, its
+             chain between them, the switched supply of a CORE radio beside it); the radios bond to the rack earth bar
   event      text; event_off [device]   (PoC 1) devices that go down at t0 lose power: servers, TG nodes and
              IP-50 radios in event_off sit on switched PDU outlets (nodes through an AC PoE injector, radios
              through their own 48 V supply); links between surviving devices are dropped with attenuators, or
@@ -113,6 +116,7 @@ BREAKER_A = 5                   # DCD1M breaker rating for the 18 AWG adaptor fe
 SPACER_MM = 25.0                # spacer bars between stacked IP-50 radios (convection gap)
 LACE_EVERY_U = 8                # one rear lacing bar per 8 U used
 STRAP_EVERY_MM, STRAP_SHARE = 300, 4     # one hook-and-loop strap per 300 mm of bundle, ~4 cables share one
+RADIO_STRAPS, PSU_STRAPS = 2, 1          # mw_rack: buckle straps holding each IP-50 radio / switched supply on its shelf
 LABELS_PER_CART = 250           # TENTATIVE: labels per M21-750-427 cartridge
 BOM_SKIP = ("flange",)          # schedule rows that are not ordered parts
 CABLE_USE = {"POE": "PoE to node ETH1", "ETH": "management", "FIB": "data"}
@@ -124,6 +128,7 @@ RACK_KINDS = {"SW-DATA": "sw_data", "SW-OOB": "sw_oob", "GNSS-SPL": "gnss", "CM"
 def rack_kind(rid):
     """catalog kind of a rack row."""
     return ("spider" if rid.startswith("SB") else "attshelf" if rid.startswith("ATT-SHELF") else
+            "ip50shelf" if rid.startswith("IP50-SHELF-") else
             "rackserver" if rid.startswith(("SRV-", "HOST-")) else "pdu" if rid.startswith("PDU-") else
             "blank" if rid.startswith("BLANK") else RACK_KINDS[rid])
 
@@ -337,6 +342,7 @@ def poc1_design():
         servers=[("SRV-E2E", "TG E2E controller + NMS", "CORE"), ("SRV-DPIR", "DPIR planner + predictor", "CORE"),
                  ("BENCH-CTL", "bench controller: event script, PDU commands, logging (always on)", None)],
         no_data=["HUB"], att_set=att_set, if_pads=True, mw_pads=True,
+        mw_rack=True,                       # owner, 2026-12-06: the PTP (IP-50) links are in the rack, one 2-3U slot each
         mw_set=OrderedDict([("W1-CORE", ("10 (fixed pad)", "CORE radio off")),
                             ("CORE-E1", ("10 (fixed pad)", "CORE radio off")),
                             ("W1-W2", ("10 (fixed pad)", "unchanged")), ("E1-E2", ("10 (fixed pad)", "unchanged"))]),
@@ -581,8 +587,10 @@ class Bench:
             self.ip50[f"IP50-{k}@{b}"] = (k, b)
         self.mw_pads = bool(d.get("mw_pads")) and bool(self.ip50)
         self.mwatt = bool(self.ip50) and not self.mw_pads          # Keysight J7204B on the table
-        # IP-50 radios stacked on spacer bars: the 3rd / 4th hop on the 1st / 2nd (MWATT bench); with fixed pads the two
-        # radios of a hop sit side by side, none stacked
+        # IP-50 hops in the rack (owner, 2026-12-06): one shelf slot per hop, no radio or supply on the bench table
+        self.mw_rack = bool(d.get("mw_rack")) and self.mw_pads
+        # IP-50 radios stacked on spacer bars: the 3rd / 4th hop on the 1st / 2nd (MWATT bench); with fixed pads on the
+        # table the two radios of a hop sit side by side, on rack shelves (mw_rack) front and back; none stacked
         self.stacked_hops = list(d.get("mw_links", {}))[2:] if self.mwatt else []
         off = d.get("event_off", [])
         # devices that go down at t0 are switched at the PDU: nodes through an AC PoE injector, radios through
@@ -711,8 +719,9 @@ class Bench:
                      dcin=bx, twin=bool(mates))
         self.spare_breakers = [cb for cb in spare if cb not in {v[0] for v in self.dcin.values()}]
         # earth bonding: the rack frame to the lab earth bar, the -48 V return to the rack earth (positive ground), the
-        # GNSS arrestor to the lab earth bar, and (IP-50 radios) the bench-table earth bar to the rack earth with every
-        # radio chassis bonded to it
+        # GNSS arrestor to the lab earth bar, and (IP-50 radios) every radio chassis: on the bench table to the table earth
+        # bar, which is bonded to the rack earth; in the rack (mw_rack) straight to a stud of the rack earth bar beside its
+        # shelf (RACK-EARTH is then a vertical bar on the left rear post: the grounding kit's bar has too few studs)
         self.add("PE", "RACK-EARTH.E1", "LAB-EARTH.bar", "green/yellow earth cable 6 mm2 (10 AWG), 2-hole lug at the "
                  "rack bar, ring lug at the lab bar", "site (allow 5 m)", "rack earth bar to the lab earth bar; fitted "
                  "first, before anything is powered", pn="PE 6 mm2", metres=5.0)
@@ -724,7 +733,12 @@ class Bench:
                  "straight, no loops", "0.3 m", "GNSS surge arrestor ground lug to the lab earth bar; fitted BEFORE the "
                  "antenna lead is connected (if the building has its own entry arrestor, bond to that: facilities)",
                  pn="PE 6 mm2", metres=0.3)
-        if self.ip50:
+        if self.mw_rack:
+            for i, k in enumerate(self.ip50):
+                self.add("PE", f"{k}.gnd", f"RACK-EARTH.R{i + 1}", "green/yellow earth cable 2.5 mm2 (14 AWG) with ring "
+                         "lugs", "1 m", "radio chassis ground screw to its stud on the rack earth bar (left rear post, beside "
+                         "the radio's shelf)", pn="PE 2.5 mm2", metres=1.0)
+        elif self.ip50:
             self.add("PE", "TABLE-EARTH.bond", "RACK-EARTH.E3", "green/yellow earth cable 6 mm2 (10 AWG) with ring lugs",
                      "4 m", "bench-table earth bar to the rack earth bar (the radios' one earth point, through the rack); "
                      "along the floor under the cable protector with the strip cord", pn="PE 6 mm2", metres=4.0)
@@ -1006,9 +1020,27 @@ class Bench:
 # ------------------------------------------------------------------------------------------
 # rack layout: stacked from U1 up, power at the bottom as in figures/bench_a7.mjs
 # ------------------------------------------------------------------------------------------
+def ip50_slots(b):
+    """mw_rack: one rack slot per IP-50 hop, [(slot id, hop, A radio, B radio, switched supply or None)], top slot first.
+    The slots go straight above GNSS-SPL / SW-DATA (the radios' data runs are the shortest there; nothing below moves),
+    the CORE hops (whose switched supplies take mains from PDU-C at the bottom) lowest, the top U of the rack left empty."""
+    out = []
+    for hop, (a, bb) in reversed(list(b.d.get("mw_links", {}).items())):
+        ra, rb = f"IP50-{hop}@{a}", f"IP50-{hop}@{bb}"
+        out.append((f"IP50-SHELF-{hop}", hop, ra, rb, next((b.psu[r] for r in (ra, rb) if r in b.psu), None)))
+    return out
+
+
 def rack_layout(b):
     d = b.d
-    units = [("GNSS-SPL", 1, "GNSS splitter 1x8 (if the boxes take GNSS)", "RMALDCBS1X8"),
+    units = []
+    if b.mw_rack:
+        su = CAT.IP50_SLOT["u"]
+        for sid, hop, ra, rb, psu in ip50_slots(b):
+            a, bb = b.d["mw_links"][hop]
+            units.append((sid, su, f"IP-50 shelf {hop}: {a} front, {bb} back" + (", PSU" if psu else ""),
+                          f"1U {CAT.IP50_SLOT['shelf'].split()[-1]} 4-post vented shelf + {su - 1}U clear ({su}U slot)"))
+    units += [("GNSS-SPL", 1, "GNSS splitter 1x8 (if the boxes take GNSS)", "RMALDCBS1X8"),
              ("SW-DATA", 1, "Data switch, VLAN per site", "Netgear M4350-24F4V"),
              ("SW-OOB", 1, "Management switch (lab equipment)", "Netgear " + b.oob_model[0])]
     for sid in b.rack_servers:
@@ -1093,7 +1125,9 @@ def parts(b):
         nn, "ETH1 power in, SFP+ 10G data; managed in-band; 48 W with PoE-Out off", "datasheet")
     if hops:
         add("Radios", "-", "IP-50CX compact dual-carrier radio (1/10/25GbE ports)", "Ceragon IP-50CX (band TBC)", "Ceragon",
-            2 * hops, f"{hops} conducted hops, -48 V; data on a 10GbE port", "on hand (8); band to confirm")
+            2 * hops, f"{hops} conducted hops, -48 V; data on a 10GbE port" +
+            ("; the two radios of a hop lie flat on its rack shelf (IP50-SHELF-<hop>), about 6 kg each (estimate)"
+             if b.mw_rack else ""), "on hand (8); band to confirm")
     add("Power", "2", "DC/PoE adaptor, passive, bag of 10 ('DC\\POE for falcon')", "EH-PoE-DC-Adaptor-10", "Siklu",
         f"1 bag ({ndc} wired, {b.n_adaptors - ndc} spare unwired)", "36-57 V DC in, RJ-45 to node ETH1 (power only)",
         "likely")
@@ -1130,8 +1164,9 @@ def parts(b):
             "Ceragon", 2 * hops, "one per radio: lands the Belden 8461 run on the radio's DC input", "to confirm")
         if b.psu:
             add("Power", "-", "Isolated 48 V AC/DC supply >= 100 W, output floating, wired -48 V (not earthed)",
-                "part TBC", "-", len(b.psu), "one per IP-50 radio switched off at t0, on a switched PDU outlet",
-                "to confirm")
+                "part TBC", "-", len(b.psu), "one per IP-50 radio switched off at t0, on a switched PDU outlet" +
+                ("; on its hop's rack shelf, on its long edge beside the CORE radio (desktop brick about 167 x 67 x 35 mm, "
+                 "Mean Well GST120A48 class)" if b.mw_rack else ""), "to confirm")
             add("Power", "-", "Barrel (DC plug) to screw-terminal adaptor for the supply output", "part TBC", "-",
                 len(b.psu), "lands the Belden 8461 run on each switched supply (PSU - to the radio -48 V pin)",
                 "to confirm")
@@ -1141,12 +1176,21 @@ def parts(b):
         "to confirm (user: 1U PDU)", cab={"PDU cord": b.count_pn("PDU cord")})
     add("Power", "-", f"Bench-table mains strip, {STRIP_OUT} x C13 outlets, C20 inlet 16 A, on/off switch",
         "lab-supplied (part TBC)", "-", 1, f"{len(b.table_loads)} table loads; fed from its own wall socket", "to confirm")
-    add("Power", "-", "Floor cable protector, about 1.5 m", "part TBC", "-", 1,
-        "covers the strip cord" + (" and the table earth bond" if b.ip50 else "") + " where they cross the floor from "
-        "behind the rack to the table leg", "to confirm")
-    add("Rack", "-", "Rack-to-table cable bridge: wire-basket cable tray section about 300 mm, 150 mm wide, with a "
-        "divider and 2 brackets", "part TBC", "-", 1, "CABLE-BRIDGE between the rack's right post and the table edge, "
-        "floor at table height: data in the front compartment, power in the rear one, 50 mm or more apart", "to confirm")
+    if b.mw_rack:                                       # no radio, supply or earth bond on the table any more
+        add("Power", "-", "Floor cable protector, about 1.5 m", "part TBC", "-", 1,
+            "covers the strip cord where it crosses the floor from its wall socket behind the rack to the table leg (the "
+            "only cable on the floor)", "to confirm")
+        add("Rack", "-", "Rack-to-table cable bridge: wire-basket cable tray section about 300 mm, 150 mm wide, with 2 "
+            "brackets", "part TBC", "-", 1, "CABLE-BRIDGE between the rack's right post and the table edge, floor at table "
+            "height: carries the table's two management cables (BENCH-CTL and the analyser to SW-OOB) off the floor; no "
+            "power crosses it (the IP-50 radios and their supplies are in the rack)", "to confirm")
+    else:
+        add("Power", "-", "Floor cable protector, about 1.5 m", "part TBC", "-", 1,
+            "covers the strip cord" + (" and the table earth bond" if b.ip50 else "") + " where they cross the floor from "
+            "behind the rack to the table leg", "to confirm")
+        add("Rack", "-", "Rack-to-table cable bridge: wire-basket cable tray section about 300 mm, 150 mm wide, with a "
+            "divider and 2 brackets", "part TBC", "-", 1, "CABLE-BRIDGE between the rack's right post and the table edge, "
+            "floor at table height: data in the front compartment, power in the rear one, 50 mm or more apart", "to confirm")
     # leads and patch cords are counted per part number: the twin picks each length from its routed path
     lad = {pn: (L, desc, conf) for k, v in LADDER.items() for pn, L, desc, conf in v}
     use = {"host": "traffic hosts", "agent": "agent-PC bricks", "inj": "PoE injector (inlet TBC)", "srv": "servers",
@@ -1154,7 +1198,12 @@ def parts(b):
     for pre, team, nm in ((("P014", "C14-C5"), "8", "'Micky' lead C14 -> C5"), (("P004",), "9", "'Exten' lead C14 -> C13")):
         for pn in sorted({c["pn"] for c in b.cables if c["pn"].startswith(pre)}, key=lambda x: lad.get(x, (0,))[0]):
             L, desc, conf = lad.get(pn, (0, pn, "confirmed"))
-            who = sorted({use.get(c["b"].split("-")[0].lower(), "rack and table devices") for c in b.cables if c["pn"] == pn})
+            other = "rack and table devices"
+            if b.mw_rack:                               # every table load is named (TABLE-STRIP leads), the rest is rack
+                other = None
+            who = sorted({use.get(c["b"].split("-")[0].lower(), other or ("table devices" if c["a"].startswith("TABLE-STRIP")
+                                                                          else "rack devices"))
+                          for c in b.cables if c["pn"] == pn})
             add("Power", team, f"{nm} {L / 1000:g} m", pn, "Eaton Tripp Lite", b.count_pn(pn), ", ".join(who), conf,
                 cab={pn: b.count_pn(pn)})
     for pn in sorted({c["pn"] for c in b.cables if c["pn"].startswith("CORD-60309")}):
@@ -1192,22 +1241,36 @@ def parts(b):
     pe2 = [c for c in b.cables if c["pn"] == "PE 2.5 mm2"]
     if pe2:
         m2 = sum(c.get("metres", 0) for c in pe2)
+        bar = "RACK-EARTH" if b.mw_rack else "TABLE-EARTH"
         add("Power", "-", "Green/yellow earth cable 2.5 mm2 (14 AWG), cut to length", "part TBC", "-",
-            f"{math.ceil(m2 * (1 + DC_WASTE))} m", f"{len(pe2)} radio chassis bonds to TABLE-EARTH: {m2:g} m + 10 %",
+            f"{math.ceil(m2 * (1 + DC_WASTE))} m", f"{len(pe2)} radio chassis bonds to {bar}: {m2:g} m + 10 %",
             "to confirm", cab={"PE 2.5 mm2": len(pe2)})
-        add("Power", "-", "Ring lug 2.5 mm2 (insulated) for the radio ground screws (screw size TBC) and the table bar",
+        add("Power", "-", "Ring lug 2.5 mm2 (insulated) for the radio ground screws (screw size TBC) and the " +
+            ("rack earth bar studs (M6)" if b.mw_rack else "table bar"),
             "part TBC", "-", math.ceil(2 * len(pe2) * 1.1), f"2 per radio bond x {len(pe2)} + 10 %", "to confirm")
-        add("Power", "-", f"Bench-table earth bar, {len(pe2) + 1} M6 studs, screwed to the table's back edge",
-            "part TBC", "-", 1, "TABLE-EARTH: one stud per IP-50 radio + one for the bond to the rack earth bar",
-            "to confirm")
+        if b.mw_rack:
+            # the grounding kit's small bar (4 studs) is too small for the lab bond, the -48 V RTN and 8 radios: one vertical
+            # bar on the left rear post, a stud beside every IP-50 shelf, so each radio's bond stays short
+            nst = sum(1 for c in b.cables if c["cls"] == "PE" and c["b"].startswith("RACK-EARTH.")) + \
+                sum(1 for c in b.cables if c["cls"] == "PE" and c["a"].startswith("RACK-EARTH."))
+            add("Power", "-", f"Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted, U1 to the top IP-50 slot), "
+                f"{nst + 2} or more M6 studs, bonded to the left rear post with paint-piercing washers", "part TBC", "-", 1,
+                f"RACK-EARTH: replaces the grounding kit's small bar (too few studs): {nst} bonds (the lab earth bar, the "
+                f"-48 V RTN, one per IP-50 radio on a stud beside its shelf) + 2 spare studs", "to confirm")
+        else:
+            add("Power", "-", f"Bench-table earth bar, {len(pe2) + 1} M6 studs, screwed to the table's back edge",
+                "part TBC", "-", 1, "TABLE-EARTH: one stud per IP-50 radio + one for the bond to the rack earth bar",
+                "to confirm")
     lugs = 4 * (b.count_pn("bus link") + b.count_pn("bus strap")) + 2 * len(pe)
     add("Power", "-", "Ring lug 6 mm2 (10 AWG), insulated, M6 hole (stud size TBC)", "part TBC", "-",
         math.ceil(lugs * 1.1), f"bus links and strap 4 each (2 conductors x 2 ends), earth bonds 2 each ({len(pe)}): "
         f"{lugs} + 10 %; the rack end of the lab-bar bond is a 2-hole lug from the grounding kit", "to confirm")
     add("Power", "-", "Rack grounding kit: earth bar with studs, 2-hole and ring lugs, paint-piercing (star) washers, "
         "bonding screws", "part TBC (rack vendor kit)", "-", 1,
-        "bonds the rack frame to the lab earth bar" + (", the -48 V return (positive ground) and the bench-table earth bar"
-                                                       if b.ip50 else ""), "to confirm")
+        "bonds the rack frame to the lab earth bar" +
+        (", the -48 V return (positive ground) and the IP-50 radios; its small earth bar is replaced by the vertical "
+         "RACK-EARTH bar (see the vertical rack earth bar line)" if b.mw_rack else
+         ", the -48 V return (positive ground) and the bench-table earth bar" if b.ip50 else ""), "to confirm")
     add("Network", "6", "Data switch, 24 x SFP+ + 4 x SFP28, L3", "M4350-24F4V (XSM4328FV)", "Netgear", 1,
         f"{len(b.sw_port)} of 28 ports; 1G only on P1-16", "confirmed")
     add("Network", "6", "Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+", b.oob_model[0], "Netgear", 1,
@@ -1219,8 +1282,17 @@ def parts(b):
     fib = [c for c in b.cables if c["pn"].startswith("FZ2ERLNLNSNM")]
     nd = sum(1 for c in fib if c["a"].endswith(".SFP+"))
     nh = len(fib) - nd
-    add("Network", "-", "SFP+ SR optics: node side / host side / switch side", "AX-SFP+10G-MM / host NIC optic / AXM761-10000S",
-        "Siklu / - / Netgear", f"{nd} / {nh} / {len(fib)}", "both ends of every OM4 run", "likely / to confirm / confirmed")
+    nr = sum(1 for c in fib if not c["a"].endswith(".SFP+") and "IP50-" in c["a"] + c["b"])
+    if b.mw_rack and nr == nh:                          # every non-node OM4 run ends at an IP-50CX radio (hosts use DACs)
+        add("Network", "-", "SFP+ SR optics: node side / IP-50CX radio side / switch side",
+            "AX-SFP+10G-MM / SFP+ SR optic compatible with the IP-50CX (TBC) / AXM761-10000S", "Siklu / Ceragon or "
+            "coded third party / Netgear", f"{nd} / {nr} / {len(fib)}",
+            "both ends of every OM4 run; the radio side goes in the IP-50CX's 10GbE SFP+ port (the traffic hosts use DACs)",
+            "likely / to confirm / confirmed")
+    else:
+        add("Network", "-", "SFP+ SR optics: node side / host side / switch side",
+            "AX-SFP+10G-MM / host NIC optic / AXM761-10000S", "Siklu / - / Netgear", f"{nd} / {nh} / {len(fib)}",
+            "both ends of every OM4 run", "likely / to confirm / confirmed")
     for pre, nm in (("FZ2ERLNLNSNM", "OM4 LC-LC duplex"), ("AXC76", "SFP+ DAC"), ("STP6X", "Cat6A S/FTP patch")):
         for pn in sorted({c["pn"] for c in b.cables if c["pn"].startswith(pre)}, key=lambda x: lad.get(x, (0,))[0]):
             L, desc, conf = lad.get(pn, (0, pn, "confirmed"))
@@ -1291,8 +1363,11 @@ def parts(b):
                 f"its band, one link's {b.tiles} tile paths at a time; {CAL_KIT_TEXT_SHORT} (guide 'Port check')",
                 "likely")
     if hops:
-        add("IP-50 chain", "-", "Waveguide-to-coax transition, WR-62 12.4-18 GHz (<=18 GHz set)", "PEWCA1003", "Pasternack",
-            2 * hops, "band and flange mating TBC", "likely", cab={"PEWCA1003": b.count_pn("PEWCA1003")})
+        add("IP-50 chain", "-", "Waveguide-to-coax transition, WR-62 12.4-18 GHz" +
+            (", right-angle body (SMA on its side), UG-419/U square cover flange" if b.mw_rack else "") + " (<=18 GHz set)",
+            "PEWCA1003", "Pasternack", 2 * hops, "band and flange mating TBC" +
+            ("; on the rack shelves the two SMA ports of a hop face each other (guide orientation in the radio port TBC)"
+             if b.mw_rack else ""), "likely", cab={"PEWCA1003": b.count_pn("PEWCA1003")})
         add("IP-50 chain", "-", "30 dB 10 W pad DC-18 GHz (<=18 GHz set)", "SA18S10W-30", "Fairview",
             f"{2 * hops} + {max(1, math.ceil(2 * hops * PAD_SPARE))} spare" if b.mw_pads else 2 * hops,
             "one at each radio port, on the transition" +
@@ -1352,9 +1427,30 @@ def parts(b):
     add("Rack", "4", f"19-inch 4-post rack ({b.total}U used of {b.size}U)",
         "StarTech 4POSTRACK25U" if b.size == 25 else "StarTech 4POSTRACK42", "StarTech", 1,
         "square-hole rails (M6 cage nuts) to confirm", "confirmed")
+    if b.mw_rack:                                       # the IP-50 shelves at the top make the rack top-heavy
+        add("Rack", "-", "Rack stabiliser feet or floor anchor kit (only if the rack does not ship with one)",
+            "part TBC (rack vendor accessory or floor anchors, with facilities)", "-", 1,
+            "mandatory: the four IP-50 shelves put about 70 kg at the top of the rack (estimate)", "to confirm")
     shelves = [r for r in b.rows if rack_kind(r["id"]) in ("shelf", "tray", "attshelf")]
     add("Rack", "4", "1U vented shelf (2-post, 254 mm deep)", "CABSHELFV1U", "StarTech", len(shelves),
         ", ".join(r["id"] for r in shelves), "likely")
+    ip_sh = [r for r in b.rows if rack_kind(r["id"]) == "ip50shelf"]
+    if ip_sh:
+        S = CAT.IP50_SLOT
+        add("Rack", "-", "1U 4-post adjustable-depth vented shelf, heavy duty: fixed platform about "
+            f"{S['platform'][1]:.0f} mm deep x {S['platform'][0]:.0f} mm wide, mounting depth 495-973 mm, rated 113 kg",
+            "ADJSHELFHDV", "StarTech", len(ip_sh),
+            f"one per IP-50 hop slot ({', '.join(r['id'] for r in ip_sh)}; {S['u']}U each: the shelf + "
+            f"{S['u'] - 1}U clear above): two radios (about 12 kg) + the chain (+ the switched supply on the CORE hops); "
+            "the CABSHELFV1U (254 mm, 2-post) is too shallow; rear brackets set to the 900 mm rail depth; M6 sets: next line",
+            "likely (part number, 700 x 446 mm platform, 113 kg Rev 01 / 150 kg Rev 02+ from StarTech and retailer "
+            "listings: to confirm)")
+        nr, npsu = 2 * len(ip_sh), len(b.psu)
+        nst = RADIO_STRAPS * nr + PSU_STRAPS * npsu
+        add("Rack", "-", "Hook-and-loop strap with buckle, 25 mm x about 600 mm, to hold a radio or supply on its shelf",
+            "part TBC (VELCRO ONE-WRAP strap 25 x 610 mm class)", "-", math.ceil(nst * 1.1),
+            f"{RADIO_STRAPS} per IP-50 radio through the shelf vents ({nr}) + {PSU_STRAPS} per switched supply ({npsu}): "
+            f"{nst} + 10 %", "to confirm")
     empty = b.size - b.total
     add("Rack", "-", "Cable manager / blanking panels (pack of 10)", "NCMHF1 / AR8136BLK", "Panduit / APC",
         f"1 / {math.ceil(empty / 10)}", f"{empty} empty U", "confirmed")

@@ -26,17 +26,16 @@ Test equipment (please confirm the lab has these; otherwise borrow or order),1,N
 "RF / IF (splitters, fixed pads, SMA cables)",20,"SMA cable 18 GHz, 0.91 m",CBL-3FT-SMSM+,Mini-Circuits,
 "RF / IF (splitters, fixed pads, SMA cables)",16,"SMA cable 18 GHz, 1.22 m",CBL-4FT-SMSM+,Mini-Circuits,TBC: catalogue length
 "RF / IF (splitters, fixed pads, SMA cables)",8,"SMA cable 18 GHz, 1.52 m",CBL-5FT-SMSM+,Mini-Circuits,TBC: catalogue length
-"IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)",8,"Waveguide-to-SMA transition, WR-62, 12.4-18 GHz",PEWCA1003,Pasternack,TBC: band and flange
-"IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)",9,"Fixed pad 30 dB, 10 W, DC-18 GHz",SA18S10W-30,Fairview,8 + 1 spare
-"IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)",40,WR-62 flange screws #4-40 with lock washers,-,-,32 + 8 spare; TBC: length per the transition datasheet
-"IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)",8,WR-62 flange gasket,-,-,TBC: only if the radio flange needs one
-"IP-50 radio chain (bench table, 4 radio links, 70 dB fixed loss each)",-,"Alternative set if the radios are 18-26.5 GHz (e.g. 23 GHz): replaces the transitions, the 30 dB pads, the 5 IP-50 10 dB pads and the 4 x 0.30 m SMA cables",PEWCA1018 / FMAT4009-30 / 2.92 mm 10 dB pad / 2.92 mm cable,Pasternack / Fairview / -,do not order unless the band is 18-26.5 GHz
+"IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)",8,"Waveguide-to-SMA transition, WR-62, 12.4-18 GHz, right-angle",PEWCA1003,Pasternack,TBC: band and flange
+"IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)",9,"Fixed pad 30 dB, 10 W, DC-18 GHz",SA18S10W-30,Fairview,8 + 1 spare
+"IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)",40,WR-62 flange screws #4-40 with lock washers,-,-,32 + 8 spare; TBC: length per the transition datasheet
+"IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)",8,WR-62 flange gasket,-,-,TBC: only if the radio flange needs one
+"IP-50 radio chain (in the rack: one shelf per radio link, 4 radio links, 70 dB fixed loss each)",-,"Alternative set if the radios are 18-26.5 GHz (e.g. 23 GHz): replaces the transitions, the 30 dB pads, the 5 IP-50 10 dB pads and the 4 x 0.30 m SMA cables",PEWCA1018 / FMAT4009-30 / 2.92 mm 10 dB pad / 2.92 mm cable,Pasternack / Fairview / -,do not order unless the band is 18-26.5 GHz
 AC power,3,"Rack PDU 1U, 16 A, 12 x C13, switched per outlet, with IEC 60309 16 A cord",PX3-5260R or equivalent,Raritan,TBC: model
 AC power,1,"Bench-table mains strip, 6 x C13, C20 inlet 16 A, on/off switch",-,-,TBC: the lab may have one
 AC power,1,"Power cord IEC 60309 16 A to C19, 3 m, for the strip",-,-,TBC
-AC power,6,"Power lead C14 to C13, 1.83 m",P004-006,Eaton Tripp Lite,
+AC power,7,"Power lead C14 to C13, 1.83 m",P004-006,Eaton Tripp Lite,
 AC power,12,"Power lead C14 to C13, 3.05 m",P004-010,Eaton Tripp Lite,
-AC power,1,"Power lead C14 to C13, 4.57 m",P004-015,Eaton Tripp Lite,
 AC power,2,"Power lead C14 to C5, 1.83 m",P014-006,Eaton Tripp Lite,
 AC power,5,"Power lead C14 to C5, 3.05 m",P014-010,Eaton Tripp Lite,
 AC power,1,"Floor cable protector, about 1.5 m",-,-,TBC
@@ -47,44 +46,45 @@ DC power,1,"-48 V fuse panel 1U, 2 buses x 5 GMT positions",N250110-N-0803,Weste
 DC power,8,"GMT fuse, 3 A",-,Bussmann or Littelfuse,6 + 2 spare; TBC: rating
 DC power,1,Bag of 10 passive DC/PoE adaptors,EH-PoE-DC-Adaptor-10,Siklu,"6 used, 4 spare"
 DC power,1,"AC PoE injector 60 W, 10G",AX-IN-10G-60W-AC-PoE-xx,Siklu,TBC: xx = our mains-plug code
-DC power,2,"Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios",-,-,TBC: part number
+DC power,2,"Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios (desktop brick, on the rack shelf beside its radio)",-,-,TBC: part number
 DC power,2,"DC barrel plug to screw-terminal adaptor, to match the output plug of those isolated supplies",-,-,TBC
 DC power,8,IP-50 DC power cable / connector,-,Ceragon,TBC: may ship with the radios
 DC power,5,"4-pole pluggable screw-terminal plug with flange, for the Spider-box DC header",MSTB 2.5/4-STF-5.08 or equivalent,Phoenix Contact,4 + 1 spare; TBC: pitch; skip if the lab has them
-DC power,2,"DC cable 2 x 18 AWG, 100 ft spool (47 m needed)",8461,Belden,
+DC power,1,"DC cable 2 x 18 AWG, 100 ft spool (29.4 m needed)",8461,Belden,TBC: a second spool if the runs come out longer at the dry fit
 DC power,80,Wire ferrule for 18 AWG,3200519,Phoenix Contact,
 DC power,2,"DC bus link, rectifier to distribution, made on site from 2 x 10 AWG (6 mm2) cable, 2.5 m in all",-,-,TBC: cable type; lugs in section 7
 DC power,1,"Fuse-panel bus A-B strap (both poles): vendor strap kit, or made on site from 10 AWG cable and lugs",-,-,TBC: not needed if the panel ships strapped
 Earthing,1,"Rack grounding kit (earth bar, lugs, star washers, bonding screws)",-,-,TBC: from the rack vendor (StarTech) or equivalent
-Earthing,1,Bench-table earth bar with 9 x M6 studs,-,-,TBC
-Earthing,13 m,Green/yellow earth cable 6 mm2 (10 AWG),-,-,TBC
-Earthing,11 m,Green/yellow earth cable 2.5 mm2 (14 AWG),-,-,TBC
-Earthing,24,"Insulated ring lug 6 mm2, M6 hole",-,-,20 + 4 spare; TBC: stud size
+Earthing,1,"Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted), 12 or more M6 studs, for the rack's left rear post (replaces the grounding kit's small bar: a stud beside each IP-50 radio's shelf)",-,-,TBC
+Earthing,8 m,Green/yellow earth cable 6 mm2 (10 AWG),-,-,TBC
+Earthing,13 m,Green/yellow earth cable 2.5 mm2 (14 AWG),-,-,TBC
+Earthing,20,"Insulated ring lug 6 mm2, M6 hole",-,-,18 + 2 spare; TBC: stud size
 Earthing,18,Insulated ring lug 2.5 mm2,-,-,TBC: radio ground-screw size
 Network,1,"Data switch, 24 x SFP+ + 4 x SFP28",M4350-24F4V (XSM4328FV),Netgear,
 Network,1,"Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+",M4250-26G4XF-PoE+ (GSM4230PX),Netgear,
 Network,6,1000BASE-T copper SFP,AGM734-10000S,Netgear,TBC: switch compatibility
 Network,14,"SFP+ SR optic, switch side",AXM761-10000S,Netgear,
 Network,6,"SFP+ SR optic, node side",AX-SFP+10G-MM,Siklu,
-Network,8,"SFP+ SR optic, traffic-host side",-,-,TBC: to match the host NICs
+Network,8,"SFP+ SR optic, IP-50CX radio side (the traffic hosts use DACs)",-,-,TBC: an optic compatible with the IP-50CX's 10GbE SFP+ port
 Network,8,SFP+ DAC cable 3 m,AXC763-10000S,Netgear,
-Network,1,OM4 LC-LC duplex fibre 2 m,FZ2ERLNLNSNM002,Panduit,
-Network,5,OM4 LC-LC duplex fibre 3 m,FZ2ERLNLNSNM003,Panduit,
-Network,6,OM4 LC-LC duplex fibre 5 m,FZ2ERLNLNSNM005,Panduit,
-Network,2,OM4 LC-LC duplex fibre 7 m,FZ2ERLNLNSNM007,Panduit,TBC: length
+Network,5,OM4 LC-LC duplex fibre 2 m,FZ2ERLNLNSNM002,Panduit,
+Network,9,OM4 LC-LC duplex fibre 3 m,FZ2ERLNLNSNM003,Panduit,
 Network,3,Cat6A S/FTP patch cord 1 m,STP6X1MBU,Panduit,
 Network,18,Cat6A S/FTP patch cord 2 m,STP6X2MBU,Panduit,
 Network,10,Cat6A S/FTP patch cord 3 m,STP6X3MBU,Panduit,
-Network,1,Cat6A S/FTP patch cord 7 m,STP6X7MBU,Panduit,
+Network,1,Cat6A S/FTP patch cord 5 m,STP6X5MBU,Panduit,
 Network,1,"Video cable DisplayPort / HDMI 1.8 m, bench PC to monitor",-,-,TBC
-Rack,1,"19-inch 4-post rack, 42U (28U used)",4POSTRACK42,StarTech,
+Rack,1,"19-inch 4-post rack, 42U (40U used)",4POSTRACK42,StarTech,
+Rack,1,"Rack stabiliser feet or floor anchor kit, only if the rack does not ship with one",-,-,"TBC: part; mandatory, the IP-50 shelves put about 70 kg at the top of the rack"
 Rack,3,"1U vented shelf, 254 mm deep",CABSHELFV1U,StarTech,
+Rack,4,"1U 4-post adjustable-depth vented shelf, heavy duty, 700 mm platform, 113 kg, one per IP-50 radio link (its two radios and their chain; 3U slot each)",ADJSHELFHDV,StarTech,"TBC: part number, platform size and rating"
+Rack,20,"Hook-and-loop strap with buckle, 25 mm x about 600 mm, holding the IP-50 radios (2 each) and the two switched supplies (1 each) on their shelves",-,-,18 + 2 spare; TBC: part number
 Rack,7 pairs,1U adjustable rails 420-1054 mm,UNIRAILS1U,StarTech,
-Rack,2,Pack of 50 M6 cage nut + screw + washer sets,CABSCREWM6 or equivalent,StarTech,
+Rack,3,Pack of 50 M6 cage nut + screw + washer sets,CABSCREWM6 or equivalent,StarTech,
 Rack,1,Horizontal cable manager,NCMHF1,Panduit,
-Rack,2,"Blanking panels, pack of 10",AR8136BLK,APC,
-Rack,4,"Cable lacing bar, 19-inch, rear posts",-,-,TBC
-Rack,1,"Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with a divider and 2 brackets",-,-,TBC
+Rack,1,"Blanking panels, pack of 10",AR8136BLK,APC,
+Rack,5,"Cable lacing bar, 19-inch, rear posts",-,-,TBC
+Rack,1,"Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with 2 brackets (the table's two management cables only)",-,-,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),1,GNSS antenna,101898-00,Protempis,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),1,GNSS 1 x 8 splitter,RMALDCBS1X8,GPS Networking,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),3,"50-ohm SMA load, for the splitter's unused output",ANNE-50+,Mini-Circuits,1 + 2 spare
@@ -93,8 +93,8 @@ GNSS timing (only if the Spider boxes take an external GNSS feed),1,"GNSS surge 
 GNSS timing (only if the Spider boxes take an external GNSS feed),1,"LMR-240 N jumper 3 m, arrestor to splitter",-,-,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),3,RG-316 SMA jumper 2 m,-,-,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),4,RG-316 SMA jumper 2.5 m,-,-,TBC
-Consumables,250,Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre),ONE-WRAP or equivalent,VELCRO,
-Consumables,2,Self-laminating cable ID label cartridge (368 labels: 184 cables x 2 ends; about 250 per cartridge),M21-750-427,Brady,TBC: labels per cartridge
+Consumables,200,Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre),ONE-WRAP or equivalent,VELCRO,
+Consumables,2,Self-laminating cable ID label cartridge (366 labels: 183 cables x 2 ends; about 250 per cartridge),M21-750-427,Brady,TBC: labels per cartridge
 Consumables,2,"Heat-shrink conductor marker pack, one red (+48 V) and one blue (-48 V); 52 pieces needed in all",-,-,
 Consumables,20,LC dust caps (spare),-,-,
 Consumables,1,Roll of PVC insulating tape 19 mm,-,-,

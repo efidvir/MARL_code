@@ -60,7 +60,7 @@ KIND_NAMES = {
     "pc": "PC", "specan": "spectrum analyser", "strip": "mains strip", "psu": "power supply", "wall": "wall sockets",
     "antenna": "antenna", "attshelf": "attenuator shelf", "monitor": "monitor", "keyboard": "keyboard",
     "armstack": "DC block / pad stack", "arrestor": "GNSS surge arrestor", "bridge": "cable bridge",
-    "earthbar": "earth bar", "spacer": "spacer bar", "padstack": "fixed pad stack",
+    "earthbar": "earth bar", "spacer": "spacer bar", "padstack": "fixed pad stack", "ip50shelf": "IP-50 hop shelf",
 }
 # display palette per cable class (same as twin/viewer/src/model.js): the scene's own
 # colours put DC/POE, FIB/GNSS and AC/WG too close on paper; DC, GNSS and WG are banded
@@ -207,6 +207,9 @@ class Bench:
             if not d.get("parent"):
                 return f"{d.get('u') or '?'} · {w} × {h} mm face, {dp} mm deep"
             par = self.D[d["parent"]]
+            if not par.get("u") and par.get("parent"):          # a transition on a radio on its shelf
+                top = self.D.get(par["parent"]) or {}
+                return f"on {par['id']}'s flange (right side), on {top.get('id')} ({top.get('u')})"
             return (f"on {par['id']} ({par.get('u')}): {round(d['pos'][0])} mm from the left ear "
                     f"(left as seen from the FRONT), {round(d['pos'][2])} mm behind the front rail")
         if d["group"] == "table":
@@ -824,6 +827,8 @@ class Guide:
         m = b.meta
         nrack = sum(1 for d in b.D.values() if d["group"] == "rack" and not d.get("parent"))
         ntable = sum(1 for d in b.D.values() if d["group"] == "table")
+        if b.has("ip50shelf") and "CABLE-BRIDGE" in b.D:   # PoC 1: the bench-table step also fits the cable bridge
+            ntable += 1
         tw = f"{b.poc}_twin.html"
         hero = self.fig("overview_iso", 150, 120, caption=f"Whole bench (iso view): rack on the left, bench table to its right. Interactive version: <b>{esc(tw)}</b>")
         stats = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for k, v in [
@@ -993,6 +998,15 @@ class Guide:
         mid = d["pos"][0] + d["size"][0] / 2
         return OrderedDict((n, "right" if sum(v) / len(v) < mid else "left") for n, v in xs.items())
 
+    def ip50_rack_kg(self):
+        """PoC 1: the estimated load of the IP-50 shelves (radios about 6 kg, the shelf about 4.5 kg, a supply about 0.7 kg,
+        a chain about 1 kg; estimates)."""
+        b = self.b
+        n_sh = sum(1 for d in b.D.values() if d["kind"] == "ip50shelf")
+        n_r = sum(1 for d in b.D.values() if d["kind"] == "ip50" and d["group"] == "rack")
+        n_p = sum(1 for d in b.D.values() if d["kind"] == "psu" and d["group"] == "rack")
+        return round((6.0 * n_r + 4.5 * n_sh + 0.7 * n_p + 1.0 * n_sh) / 5) * 5
+
     def safety_box(self):
         b = self.b
         srv = [d for d in b.D.values() if d["kind"] in ("rackserver", "server") and d["group"] == "rack"]
@@ -1003,14 +1017,28 @@ class Guide:
             lo = min(d["u_top"] - (d.get("u_n") or 1) + 1 for d in srv)
             hi = max(d["u_top"] for d in srv)
             deep = max(round(d["size"][2]) for d in srv)
-            items.append(f"<b>Rack tipping.</b> Lock the castors or fit the stabiliser feet before you load the rack, and load from the bottom up. "
-                         f"The {len(srv)} servers at U{lo}-U{hi} (up to {deep} mm deep) make it top-heavy: never pull out more than one unit at a time.")
+            shelves_ = [d for d in b.D.values() if d["kind"] == "ip50shelf"]
+            if shelves_:
+                u0 = min(d["u_top"] - d["u_n"] + 1 for d in shelves_)
+                u1 = max(d["u_top"] for d in shelves_)
+                items.append(f"<b>Rack tipping.</b> Lock the castors, and fit the rack's stabiliser or floor anchor before you load the rack "
+                             f"(mandatory here); load from the bottom up. The {len(srv)} servers at U{lo}-U{hi} (up to {deep} mm deep) and the "
+                             f"{len(shelves_)} IP-50 shelves at U{u0}-U{u1} (two radios of about 6 kg each per shelf, about "
+                             f"{self.ip50_rack_kg():.0f} kg in all) make it top-heavy: never pull out more than one unit at a time.")
+            else:
+                items.append(f"<b>Rack tipping.</b> Lock the castors or fit the stabiliser feet before you load the rack, and load from the bottom up. "
+                             f"The {len(srv)} servers at U{lo}-U{hi} (up to {deep} mm deep) make it top-heavy: never pull out more than one unit at a time.")
         items.append("<b>Earth first.</b> Bond the rack earth stud to the building earth (6 mm² green/yellow lead, ring lug) before any device goes in; "
                      "clip the ESD wrist strap to the rack earth.")
         lift = []
         if srv:
             lift.append("the rack servers (two people, on their rails)")
-        if radios:
+        shelves = [d for d in b.D.values() if d["kind"] == "ip50shelf"]
+        if radios and shelves:
+            us = sorted((d["u_top"] - d["u_n"] + 1, d["u_top"]) for d in shelves)
+            top = max(d["pos"][1] for d in shelves) / 1000
+            lift.append(f"the IP-50 radios (about 6 kg, estimate) onto shelves up to {top:.1f} m (U{us[0][0]}-U{us[-1][1]}): two people")
+        elif radios:
             lift.append(f"the IP-50 radios (about 6 kg each, estimate{'; ' + str(len(stacked)) + ' of them stand on top of another radio' if stacked else ''})")
         if lift:
             t = "; ".join(lift)
@@ -1051,7 +1079,11 @@ class Guide:
         def info(txt):
             out.append(f'<div class="callout info"><b class="h">Note.</b> {txt}</div>')
 
-        if t.startswith("assemble the rack"):
+        if t.startswith("assemble the rack") and b.has("ip50shelf"):
+            warn("Bond the rack earth bar to the building earth first (next step): 6 mm² green/yellow lead with ring lugs (stud size TBC). Lock the "
+                 f"castors and fit the stabiliser or floor anchor before any unit goes in (mandatory: about {self.ip50_rack_kg():.0f} kg of IP-50 "
+                 "shelves sit at the top), and load from the bottom up.")
+        elif t.startswith("assemble the rack"):
             warn("Bond the rack earth stud to the building earth first: 6 mm² green/yellow lead with ring lugs (stud size TBC). Lock the castors or fit "
                  "the stabiliser feet before any unit goes in, and load from the bottom up.")
         elif "pdus" in t:
@@ -1072,9 +1104,17 @@ class Guide:
             srv = [d for d in b.D.values() if d["kind"] in ("rackserver", "server") and d["group"] == "rack"]
             warn(f"Two people per server: fit the rails first, then lift the server onto them. Fit the {len(srv)} servers one at a time; never extend more than one.")
         elif "cable: dc" in t:
-            rect2 = [d["id"] for d in b.D.values() if d["kind"] == "rect" and "-48" in (d.get("title") or "") + (d.get("sub") or "")]
-            warn(f"Breakers OFF and every fuse out while you wire. Earth the + pole of {', '.join(rect2) or 'the -48 V rectifier'} (positive-earth -48 V) "
-                 "to the rack earth bar. Tag every -48 V cable blue and every +48 V cable red at both ends: both systems use the same Belden 8461.")
+            if b.has("ip50shelf"):
+                # PoC 1: '-48 V' (with the space): DC-RECT's sub names its RCP-1000-48 modules, but its +48 V output floats
+                rect2 = [d["id"] for d in b.D.values() if d["kind"] == "rect" and "-48 V" in (d.get("title") or "") + (d.get("sub") or "")]
+                flo = [d["id"] for d in b.D.values() if d["kind"] == "rect" and d["id"] not in rect2]
+                warn(f"Breakers OFF and every fuse out while you wire. Earth the + pole of {', '.join(rect2) or 'the -48 V rectifier'} (positive-earth "
+                     "-48 V) to the rack earth bar" + (f"; {', '.join(flo)} (+48 V, nodes) stays floating: never earth either of its poles" if flo else "") +
+                     ". Tag every -48 V cable blue and every +48 V cable red at both ends: both systems use the same Belden 8461.")
+            else:
+                rect2 = [d["id"] for d in b.D.values() if d["kind"] == "rect" and "-48" in (d.get("title") or "") + (d.get("sub") or "")]
+                warn(f"Breakers OFF and every fuse out while you wire. Earth the + pole of {', '.join(rect2) or 'the -48 V rectifier'} (positive-earth -48 V) "
+                     "to the rack earth bar. Tag every -48 V cable blue and every +48 V cable red at both ends: both systems use the same Belden 8461.")
         elif "cable: poe" in t:
             warn(f"The {poe_letter()}-cables ({esc(poe_ids(b))}) carry 48 V (passive PoE) from the adaptor RJ45: they go into the node's ETH1 only, "
                  "never into a switch, PC or ETH2.")
@@ -1089,6 +1129,19 @@ class Guide:
             out.insert(0, '<div class="hold"><b class="big">HOLD</b> Do this step only after the GNSS input on the Spider-box rear is confirmed '
                           '(open question 1, Spider-box rear panels). Until then leave the GNSS-SPL outputs capped.</div>')
             warn("The antenna lead (G001) enters through the surge arrestor: earth the arrestor at the building entry before you connect the lead to GNSS-SPL.")
+        elif t.startswith("ip-50 shelves"):
+            sh = [d for d in b.D.values() if d["kind"] == "ip50shelf"]
+            top = max(d["pos"][1] for d in sh) / 1000 if sh else 0
+            warn("Each radio is about 6 kg (estimate): two people per radio, one on a step stool for the upper slots (up to about "
+                 f"{top:.1f} m). Slide it in at shelf level, the B radio from the rear first, then the A radio from the front; never "
+                 "lower it from above onto the shelf or slide it past another radio's flange, then strap it down. Check each shelf's "
+                 "rating label (113 kg on Rev 01, 150 kg from Rev 02) before loading it; the rack's stabiliser or floor anchor fitted, "
+                 "lowest slot first.")
+        elif "ip-50" in t and b.has("ip50shelf"):
+            warn("No radio power until its whole chain is closed: transition bolted to the flange, both pad stacks and the SMA "
+                 "cable on, no open flange or SMA. Work from the rack's open right side, from a step stool at the upper shelves, one "
+                 "slot at a time from the bottom; never lean on or pull a fitted chain, and do not lift or slide a radio with its "
+                 "transition on.")
         elif "ip-50" in t:
             stacked = any(b.below(d) for d in b.D.values() if d["kind"] == "ip50")
             if b.has("mwatt"):
@@ -1210,11 +1263,21 @@ class Guide:
         self.section("rack-rear-big", "Rack rear elevation, enlarged", self.elev_pair("rear"), level=2)
         # ---- bench table plan
         # a long position list pushes the 3D view onto its own page: then it may fill the page
-        big = sum(1 for d in b.D.values() if d["group"] == "table") > 24
+        ntab = sum(1 for d in b.D.values() if d["group"] == "table")
+        big = ntab > 24
+        if ntab <= 8 and b.has("ip50shelf"):
+            # the table carries the operator station and the analyser only (PoC 1: IP-50 hops in the rack): its 3D view is the
+            # bench-table step's picture, not a page of its own
+            n_t = self.step_of("bench table")
+            self.section("table-plan", "Bench table layout", self.table_plan() +
+                         f'<p class="small">3D view of the table: the picture of <a href="#step-{n_t}">step {n_t}</a> (Bench table).</p>',
+                         level=2, toc_text="Bench table layout (from above)")
+            return
         body = self.table_tags_fig("overview_table", PAGE_W, 150 if big else 92, caption="<b>Bench table</b> seen from the operator side, from above (about 50°). "
                                    "Every item is tagged" + ("; a device standing on another one is tagged on its front face (dashed outline in the plan)"
                                                              if any(d.get("stacked_on") for d in b.D.values()) else "")
-                                   + ("; the pad stacks are tagged in the IP-50 chain step." if b.has("padstack") else "."))
+                                   + ("; the pad stacks are tagged in the IP-50 chain step." if any(
+                                       d["kind"] == "padstack" and d["group"] == "table" for d in b.D.values()) else "."))
         self.section("table-plan", "Bench table layout", self.table_plan() + f'<div class="keep"><h2 class="sec" id="table-view" style="margin-top:4mm">Bench table, 3D view</h2>{body}</div>',
                      level=2, toc_text="Bench table layout (from above)")
         self.toc.append((2, "table-view", "Bench table, 3D view", "Bench table, 3D view"))
@@ -1329,11 +1392,15 @@ class Guide:
         self.table_w = PAGE_W
         tab = self.table([("#", "n"), ("ID", ""), ("What it is", ""), ("Position (from the table's rack-side end / front edge)", ""), ("W × D × H mm", ""), ("Conf.", "")],
                          rows, widths=[3.5, 16, 31, 32, 10, 7.5], cls="tight")
+        tr = any(d["kind"] == "transition" for d in devs)          # radios on the table (none when they are in the rack)
+        legend = ((('Dashed boxes stand on top of another device; pink' if any(d.get("stacked_on") for d in devs) else 'Pink')
+                   + ' squares are the waveguide transitions on the radio flanges'
+                   + ("; amber bars the pad stacks on them (not numbered, listed last)" if any(d["kind"] == "padstack" for d in devs)
+                      else "") + ". ") if tr else
+                  ("The IP-50 radios and their supplies are in the rack (step "
+                   f"{self.step_of('ip-50 shelves')}); the rest of the table is free. " if b.has("ip50shelf") else ""))
         return (f'<p class="small">Plan from above, to scale. Rear (wall side) at the top, operator side at the bottom. Numbers match the table. '
-                + ('Dashed boxes stand on top of another device; pink' if any(d.get("stacked_on") for d in devs) else 'Pink')
-                + f' squares are the waveguide transitions on the radio flanges'
-                f'{"; amber bars the pad stacks on them (not numbered, listed last)" if b.has("padstack") else ""}. '
-                f'Assumed: {esc("; ".join(T.get("assumed") or []))}.</p>{svg}<h3>Positions</h3>{tab}')
+                + legend + f'Assumed: {esc("; ".join(T.get("assumed") or []))}.</p>{svg}<h3>Positions</h3>{tab}')
 
     # ---------------------------------------------------------- 3 BOM
     def parts(self):
@@ -1363,7 +1430,8 @@ class Guide:
     def guide_parts(self):
         """installation hardware the steps call for (not in the parts CSV)."""
         b = self.b
-        out = [("Safety", "Rack earth bond: 6 mm² green/yellow lead with ring lugs", "TBC", "1 set", "rack earth stud to the building earth (step 1)"),
+        eb = f"step {self.step_of('earth bond')}" if b.has("ip50shelf") else "step 1"      # (PoC 1: B001 is in step 2)
+        out = [("Safety", "Rack earth bond: 6 mm² green/yellow lead with ring lugs", "TBC", "1 set", f"rack earth stud to the building earth ({eb})"),
                ("Safety", "ESD wrist strap with coiled lead and clip", "TBC", "2", "clipped to the rack earth")]
         dcn = [d for d in b.D.values() if d["kind"] == "fuse"]
         bus = [c for c in b.C.values() if c["cls"] == "DC" and "bus" in (c.get("pn") or "") + (c.get("part") or "")]
@@ -1407,10 +1475,12 @@ class Guide:
             self.step(st)
 
     def step_kind(self, st):
+        if st["n"] == 1 and not st["cables"]:
+            return "rack"                       # (PoC 1's step 1 also fits the vertical rack earth bar)
         if re.match(r"^(IF link|Coupling arm)\s", st["title"]):
             return "IF link" if st["title"].startswith("IF") else "coupling arm"
         if st["cables"] and all(self.b.C[c]["cls"] == "WG" for c in st["cables"]) and \
-                all(self.b.D[d]["kind"] == "padstack" for d in st["devices"]):
+                all(self.b.D[d]["kind"] in ("padstack", "transition") for d in st["devices"]):
             # the IP-50 chain step (on a fixed-pad bench it also fits the pad stacks)
             return "IP-50 chains"
         if st["devices"]:
@@ -1475,7 +1545,38 @@ class Guide:
             rows += [["Rail-to-rail depth", f'{round(R["rail_depth"])} mm (deepest device {max(round(d["size"][2]) for d in b.D.values() if d["group"] == "rack" and not d.get("parent"))} mm)'],
                      ["Frame width", f'{round(R.get("frame_w", 600))} mm; 19-inch panel {R["panel_w"]} mm'],
                      ["U1 height", f'{round(R["u1_y"])} mm above the floor (bottom of U1)']]
+            sh = sorted((d for d in b.D.values() if d["kind"] == "ip50shelf"), key=lambda d: d["u_top"])
+            if sh:
+                # PoC 1: the IP-50 hop slots, their load and the vertical earth bar
+                u0, u1 = sh[0]["u_top"] - sh[0]["u_n"] + 1, sh[-1]["u_top"]
+                un = sh[0]["u_n"]
+                top = (sh[-1]["pos"][1] + 4.0) / 1000          # the shelf floor (4 mm plate), as in step text
+                rows += [["IP-50 slots", f'U{u0}-U{u1}: {len(sh)} slots of {un}U, one per hop (1U ADJSHELFHDV 4-post shelf + {un - 1}U clear); '
+                                         '2U each only if the real radio is under about 80 mm thick and Ceragon allows it to run lying flat with '
+                                         'about 5 mm of air above it (open question 5)'],
+                         ["IP-50 load", f'about {self.ip50_rack_kg():.0f} kg at U{u0}-U{u1} (estimate): the rack is top-heavy; stabiliser or floor '
+                                        f'anchor mandatory; top shelf floor {top:.2f} m up'],
+                         ["Empty", ", ".join(f"U{d['u_top']}" for d in sorted(b.D.values(), key=lambda d: d.get("u_top") or 0)
+                                             if d["kind"] == "blank" and d["group"] == "rack") + " (blanking panels)"]]
+                eb = b.D.get("RACK-EARTH")
+                if eb and eb.get("vertical"):
+                    rows += [["Earth bar", f'RACK-EARTH: vertical bar on the left rear post, {eb["size"][1] / 1000:.2f} m from U1 to the top '
+                                           f'IP-50 slot (order about 1.8 m); studs E1-E4 at the bottom, R1-R{len(eb["ports"]) - 4} beside the shelves']]
             rows += [["Assumed", esc(a)] for a in (b.scene.get("assumptions") or [])[:2]]
+            r1_ = b.renders.get(f"step_{n:02d}") or {}
+            if sh and r1_ and r1_["px"]["w"] < r1_["px"]["h"]:
+                # PoC 1: the portrait picture of the empty rack and its earth bar beside the rack facts, one page
+                asp = r1_["px"]["w"] / r1_["px"]["h"]
+                h_ = min(avail - 10, 125)
+                self.table_w = PAGE_W - h_ * asp - 8
+                tab = self.table([("Item", ""), ("Value", "")], rows, widths=[20, 80], cls="tight")
+                self.table_w = PAGE_W
+                cap1 = (f"<b>After step {n}</b>: the empty rack from behind, on the left; the vertical earth bar on the left rear "
+                        "post highlighted (orange outline).")
+                parts.append(f'<div class="cols"><div style="flex:0 0 {h_ * asp + 2:.0f}mm">{self.fig(f"step_{n:02d}", h_ * asp, h_, caption=cap1)}'
+                             f'</div><div style="flex:1"><h3>Rack facts</h3>{tab}</div></div>')
+                self.sections.append(f'<section class="pg step">{"".join(parts)}</section>')
+                return
             tab = self.table([("Item", ""), ("Value", "")], rows, widths=[22, 78], cls="tight")
             main, est = f'<h3>Rack facts</h3>{tab}', self.last_est + 9
         elif is_link:
@@ -1520,7 +1621,7 @@ class Guide:
             # (10 mm for the caption and the tag rows' rounding: the picture stays on the step's first page)
             parts.append(self.table_tags_fig(name, PAGE_W, fig_h - (10 if fig_h < 145 else 0),
                                              caption=cap + " Tags name every item of the step.", ids=set(ids)))
-        elif fig_h < (45 if is_link else 60) and not same:
+        elif fig_h < (45 if is_link or (kind == "IP-50 chains" and b.has("ip50shelf")) else 60) and not same:
             # (an IF-link step keeps a smaller picture under its text: its close-ups and tables follow on the next pages)
             # a long step text leaves too little room: the picture goes full size on the next page
             parts.append(f'<div class="newpage">{self.fig(name, PAGE_W, 150, caption=cap)}</div>')
@@ -1545,6 +1646,14 @@ class Guide:
                     f'{self.fig(low, w2, h if avail >= 90 else 150, caption="<b>Lower part</b> of the rack")}</div>'
                     f'<p class="tcap" style="text-align:center">{cap_b}</p>')
             # a long step text leaves too little room: the two tall bands open the next page at full height (legible tags)
+            if avail < 90 and b.has("ip50shelf") and own and bench not in b.renders and not st["devices"]:
+                # PoC 1: the cable list fills the rest of the step page (no half-empty page), the two bands follow it
+                self.table_w = PAGE_W
+                parts.append(f'<h3>Connect these {len(own)} cables</h3>{self.cable_table(own)}')
+                parts.append(f'<div class="newpage keep">{pair}</div>')
+                parts.append(self.rear_step_extras(st))
+                self.sections.append(f'<section class="pg step">{"".join(parts)}</section>')
+                return
             parts.append(pair if avail >= 90 else f'<div class="newpage keep">{pair}</div>')
         else:
             r = b.renders[up]
@@ -2234,24 +2343,33 @@ class Guide:
                 return (f'<b class="mono">{esc(d["id"])}</b><br>' + " + ".join(f'<b>{p["db"]}</b>' for p in d.get("pads") or []) + " dB "
                         f'<span class="muted">({esc(" + ".join(p["pn"] for p in d.get("pads") or []))})</span>')
             cab = ", ".join(f'<span class="cid">{esc(c)}</span> {esc(b.C[c].get("length") or "")}' for c in r.get("cables") or [] if c in b.C)
-            rows.append([f'<b>{esc(r["link"])}</b>', f'<span class="mono"><b>{esc(ra["id"] if ra else "?")}</b></span><br><span class="muted">'
+            shelf = b.D.get((ra or {}).get("parent") or "") or {}
+            slot = (f'<br><span class="muted">{esc(shelf["id"])}<br>{esc(shelf.get("u") or "")}</span>'
+                    if shelf.get("kind") == "ip50shelf" else "")
+            rows.append([f'<b>{esc(r["link"])}</b>{slot}', f'<span class="mono"><b>{esc(ra["id"] if ra else "?")}</b></span><br><span class="muted">'
                          f'flange {esc(flange(ta))} → {esc(ta["id"] if ta else "?")}</span>', stk(sa), cab, stk(sb),
                          f'<span class="mono"><b>{esc(rb["id"] if rb else "?")}</b></span><br><span class="muted">{esc(tb["id"] if tb else "?")} → '
                          f'flange {esc(flange(tb))}</span>', f'<b>{r["db"]}</b> dB'])
         self.table_w = PAGE_W
-        tab = self.table([("Hop", ""), ("Radio A, transition", ""), ("A pad stack (transition end first)", ""), ("SMA cable", ""),
-                          ("B pad stack", ""), ("Radio B, transition", ""), ("Pads", "n")], rows, widths=[8, 19, 20, 11, 17, 19, 6], cls="tight")
+        rack = b.has("ip50shelf")
+        tab = self.table([("Hop" + (", shelf" if rack else ""), ""), ("Radio A, transition", ""), ("A pad stack (transition end first)", ""),
+                          ("SMA cable", ""), ("B pad stack", ""), ("Radio B, transition", ""), ("Pads", "n")], rows,
+                         widths=[12, 18, 19, 11, 17, 18, 5] if rack else [8, 19, 20, 11, 17, 19, 6], cls="tight")
         hw = ('<div class="box note small"><b>Hardware per hop</b> (the W-cables drawn as a ring are flange joints, not cables): radio flange to '
               'transition flange, WR-62, with 4 × #4-40 screws and lock washers (TBC with the transition datasheet), tightened crosswise to about '
-              '0.6 N·m (5 in-lb, TBC); fit the flange gasket only if the radio flange is the gasketed (choke) type (TBC, open question 5). Then screw '
+              '0.6 N·m (5 in-lb, TBC); fit the flange gasket only if the radio flange is the gasketed (choke) type (TBC, open question 5). ' +
+              ('The transition (PEWCA1003) is a right-angle adapter: turn it on the flange so its SMA points along the depth at the other '
+               'radio of the hop (the front radio\'s backwards, the back radio\'s forwards). ' if rack else '') +
+              'Then screw '
               'the 30 dB 10 W pad (SA18S10W-30) directly onto each transition SMA, its input (high-power) side on the transition: if the pad carries '
               'an arrow it points away from the radio. On the A side screw the 10 dB pad (BW-S10W2+) onto the 30 dB pad. Then the one SMA cable '
               'from the A stack to the B stack, all SMA at 8 in-lb with the <a href="#backing-rule">backing-wrench rule</a> (a 30 dB pad onto '
               'its transition: the backing wrench on that pad\'s body, never on the transition; the 10 dB pad and each cable plug onto a '
               'stack\'s OUT: on the body of the stack\'s outer pad; a pad body the 5/16 in backing wrench does not fit, e.g. the '
-              'SA18S10W-30 at about 15.75 mm across, held firmly by hand: flats TBC, open question 9); the transition carries the stack, '
-              'the cable drops to the '
-              'table top between the radios. 23 GHz band: 2.92 mm pads and cable instead (assumptions).</div>')
+              'SA18S10W-30 at about 15.75 mm across, held firmly by hand: flats TBC, open question 9); the transition carries the stack, ' +
+              ('the cable bows up in an easy arc beside the radios\' right faces, under the unit above. ' if rack else
+               'the cable drops to the table top between the radios. ') +
+              '23 GHz band: 2.92 mm pads and cable instead (assumptions).</div>')
         figs = []
         for r in b.pad_rows("ip50"):
             name = f"ip50_hop_{r['link']}"
@@ -2268,22 +2386,42 @@ class Guide:
                         tags.append({"x": an["x"], "y": an["y"], "side": "top", "fill": "#1f2933",
                                      "lines": [key, f"{d.get('hop_side') or ''} side".strip()]})
                     elif d["kind"] == "transition":
-                        tags.append({"x": an["x"], "y": an["y"], "side": "top", "fill": DISPLAY_COLORS["WG"],
-                                     "lines": [key, "WR-62 → SMA"]})
+                        # (on a rack shelf the chain lies low in the picture, seen from the side: its tags below it)
+                        tags.append({"x": an["x"], "y": an["y"], "side": "bottom" if rack else "top", "fill": DISPLAY_COLORS["WG"],
+                                     "lines": [key, "WR-62 → SMA, right-angle" if rack else "WR-62 → SMA"]})
                     elif d["kind"] == "padstack":
                         tags.append({"x": an["x"], "y": an["y"], "side": "bottom", "fill": "#8a5a00",
                                      "lines": [key, f"{d.get('text')} dB"]})
+                    elif d["kind"] == "psu" and not rack:   # (on a shelf it stands hidden left of its CORE radio)
+                        tags.append({"x": an["x"], "y": an["y"], "side": "top", "fill": "#3b4252",
+                                     "lines": [key, f"switched -48 V supply for {d.get('feeds') or 'the CORE radio'}"]})
                 else:
                     c = b.C[key]
                     flange_joint = all(b.P.get(x, {}).get("type") == "WG" for x in (c["a"], c["b"]))
                     tags.append({"x": an["x"], "y": an["y"], "side": "top" if flange_joint else "bottom", "fill": c["color"],
                                  "lines": [key, "flange joint" if flange_joint else f"SMA cable {c.get('length') or ''}".strip()]})
-            cap = f"<b>Hop {esc(r['link'])}</b> from the operator side, above: the two radios side by side, flanges facing; its parts highlighted."
-            figs.append(f'<div class="keep">{self.fig_tags(name, PAGE_W, 76, tags, caption=cap)}</div>')
+            if rack:
+                sh = next((b.D[x["parent"]] for x in b.D.values() if x["kind"] == "ip50" and x.get("hop") == r["link"]), {})
+                ps = sh.get("supply")
+                cap = (f"<b>Hop {esc(r['link'])}</b> on {esc(sh.get('id', ''))} ({esc(sh.get('u', ''))}), seen from the right, "
+                       "above: the rack front on the left, radio A at the front, radio B at the back, both flanges facing you." +
+                       (f" {esc(ps)} stands hidden behind the CORE radio, on its left (IP-50 shelves step picture)." if ps else ""))
+            else:
+                cap = f"<b>Hop {esc(r['link'])}</b> from the operator side, above: the two radios side by side, flanges facing; its parts highlighted."
+            if rack:                    # two hops side by side per row: their tags spread over a half page each
+                figs.append(self.fig_tags(name, PAGE_W / 2 - 3, 120, tags, caption=cap, img_w=PAGE_W / 2 - 5))
+            else:
+                figs.append(f'<div class="keep">{self.fig_tags(name, PAGE_W, 76, tags, caption=cap)}</div>')
+        if rack:
+            figs = [f'<div class="cols keep" style="gap:4mm">' + "".join(f'<div style="flex:1">{f}</div>' for f in figs[i:i + 2]) +
+                    '</div>' for i in range(0, len(figs), 2)]
         hop_db = ", ".join(f"{r['link']} {r['db']} dB" for r in b.pad_rows("ip50"))
         return (f'<div class="newpage"><h3>Chains: radio → transition → pad stack → SMA cable → pad stack → transition → radio</h3>'
                 f'<p class="small">Fixed pads, no programmable attenuator: {esc(hop_db)} '
-                f'plus the cable. The two radios of a hop sit side by side, flanges facing (A on the left); the four hops in two rows of two columns. '
+                f'plus the cable. ' + ('The two radios of a hop lie front and back on its rack shelf (A at the front, ports to the front; B at the '
+                                       'back, ports to the rear), both flanges on the right, the chain along the depth beside them; one '
+                                       'shelf per hop, the CORE hops lowest. ' if rack else
+                                       'The two radios of a hop sit side by side, flanges facing (A on the left); the four hops in two rows of two columns. ') +
                 f'All the pads: <a href="#pad-schedule">pad schedule</a>.</p>{tab}{hw}'
                 f'<h3>Hops, tagged</h3>{"".join(figs)}</div>'
                 f'<div class="newpage"><h3>Connect these {len(own)} cables</h3>{self.cable_table(own)}</div>')
@@ -2533,7 +2671,7 @@ class Guide:
             if d["kind"] == "psu":
                 keep += " psu"
             out.append(f'<div class="{keep}"><h3>{esc(d["id"])} <span class="muted" style="font-weight:400">{esc(d.get("u") or d["group"])} · {esc(d.get("sub") or "")}</span></h3>{tab}</div>')
-        # short single-output supplies (the table-top PSUs) two side by side: no one-table tail page
+        # short single-output supplies (the single-output switched PSUs) two side by side: no one-table tail page
         merged = []
         for blk in out:
             if 'class="keep psu"' in blk and merged and 'class="keep psu"' in merged[-1] and not merged[-1].startswith('<div class="cols"'):
@@ -2565,6 +2703,9 @@ class Guide:
         if b.has("padstack"):
             manual.append("Every pad stack as in the pad schedule (read the value printed on each pad), every pad joint at 8 in-lb, "
                           "no stack carrying a cable's weight.")
+        if b.has("ip50shelf"):
+            manual.append("Every IP-50 radio strapped to its shelf (2 straps each) and each switched supply (1 strap); every shelf fixed at "
+                          "the front and rear posts; the rack's stabiliser or floor anchor fitted.")
         man = "".join(f'<li style="list-style:none;margin-left:-5mm"><span class="checkbox"></span>{esc(x)}</li>' for x in manual)
         last = b.steps[-1]
         po = power_up_list(last["text"])
@@ -2779,6 +2920,22 @@ class Guide:
         boxes, no MWATT) the attenuator questions give way to the pad questions."""
         b = self.b
         md = self.fill_questions(md)
+        sh = [d for d in b.D.values() if d["kind"] == "ip50shelf"]
+        if sh:
+            # IP-50 hops on rack shelves: the radio's real size decides the slot height and how the hop lies on its shelf
+            r = next(d for d in b.D.values() if d["kind"] == "ip50")
+            w, h, dp = (round(v) for v in r["size"])
+            md = re.sub(r"the\s+waveguide or antenna interface, the DC connector, and the ports used \(1G RJ-45, 10G SFP\+, 25G SFP28\)\.",
+                        f"the waveguide or antenna interface, the DC connector, and the ports used (1G RJ-45, 10G SFP+, 25G SFP28). "
+                        f"Its outer size, and where the flange and the ports sit: the twin assumes {w} x {h} x {dp} mm lying flat (about "
+                        f"6 kg), flange on a side face. The real size decides whether each IP-50 rack slot is 2U (radio under about 80 mm "
+                        f"thick) or {sh[0]['u_n']}U, how the two radios of a hop and the chain lie on the 700 mm shelf (platform depth "
+                        "to confirm too), and whether the switched supply still fits beside the CORE radio; can the waveguide port "
+                        "(remote-mount adapter) be turned so the right-angle transition's SMA points front / back? Cooling and "
+                        "orientation: the IP-50CX is an outdoor unit (about 58 W): may it run indoors lying flat, and upside down (the "
+                        "front radio of each slot), with two radios on one shelf and about 43 mm of air above them (about 5 mm in a "
+                        "2U slot)? What clearance does it need above and around it? The 2U option needs a yes here as well as the "
+                        "thickness.", md)
         if b.has("ztdat", "mwatt") or not b.has("padstack"):
             return md
         md = re.sub(r"attenuators (\([^)]*\) )?are small 4-channel boxes with a dial; ", "", md)

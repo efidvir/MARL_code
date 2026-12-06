@@ -433,9 +433,11 @@ export class Viewer {
       this.three.add(grp);
       this.dev.set(d.id, entry);
       // label anchor (three coords)
+      // (a tall vertical bar, PoC 1's rack earth bar: its tag at the lower studs, where the bonds land, not above the rack)
       entry.anchor = d.group === 'rack'
         ? new THREE.Vector3(x + w / 2, y + h + 4, -z + 2)
-        : new THREE.Vector3(x + w / 2, y + h + 8, -(z + dp / 2));
+        : d.vertical && h > 600 ? new THREE.Vector3(x + w / 2, y + 200, -(z + dp / 2))
+          : new THREE.Vector3(x + w / 2, y + h + 8, -(z + dp / 2));
       entry.box = new THREE.Box3(new THREE.Vector3(x, y, -(z + dp)), new THREE.Vector3(x + w, y + h, -z));
       entry.frontNormal = d.group === 'rack' ? this._partFacing(d, ps) : null;
       const rd = this.scene3.rack.rail_depth || 750;
