@@ -1,0 +1,98 @@
+"""PoC 1 procurement sheet in the layout of the lab's rack sheets (Part Number, status, Description, amounts, origin,
+category, ...), built from the simplified BOM in make_bom_email.py.
+
+Part Number holds the Ceragon part number where one is known; rows still to look up in the Ceragon database are
+marked in 'Search in Ceragon DB'. Following the lab's practice, generic items (rack, power cords, Cat6A, fibre, tools)
+are bought from a local vendor by description and need no Ceragon part number.
+"""
+import contextlib
+import csv
+import importlib.util
+import io
+import os
+import re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("bom", os.path.join(HERE, "make_bom_email.py"))
+bom = importlib.util.module_from_spec(spec)
+with contextlib.redirect_stdout(io.StringIO()):
+    spec.loader.exec_module(bom)
+
+# Ceragon part numbers already known (from the lab's earlier rack sheet), keyed by manufacturer part number or item
+KNOWN = {
+    "AX-SFP+10G-MM": ("VSFP020", "VSFP020 = AX-SFP+10G-MM in the earlier rack sheet"),
+    "GTST002B (lab label)": ("GTST002B", "the earlier rack sheet calls GTST002B 'Spider N366 DN'; this list says N367: "
+                                         "confirm"),
+}
+# candidates to confirm in the database
+CANDIDATE = {
+    "AX-IN-10G-60W-AC-PoE-xx": "candidate VPSU102 'PoE for spider G0566-550-109-10G' (earlier rack sheet): confirm it "
+                               "is a 60 W 10G injector",
+}
+# the database searches, in the order we run them: (what to type, what it covers); a row joins the first search whose
+# test matches its item text or manufacturer part number
+SEARCHES = [
+    ("IP-50CX", "IP-50CX radio: part number and frequency band", lambda i, pn: i.startswith("IP-50CX radio")),
+    ("IP-50 power cable / DC connector", "IP-50CX DC power cable", lambda i, pn: i.startswith("IP-50 DC power")),
+    ("waveguide adapter / WG to coax (band of the radio)", "waveguide-to-coax transition",
+     lambda i, pn: i.startswith("Waveguide-to-SMA")),
+    ("attenuator 30 dB high power (10 W)", "30 dB 10 W pad", lambda i, pn: pn == "SA18S10W-30"),
+    ("attenuator SMA (fixed, 1-30 dB)", "the 11 SMA pad values", lambda i, pn: pn.startswith("BW-S")),
+    ("CBL / cable SMA male-male", "SMA cables 0.30-1.52 m", lambda i, pn: pn.startswith("CBL-")),
+    ("splitter / power divider 2-way", "2-way splitter", lambda i, pn: pn == "ZN2PD-02183-S+"),
+    ("adapter N to SMA; load 50 ohm SMA", "N-SMA adapter and 50-ohm loads", lambda i, pn: pn in ("NF-SF50+", "ANNE-50+")),
+    ("GTST", "Spider boxes (confirm GTS003 / GTST003 / GTST002B)", lambda i, pn: i.startswith("Spider box")),
+    ("VPSU / PoE", "PoE injector (VPSU102?) and passive DC/PoE adaptors",
+     lambda i, pn: pn.startswith(("AX-IN-10G", "EH-PoE-DC"))),
+    ("VSFP / SFP", "copper SFP and SFP+ SR optics", lambda i, pn: i.startswith(("1000BASE-T copper SFP", "SFP+ SR optic")) and pn != "AX-SFP+10G-MM"),
+    ("GPS / GNSS antenna, GPS splitter", "GNSS antenna and splitter", lambda i, pn: i.startswith(("GNSS antenna", "GNSS 1 x 8"))
+     and "lead" not in i),
+]
+CERAGON_MAKERS = ("Siklu", "Ceragon")
+IT_WORDS = ("switch", "SFP", "fibre", "DAC", "Video cable", "PC", "server", "Traffic host")
+
+
+def category(sec, r):
+    if r["mk"] in CERAGON_MAKERS:
+        return "Ceragon"
+    if any(w.lower() in r["item"].lower() for w in IT_WORDS) and not sec.startswith("Tools"):
+        return "IT"
+    return "Telecom"
+
+
+def length(item):
+    m = re.search(r"(\d+(?:\.\d+)?) ?m\b(?! ?m)", item)
+    return f"{m.group(1)} m" if m and any(w in item.lower() for w in ("cable", "lead", "cord", "fibre", "jumper")) else ""
+
+
+out = []
+for sec, _, rows in bom.SECTIONS:
+    on_hand = sec.startswith("On hand")
+    for r in rows:
+        if r["csv_only"]:
+            continue
+        pn = r["pn"] if r["pn"] != "-" else ""
+        ceragon, remark = KNOWN.get(pn, ("", ""))
+        if not remark and pn in CANDIDATE:
+            remark = CANDIDATE[pn]
+        hit = next((k for k, (_, _, test) in enumerate(SEARCHES, 1) if test(r["item"], pn)), None)
+        origin = "Ceragon Property" if r["mk"] in CERAGON_MAKERS or ceragon else ("Lab" if on_hand else "Local vendor")
+        status = "on hand" if on_hand else ("to confirm" if "TBC" in r["note"] else "to order")
+        need = "0" if on_hand else r["q"]
+        out.append([ceragon, status, r["item"], r["mk"] if r["mk"] != "-" else "", pn, r["q"], need,
+                    length(r["item"]), bom.ref(r["note"]), origin, category(sec, r), sec,
+                    f"{hit}: {SEARCHES[hit - 1][0]}" if hit else
+                    ("no (local vendor, by description)" if origin == "Local vendor" else "no"), "", remark])
+
+HEAD = ["Part Number", "status", "Description", "Manufacturer", "Manufacturer P/N", "Amount for PoC 1",
+        "Need to order", "length", "Comment", "orgin", "Category", "Group", "Search in Ceragon DB", "In-stock",
+        "Remark"]
+with open(os.path.join(HERE, "poc1_procurement_sheet.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["UNITY-6G POC 1 SPLITTER BENCH (TENTATIVE)"] + [""] * (len(HEAD) - 1))
+    w.writerow(HEAD)
+    w.writerows(out)
+print(len(out), "rows;", sum(1 for r in out if r[0]), "with a Ceragon P/N;",
+      sum(1 for r in out if r[12][:1].isdigit()), "rows in", len(SEARCHES), "searches")
+for k, (terms, what, _) in enumerate(SEARCHES, 1):
+    print(f"  {k}. {terms}  [{what}]:", sum(1 for r in out if r[12].startswith(f"{k}:")), "rows")
