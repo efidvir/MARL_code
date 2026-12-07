@@ -185,6 +185,9 @@ export const PAGE_CSS = `${PROPS}
 /* a knock-out gap: a card-coloured band round an item, under it, that cuts the lines behind it so the item reads apart
    from what it stands against or passes in front of (the earth bar on its post, a shelf arc before a radio corner) */
 .it .pc-gap.iso-halo{fill:none;stroke:var(--anatomy-card);stroke-linejoin:round;stroke-linecap:round;filter:none;opacity:1;transform:none;pointer-events:none}
+/* a gap's cut edge: a parallel run's farther cable cut where the nearer one passes in front (a mask) gets a line along
+   each cut, in its tube's edge tone (geometry.mjs: the cut strokes, wider by two line widths, clipped to the tube) */
+.pc-svg path.pc-cut{fill:none;stroke:var(--anatomy-mid);stroke-linejoin:round}
 /* the earth bar's studs on a missing (red) bar: card-coloured, so the stud row shows on the hatched face */
 .it.is-red .pc-studs circle{fill:var(--anatomy-card);opacity:1}
 /* lit: the selected part number (the single lit accent) */
@@ -236,8 +239,10 @@ export const PAGE_CSS = `${PROPS}
   .pc-plate .iso-plate-corner[data-corner="title"]{top:0;right:0}
 }
 /* a narrow plate (a phone): the readout gets the plate's width and wraps to a second line instead of cutting its end
-   (the status: in stock, missing, the counts, hidden), with the hint above it */
-@container pcfig (max-width:1000px){
+   (the status: in stock, missing, the counts, hidden), with the hint above it. A laptop's figure column (700-1000 px)
+   keeps the hint and the readout on one row (the readout's short words, cut from the end: fitReadout), so the plate
+   keeps its height and its foot stays on screen at 1280 x 720 */
+@container pcfig (max-width:700px){
   .pc-plate{padding-bottom:90px}
   .pc-plate .iso-plate-corner[data-corner="hint"]{bottom:34px}
   .pc-plate .iso-plate-corner[data-corner="readout"]{max-width:calc(100% - 24px);bottom:0;white-space:normal;line-height:1.3;text-align:right;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
@@ -499,6 +504,7 @@ let hidden = new Map(); // lit instance id -> the item that covers it (or "")
 let outside = new Map(); // lit instance id -> "part" (less than half of its box in the zoomed view) | "out" (none of it)
 let unchecked = new Set(); // lit instances off the window (the page scrolled) with no earlier probe at this zoom
 let lastPick = null; // the last click in the drawing: { x, y, id } (pick)
+let checking = false; // the hidden check is under way for a selected part (and takes a while): its counts are not final
 
 /* ---- per-view index: model id -> its painter's items ---- */
 function indexOf(key) {
@@ -521,24 +527,31 @@ function redWhy(it) {
   if (!it.r) return "";
   return it.rf.length && !(it.rf.length === 1 && it.rf[0] === it.p) ? "red: " + it.rf.join(", ") + " missing" : "missing";
 }
-// short: the plate's readout on a narrow plate (a phone), where it wraps to two lines at most: the status words come
-// right after the id (missing, hidden, cut away) and the part number last, so a clamp only ever cuts the part number;
-// the cut-away sentence in its short form (the detail block has it in full)
-function itemWords(id, short = false) {
+// The readout's words come as segments, joined by ' · ': [text, cuttable]. A cuttable segment is a name (a part
+// number, an item's part), which a narrow plate may cut word by word; the others (the counts, the status) are kept
+// whole or dropped whole, so a cut never falls between a number and its word.
+// short: the plate's readout on a narrow plate (a laptop's figure column, a phone), where it is one row beside the hint
+// (or, on a phone, two lines under it): the status words come right after the id (missing, hidden, cut away) and the
+// part number last, so a cut only ever takes the part number first; the cut-away sentence in its short form (the detail
+// block has it in full)
+function itemSegs(id, short = false) {
   const it = items.get(id);
-  if (!it) return id;
+  if (!it) return [[id, false]];
   const status = it.o === "lab" ? "lab property" : it.r ? redWhy(it) : "in stock";
   const part = it.p || (it.f ? "with " + it.f : it.a ? "in " + it.a : "");
   const cut = cutWords(id);
   if (short) {
-    const where = cut ? " · cut away with the wall" + (hidden.has(id) ? " (foot covered)" : " (foot drawn)") : hidden.has(id) ? " · hidden" : outside.get(id) === "part" ? " · partly out of view" : outside.get(id) === "out" ? " · out of view" : "";
-    return id + " · " + status + where + (V[view].drawn.has(id) ? "" : " · not in " + V[view].fig) + (part ? " · " + part : "");
+    const where = cut ? "cut away with the wall" + (hidden.has(id) ? " (foot covered)" : " (foot drawn)") : hidden.has(id) ? "hidden" : outside.get(id) === "part" ? "partly out of view" : outside.get(id) === "out" ? "out of view" : "";
+    return [[id, false], [status, false], ...(where ? [[where, false]] : []), ...(V[view].drawn.has(id) ? [] : [["not in " + V[view].fig, false]]), ...(part ? [[part, true]] : [])];
   }
-  const where = cut ? " · " + cut + (hidden.has(id) ? "; that foot is covered here" : "") : hidden.has(id) ? " · hidden" : outside.get(id) === "part" ? " · partly out of view" : outside.get(id) === "out" ? " · out of view (zoomed in elsewhere)" : "";
-  return id + (part ? " · " + part : "") + " · " + status + where + awayWords(id);
+  const where = cut ? cut + (hidden.has(id) ? "; that foot is covered here" : "") : hidden.has(id) ? "hidden" : outside.get(id) === "part" ? "partly out of view" : outside.get(id) === "out" ? "out of view (zoomed in elsewhere)" : "";
+  const away = awayWords(id);
+  return [[id, false], ...(part ? [[part, true]] : []), [status, false], ...(where ? [[where, false]] : []), ...(away ? [[away.replace(/^ · /, ""), false]] : [])];
 }
-// the readout's words for an instance (short on a narrow plate: the container query pcfig at 1000 px)
-const readWords = (id) => itemWords(id, figEl0.clientWidth <= 1000);
+const joinSegs = (segs) => segs.map((x) => x[0]).join(" · ");
+function itemWords(id, short = false) { return joinSegs(itemSegs(id, short)); }
+// a narrow plate: the figure column at 1000 px or less (the container query pcfig)
+const narrowPlate = () => figEl0.clientWidth <= 1000;
 // a lead this view cuts away with the wall section but for its foot (the GNSS lead in Fig 2): said as that, and not
 // counted as hidden behind other parts
 const cutWords = (id) => (V[view].cut || {})[id] || "";
@@ -551,30 +564,54 @@ function awayWords(id) {
 }
 // a part's red instances: those beyond its own stock (an item red under another part it counts toward is not)
 const redFor = (key, ids) => ids.filter((id) => (items.get(id).rf || []).includes(key)).length;
-function countWords(key) {
+// a part's counts in this view, each its own segment ('4 here', '4 red', '4 hidden'); while the hidden check is under
+// way (and takes a while: many instances) a last 'checking cover…', so the counts do not read as 'none hidden'
+function countSegs(key) {
   const p = parts.get(key), pi = partIds(view, key), inc = inclIds(view, key);
-  if (p.so) return "procurement sheet only, no parts-list line";
-  if (!pi.length && !inc.length) return p.nr ? "not drawn" : "none in this view";
+  if (p.so) return [["procurement sheet only, no parts-list line", false]];
+  if (!pi.length && !inc.length) return [[p.nr ? "not drawn" : "none in this view", false]];
   const hid = pi.filter((id) => hidden.has(id) && !isCut(id)).length, hidInc = inc.filter((id) => hidden.has(id) && !isCut(id)).length, cut = pi.filter(isCut).length;
-  return pi.length + " here · " + redFor(key, pi) + " red" + (hid ? " · " + hid + " hidden" : "") + (cut ? " · " + cut + " mostly cut away with the wall" : "") + (inc.length ? " · +" + inc.length + " included" + (hidInc ? " (" + hidInc + " hidden)" : "") : "");
+  return [[pi.length + " here", false], [redFor(key, pi) + " red", false], ...(hid ? [[hid + " hidden", false]] : []), ...(cut ? [[cut + " mostly cut away with the wall", false]] : []), ...(inc.length ? [["+" + inc.length + " included" + (hidInc ? " (" + hidInc + " hidden)" : ""), false]] : []), ...(checking ? [["checking cover…", false]] : [])];
 }
-function resting() {
-  if (inst) return readWords(inst);
-  if (sel) return parts.get(sel).k + " · " + countWords(sel);
-  if (showMissing) return redIn(view) + " missing items lit in " + V[view].fig;
-  return V[view].drawn.size + " items drawn · " + redIn(view) + " red";
+// a part's readout: its part number and counts; on a narrow plate the counts first, the part number last
+function partSegs(key, short = false) {
+  const name = [parts.get(key).k, true];
+  return short ? [...countSegs(key), name] : [name, ...countSegs(key)];
 }
-const say = (text) => { if (readout.dataset.full !== text) { readout.dataset.full = text; readout.textContent = text; fitReadout(); } };
-// a narrow plate clamps the readout to two lines; text that runs on is cut word by word from its end (the part's words:
-// the status comes first) and ends with an ellipsis, so a cut is never silent (the detail block has it all)
+function restSegs(short = false) {
+  if (inst) return itemSegs(inst, short);
+  if (sel) return partSegs(sel, short);
+  if (showMissing) return [[redIn(view) + " missing items lit in " + V[view].fig, false]];
+  return [[V[view].drawn.size + " items drawn", false], [redIn(view) + " red", false]];
+}
+const resting = () => joinSegs(restSegs(narrowPlate()));
+// say(words): words is a text, or a function (short) -> segments, asked again when the plate's width changes
+let readSegs = null;
+const say = (words) => {
+  readSegs = typeof words === "function" ? words : () => [[words, true]];
+  const full = joinSegs(readSegs(narrowPlate()));
+  if (readout.dataset.full !== full) { readout.dataset.full = full; fitReadout(); }
+};
+const sayItem = (id) => say((short) => itemSegs(id, short));
+const sayRest = () => say(restSegs);
+// The readout is one row beside the hint (on a phone: two lines under it). On a narrow plate words that run on are cut
+// from the end: a cuttable segment (a name) word by word, the others whole (a count with its word), ending with an
+// ellipsis, so a cut is never silent (the detail block has it all). A wide plate shows the long words, which the row
+// ends with an ellipsis where it must.
+const overflows = () => readout.scrollHeight > readout.clientHeight + 1 || readout.scrollWidth > readout.clientWidth + 1;
 function fitReadout() {
-  const full = readout.dataset.full || "";
+  const segs = (readSegs ? readSegs(narrowPlate()) : []).map((x) => x.slice());
+  const full = joinSegs(segs);
+  readout.dataset.full = full;
   if (readout.textContent !== full) readout.textContent = full;
-  if (figEl0.clientWidth > 1000 || readout.scrollHeight <= readout.clientHeight + 1) return;
-  const words = full.split(" ");
-  for (let n = words.length - 1; n > 1; n--) {
-    readout.textContent = words.slice(0, n).join(" ").replace(/ ·$/, "") + " …";
-    if (readout.scrollHeight <= readout.clientHeight + 1) return;
+  if (!narrowPlate() || !overflows()) return;
+  while (segs.length > 1 || (segs.length === 1 && segs[0][1] && segs[0][0].includes(" "))) {
+    const last = segs[segs.length - 1];
+    const words = last[0].split(" ");
+    if (last[1] && words.length > 1) last[0] = words.slice(0, -1).join(" ").replace(/[\s·,;:(]+$/, "");
+    else segs.pop();
+    readout.textContent = joinSegs(segs) + " …";
+    if (!overflows()) return;
   }
 }
 const announce = (text) => { live.textContent = ""; requestAnimationFrame(() => (live.textContent = text)); };
@@ -617,7 +654,7 @@ function select(key, id = null, { from = "list", quiet = false } = {}) {
   // touch, the wheel or a key lets go of it at once)
   anchor = before !== null ? { row, top: before, until: performance.now() + 4000 } : null;
   holdAnchor();
-  say(resting());
+  sayRest();
   writeHash();
   if (!quiet) {
     if (sel) {
@@ -699,12 +736,24 @@ function reveal(row, least = false) {
 // with no result are probed; one off the window with none is 'not checked' until the drawing is on screen again (the
 // page probes again on scroll).
 let hiddenTimer = 0;
-function scheduleHidden() { hiddenRun++; clearTimeout(hiddenTimer); hiddenTimer = setTimeout(checkHidden, 80); }
+function scheduleHidden() {
+  hiddenRun++;
+  clearTimeout(hiddenTimer);
+  hiddenTimer = setTimeout(checkHidden, 80);
+  // a selected part's counts are not final until the check has run: said at once, unless every instance has a result
+  // at this zoom already (then the check puts them in place in its first slice)
+  const was = checking;
+  const known = peekCache();
+  checking = Boolean(sel) && !V[view].el.hidden && litIds(view, sel).some((id) => !known || !known.has(id));
+  if (checking !== was) refreshWords();
+}
 // per view, the results of the last few zooms and stage sizes (a view switch eases the stage height, so checks also run
 // at passing sizes; the settled one must keep what it had): key -> Map(id -> null (on top somewhere) | the cover)
+const cacheKey = (v) => { const sr = stage.getBoundingClientRect(); return v.vb.map((n) => Math.round(n * 100)).join(",") + "@" + Math.round(sr.width) + "x" + Math.round(sr.height); };
+const peekCache = () => (V[view].probed ? V[view].probed.get(cacheKey(V[view])) || null : null);
 function probeCache() {
-  const v = V[view], sr = stage.getBoundingClientRect();
-  const key = v.vb.map((n) => Math.round(n * 100)).join(",") + "@" + Math.round(sr.width) + "x" + Math.round(sr.height);
+  const v = V[view];
+  const key = cacheKey(v);
   v.probed = v.probed || new Map();
   let m = v.probed.get(key);
   if (m) v.probed.delete(key);
@@ -728,9 +777,12 @@ function checkHidden({ sync = false } = {}) {
   unchecked = new Set();
   marks.innerHTML = "";
   const ids = sel ? litIds(view, sel) : inst ? [inst] : [];
-  if (!ids.length || V[view].el.hidden) return refreshWords();
+  if (!ids.length || V[view].el.hidden) { checking = false; return refreshWords(); }
   const idx = indexOf(view), sr = stage.getBoundingClientRect(), win = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   const cache = probeCache();
+  const was = checking;
+  checking = Boolean(sel) && ids.some((id) => !cache.has(id));
+  if (checking !== was) refreshWords();
   const got = { hidden: new Map(), outside: new Map(), unchecked: new Set(), boxes: [] };
   let at = 0, cur = null;
   const slice = () => {
@@ -747,6 +799,7 @@ function checkHidden({ sync = false } = {}) {
     hidden = got.hidden;
     outside = got.outside;
     unchecked = got.unchecked;
+    checking = false;
     marks.innerHTML = got.boxes.map((b) => '<rect class="pc-mark" x="' + (b.left - sr.left - 4).toFixed(1) + '" y="' + (b.top - sr.top - 4).toFixed(1) + '" width="' + (b.right - b.left + 8).toFixed(1) + '" height="' + (b.bottom - b.top + 8).toFixed(1) + '" rx="3"/>').join("");
     refreshWords();
   };
@@ -769,7 +822,8 @@ function* probeOne(id, { idx, sr, win, cache, got }) {
     }
     return;
   }
-  const onTop = (x, y) => { const el = document.elementFromPoint(x, y); const g = el && el.closest ? el.closest(".it[data-id]") : null; return g ? g.dataset.id : null; };
+  // the item the eye sees on top at a point (a chunk its gap mask cuts away there does not count: topAt)
+  const onTop = (x, y) => { const g = topAt(x, y); return g ? g.dataset.id : null; };
   let seen = false, probed = false, whole = true, cover = "";
   // where it was clicked (any point where it is on top shows it is not hidden)
   if (lastPick && lastPick.id === id && onTop(lastPick.x, lastPick.y) === id) seen = probed = true;
@@ -825,7 +879,8 @@ function probePoints(x0, y0, x1, y1, n) {
   return pts;
 }
 function refreshWords() {
-  say(hoverId ? readWords(hoverId) : resting());
+  if (hoverId) sayItem(hoverId);
+  else sayRest();
   for (const c of $$(".pc-chip[data-id]", detail)) {
     const h = hidden.has(c.dataset.id);
     const tagWord = isCut(c.dataset.id) ? "cut away" : h ? "hidden" : "";
@@ -857,7 +912,7 @@ function drawnLine(p) {
   const hid = pi.filter((id) => hidden.has(id) && !isCut(id)).length;
   const cut = pi.filter(isCut), cutHid = cut.filter((id) => hidden.has(id)).length;
   const unk = pi.filter((id) => unchecked.has(id)).length, part = pi.filter((id) => outside.has(id)).length;
-  return pi.length + " in " + V[view].fig + " · " + redFor(p.k, pi) + " red" + (p.u === "m" && p.dm != null ? " · " + num(p.dm) + " m of runs" : "") + (hid ? " · " + hid + " hidden behind other parts (dashed box)" : "") + (cut.length ? " · " + withNote(cut.length === 1 ? cut[0] + " " + cutWords(cut[0]) : cut.length + " mostly cut away with the wall", cutHid ? (cut.length === 1 ? "that foot is covered: dashed box" : cutHid + " of those feet covered: dashed box") : "") : "") + (unk ? " · " + unk + " not yet checked for cover (outside the browser window: scroll the drawing into view)" : "") + (part ? " · " + part + " out of the zoomed view, in whole or in part" : "");
+  return pi.length + " in " + V[view].fig + " · " + redFor(p.k, pi) + " red" + (p.u === "m" && p.dm != null ? " · " + num(p.dm) + " m of runs" : "") + (hid ? " · " + hid + " hidden behind other parts (dashed box)" : "") + (cut.length ? " · " + withNote(cut.length === 1 ? cut[0] + " " + cutWords(cut[0]) : cut.length + " mostly cut away with the wall", cutHid ? (cut.length === 1 ? "that foot is covered: dashed box" : cutHid + " of those feet covered: dashed box") : "") : "") + (checking ? " · checking cover…" : "") + (unk ? " · " + unk + " not yet checked for cover (outside the browser window: scroll the drawing into view)" : "") + (part ? " · " + part + " out of the zoomed view, in whole or in part" : "");
 }
 // a note added to a sentence: inside its closing parenthesis if it ends with one ('(see Fig 1; that foot is covered:
 // dashed box)'), else in its own
@@ -922,7 +977,7 @@ detail.addEventListener("click", (e) => {
   if (c) {
     inst = c.dataset.id;
     for (const x of $$(".pc-chip", detail)) x.setAttribute("aria-current", String(x === c));
-    say(resting());
+    sayRest();
     writeHash();
     showStage();
     frame([inst]);
@@ -950,7 +1005,8 @@ function sizeStage() {
   const cs = getComputedStyle(plate);
   const avail = plate.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   let w = avail, h = (avail * v.h) / v.w;
-  const cap = narrowMq.matches ? Infinity : Math.max(420, innerHeight - STAGE_ROOM);
+  // (a plate whose readout takes a second row under the hint has that row's height less room)
+  const cap = narrowMq.matches ? Infinity : Math.max(420, innerHeight - STAGE_ROOM - Math.max(0, parseFloat(cs.paddingBottom) - 54));
   if (h > cap) (h = cap), (w = (cap * v.w) / v.h);
   if (!sized) { stage.style.transition = "none"; stage.style.aspectRatio = "auto"; }
   stage.style.width = w < avail - 0.5 ? w.toFixed(1) + "px" : "";
@@ -972,7 +1028,7 @@ function setView(key, { quiet = false } = {}) {
   requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("pc-instant")));
   applyZoom(true, 0);
   renderDetail();
-  say(resting());
+  sayRest();
   writeHash();
   if (!quiet) announce(V[key].fig + ", " + V[key].title + (inst && !V[key].drawn.has(inst) ? "; " + inst + awayWords(inst) : ""));
 }
@@ -1056,7 +1112,7 @@ missingOnly.addEventListener("change", () => {
   filter();
   showMissing = missingOnly.checked;
   paint();
-  say(resting());
+  sayRest();
   announce(showMissing ? redIn(view) + " missing items lit" : "Missing items no longer lit");
 });
 list.addEventListener("click", (e) => {
@@ -1075,6 +1131,43 @@ list.addEventListener("keydown", (e) => {
 
 /* ---- the figure: hover names, click selects ---- */
 const itemAt = (target) => (target && target.closest ? target.closest(".it[data-id]") : null);
+// What is on top at a screen point, as the eye sees it. A parallel run's farther cable carries a gap mask (geometry.mjs:
+// the nearer cable's outline, widened, cut out of it), and the browser hit-tests masked elements as if unmasked: where
+// the mask has erased a chunk, the chunk would still take the hover, the click and the hidden check. maskHole() says
+// whether a point lies in one of the mask's cut strokes (the point mapped into the stroke's own user space; the stroke
+// width is the page's calc() with --pc-s, which isPointInStroke follows); stackAt() is every item under the point, top
+// first, without those; topAt() its first. Every 'what is here' question asks them: the hover readout, pick() and its
+// click-through stack, and the hidden check's probes.
+const maskPt = document.createElementNS("http://www.w3.org/2000/svg", "svg").createSVGPoint();
+function maskHole(g, x, y) {
+  const m = g && g.getAttribute("mask");
+  if (!m) return false;
+  const mk = document.getElementById(m.slice(m.indexOf("#") + 1, m.lastIndexOf(")")));
+  if (!mk) return false;
+  maskPt.x = x;
+  maskPt.y = y;
+  for (const p of mk.querySelectorAll("path")) {
+    const ctm = p.getScreenCTM();
+    if (ctm && p.isPointInStroke(maskPt.matrixTransform(ctm.inverse()))) return true;
+  }
+  return false;
+}
+function stackAt(x, y) {
+  const out = [];
+  for (const el of document.elementsFromPoint(x, y)) {
+    const h = itemAt(el);
+    if (!h || !V[view].el.contains(h) || out.some((q) => q.dataset.id === h.dataset.id)) continue;
+    if (maskHole(h, x, y)) continue;
+    out.push(h);
+  }
+  return out;
+}
+// the quick way first: the element on top, when it is not a masked chunk cut away at the point
+function topAt(x, y) {
+  const h = itemAt(document.elementFromPoint(x, y));
+  if (!h || !h.hasAttribute("mask")) return h && V[view].el.contains(h) ? h : null;
+  return stackAt(x, y)[0] || null;
+}
 let hoverFrame = 0, hoverTarget = null, hoverAt = null;
 stage.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || pan) return;
@@ -1085,14 +1178,16 @@ stage.addEventListener("pointermove", (e) => {
     // within 4 px of the last click the readout keeps naming what that click picked (a click-through pick is not the
     // item on top, which hover would name); hover naming comes back once the pointer moves away
     const atPick = lastPick && hoverAt && Math.hypot(hoverAt[0] - lastPick.x, hoverAt[1] - lastPick.y) <= 4;
-    const g = atPick ? null : itemAt(hoverTarget);
+    const g0 = atPick ? null : itemAt(hoverTarget);
+    const g = g0 && maskHole(g0, hoverAt[0], hoverAt[1]) ? topAt(hoverAt[0], hoverAt[1]) : g0;
     const id = g ? g.dataset.id : null;
     if (id === hoverId) return;
     hoverId = id;
-    say(id ? readWords(id) : resting());
+    if (id) sayItem(id);
+    else sayRest();
   });
 });
-stage.addEventListener("pointerleave", () => { hoverId = null; say(resting()); });
+stage.addEventListener("pointerleave", () => { hoverId = null; sayRest(); });
 // A click picks the instance on top; a second click on the same spot (within 4 px for a mouse, 14 px or half the
 // contact for a touch) picks the next instance under it, and so on round the stack, so an instance that others cover
 // (a radio's optic behind the earth bar, a flange joint inside its flanges) can still be picked in the drawing. The
@@ -1100,20 +1195,22 @@ stage.addEventListener("pointerleave", () => { hoverId = null; say(resting()); }
 // second pick only when the instance on top under the new point is the one that was on top under the first pick's
 // point: a tap on a neighbouring part within the same few px picks that part (the one under the finger), not the next
 // one in the old stack.
+// The event's target is the browser's pick (for a touch, adjusted to a part near the finger); where that is a chunk its
+// gap mask has cut away at the point, the item the eye sees there is taken instead (topAt). A second pick walks the
+// stack under the first pick's point (stackAt, without masked-away chunks); when the instance picked before is not in
+// that stack (a touch adjusted to a part beside the finger), it goes to the top of the stack, the part under the finger.
 function pick(target, x, y, tol = 4) {
   let g = itemAt(target);
+  if (g && x != null && maskHole(g, x, y)) g = topAt(x, y);
   const top = g ? g.dataset.id : null;
   const again = g && x != null && lastPick && Math.hypot(x - lastPick.x, y - lastPick.y) <= Math.max(tol, lastPick.tol || 4) && inst === lastPick.id && top === lastPick.top;
   if (again) {
     x = lastPick.x;
     y = lastPick.y;
-    const stack = [];
-    for (const el of document.elementsFromPoint(x, y)) {
-      const h = itemAt(el);
-      if (h && V[view].el.contains(h) && !stack.some((q) => q.dataset.id === h.dataset.id)) stack.push(h);
-    }
+    const stack = stackAt(x, y);
     const at = stack.findIndex((q) => q.dataset.id === inst);
-    if (stack.length > 1 && at >= 0) g = stack[(at + 1) % stack.length];
+    if (at < 0 && stack.length) g = stack[0];
+    else if (stack.length > 1) g = stack[(at + 1) % stack.length];
   }
   if (!g) { lastPick = null; if (sel || inst) select(null); return; }
   const id = g.dataset.id, it = items.get(id);
@@ -1230,7 +1327,7 @@ stage.addEventListener("wheel", (e) => {
     if (!engaged) {
       say("click the drawing, then the wheel zooms");
       clearTimeout(wheelTip);
-      wheelTip = setTimeout(() => say(resting()), 1600);
+      wheelTip = setTimeout(sayRest, 1600);
     }
     return; // let the page scroll
   }
@@ -1357,6 +1454,9 @@ window.poc1Figure = {
   frame: (ids) => frame(ids),
   zoomTo: (vb) => { cur().vb = clampVb(cur(), vb); applyZoom(true); },
   checkHidden: () => (checkHidden({ sync: true }), [...hidden.entries()]),
+  // what a click, the hover and the hidden check see at a screen point, top first (painter's item names: id or id:chunk)
+  stackAt: (x, y) => stackAt(x, y).map((g) => ({ id: g.dataset.id, n: g.dataset.n })),
+  maskHole: (name, x, y) => maskHole(V[view].el.querySelector('.it[data-n="' + CSS.escape(name) + '"]'), x, y),
 };
 performance.mark("pc-ready");
 `;

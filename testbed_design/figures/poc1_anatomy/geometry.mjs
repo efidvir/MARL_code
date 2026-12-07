@@ -69,7 +69,7 @@ import * as k from "../../vendor/anatomy/kit/iso-kit.mjs";
 import * as G from "../../vendor/anatomy/kit/lathe.mjs";
 import { tubePieces, tubeSvg } from "../../vendor/anatomy/kit/tube.mjs";
 import * as A from "../../vendor/anatomy/kit/audit.mjs";
-import { thinOverlaps, parallelRuns, farShown } from "./audit_run.mjs";
+import { thinOverlaps, tubeOverlaps, parallelRuns, farShown } from "./audit_run.mjs";
 
 const { add3, sub3, mul3, dot3, len3, unit3, cross3 } = G;
 const f1 = (v) => Math.round(v * 10) / 10;
@@ -111,10 +111,9 @@ export const PLUGS = {
   WG: { shape: "round", r: 4, len: 6, note: "waveguide flange joint" },
 };
 const PLUG_MIN = 3;
-// the gap of a parallel run (see parallelRuns and the gap masks): the nearer tube plus 1.2 screen px plus, each side,
-// up to this much of world (the strip of the farther cable that would show beside the nearer one; it grows with the
-// zoom like the tubes)
-const PARALLEL_GAP_MM = 1.5;
+// a lead cut round a fibre's corner (the gaps' 'corner' and 'together' cuts) stands clear of the fibre's outline by the
+// lead's width and this much more (viewBox px: 2.3 screen px at 8x, 4.7 at 16x)
+const CORNER_CLEAR = 0.4;
 
 // Receptacle outlines drawn on a face at a port: [w, h] of the opening (mm), by port type.
 const SOCKETS = {
@@ -2339,91 +2338,277 @@ export function buildView(M, view) {
   const chunkAt = (id, s) => (chunkSpansOf.get(id) ?? []).find(([a, b]) => s >= a - 1e-6 && s <= b + 1e-6)?.[2] ?? null;
 
   /* ---- the gaps of parallel runs: masks on the farther cable ---- */
-  // Each run whose farther cable shows there (farShown: not covered over the whole run by a solid or another cable)
-  // gets a gap: the nearer cable's centre line over the run, and on past each end by 2 px of screen, stroked as wide as
-  // the nearer tube plus a world part each side (see PARALLEL_GAP_MM) plus 1.2 screen px each side, black in a
-  // luminance mask on the farther cable's chunks there. So the farther cable stops visibly short of the nearer one's
-  // edge and comes out again past it, and nothing else is touched (the mask is the farther cable's own). One mask per
-  // farther cable (all its runs' strokes), shared by its chunks, so a chunk joint does not show in the cut.
-  // Where a data cable and a power lead run together from two ports of one device (each A radio's SFP+ fibre in front of
-  // its DC lead along the radio face, 75 mm apart in depth: the twin routes project together there), the world part is not
-  // capped: it takes in the farther cable's whole strip beside the nearer one, so the farther cable visibly goes
-  // behind the nearer one and its leg comes out of a gap instead of out of the nearer one's edge; that stroke runs on
-  // past the run's ends by the farther cable's width too, so the leg is cut across, not along.
+  // Each run whose farther cable shows there (farShown: not covered over the whole run by a solid or another cable) is
+  // treated by what it is (treatOf):
+  //   order     two cables side by side along a straight (a riser's leads, 12-95 mm apart in depth, the farther one a
+  //             strip beside the nearer one): no cut. The nearer one is drawn after the farther one (meetPairs, and the
+  //             measured pairs where their outlines overlap), so its own outline separates the two; a cut along the
+  //             run would slice the farther one lengthwise and leave a strip thinner than its outline.
+  //   cross     a crossing at a bend (one line turns where it crosses the other, and both end on one device): the
+  //             farther one is cut across, the nearer one's centre line over the crossing and 2 px of screen on past
+  //             each end, stroked as wide as the nearer tube plus 1 mm each side plus 1.2 screen px each side.
+  //   corner    a data cable's bend that lands on a power lead from the same device (each A radio's SFP+ fibre turning
+  //             from its drop onto the face, right on the DC lead's line: W1-W2, CORE-E1): the lead is cut round the
+  //             fibre's whole corner (its bend arc) by the lead's width plus 2 screen px past the fibre's outline, so
+  //             the corner sits in an obvious break of the lead and the drop does not read as joining it.
+  //   together  a data cable and a power lead that run together from two ports of one device (each A radio's fibre in
+  //             front of its DC lead along the face, 75 mm apart in depth, their routes projecting within 0.65 px:
+  //             W1-CORE, E1-E2): the corner cut above where the lead passes the fibre's corner, and the lead's whole
+  //             strip beside the fibre taken out along the run (the world part not capped), up to the lead's leg: the
+  //             strip's cut ends on the leg's inner outline, so the leg comes down to the fibre's outline and goes
+  //             behind it (no cut on the shelf lip's edge line, which the strip's edge would otherwise land on).
+  // A cut is a mask on the farther cable's own chunks (black strokes in a luminance mask: it only takes pixels from that
+  // cable, never a solid, a loom-mate or a third cable: audit_run.mjs gapProbe), and every cut edge is stroked as an
+  // edge (the kit's rule: a clip cut is an edge): the same strokes, wider by two line widths, in the tube's edge tone,
+  // clipped to the tube's body, inside the masked chunk, so the mask leaves a line along each cut. One set of strokes per
+  // farther cable, shared by its chunks there, so a chunk joint does not show in the cut. Widths: a part in viewBox
+  // units (scales with the zoom: the tubes) and a part in screen px (--pc-s: screen px per viewBox px, set by the page).
   farShown(meets, meetLines, R.items, P);
-  const gapRuns = new Map(); // '<near>|<far>' -> [[s0, s1]] along the nearer route: the stretch its stroke covers
-  const strokesOf = new Map(); // far id -> [{ near, d, w }]
+  const gapRuns = new Map(); // '<near>|<far>' -> [[s0, s1]] along the nearer route: the stretches its strokes cover
+  const strokesOf = new Map(); // far id -> [{ near, d, w, px, cap }]
   const masked = new Map(); // far chunk name -> [near ids]
   const maskId = (id) => `pcg-${view.key ?? "v"}-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
   const f2 = (v) => (Math.round(v * 100) / 100).toString();
+  const routeOf = new Map(routes.map((x) => [x.c.id, x]));
+  // two cables of two kinds (a data cable and a power lead) from two ports of one device, 50-150 mm apart in depth
+  const fromOneDevice = (rc, far, m) => rc.c.kind !== far.c.kind && m.depth >= 50 && m.depth < 150 && (rc.ends ?? []).some((e) => e?.device && (far.ends ?? []).some((q) => q?.device === e.device));
+  const treatOf = (m) => {
+    const rc = routeOf.get(m.near);
+    const far = routeOf.get(m.far);
+    if (!rc || !far) return "order";
+    const one = fromOneDevice(rc, far, m);
+    if (m.kind === "parallel") {
+      // (each one's run within 150 mm, along it, of its own end on that device)
+      const nearEnd = (x, i, span) => (i === 0 ? span[0] : x.total - span[1]);
+      const close = (rc.ends ?? []).some((e, i) => e?.device && nearEnd(rc, i, m.span[m.near]) < 150 && (far.ends ?? []).some((q, j) => q?.device === e.device && nearEnd(far, j, m.span[m.far]) < 150));
+      return one && close ? "together" : "order";
+    }
+    return one ? "corner" : "cross";
+  };
+  // the bend arc of a route nearest arc length s (its fillet's vertices, within 60 mm): [a, b], or a short stretch
+  const bendAround = (route, s) => {
+    const cum = [0];
+    for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + len3(sub3(route[i], route[i - 1])));
+    const turning = (i) => (i <= 0 || i >= route.length - 1 ? 0 : Math.acos(Math.max(-1, Math.min(1, dot3(unit3(sub3(route[i], route[i - 1])), unit3(sub3(route[i + 1], route[i])))))));
+    const groups = [];
+    for (let i = 1; i < route.length - 1; i++) {
+      if (turning(i) < 0.004 || Math.abs(cum[i] - s) > 60) continue;
+      const g = groups[groups.length - 1];
+      if (g && g.last === i - 1) (g.last = i), (g.b = cum[i]);
+      else groups.push({ first: i, last: i, a: cum[i], b: cum[i] });
+    }
+    if (!groups.length) return [s - 4, s + 4];
+    const g = groups.reduce((x, y) => (Math.min(Math.abs(y.a - s), Math.abs(y.b - s)) < Math.min(Math.abs(x.a - s), Math.abs(x.b - s)) ? y : x));
+    return [g.a, g.b];
+  };
+  // the screen polyline of a route between two arc lengths, as path data
+  const dOf = (route, a, b) => "M" + G.cut(route, a, b).map(at).map(([x, y]) => `${f2(x)} ${f2(y)}`).join("L");
+  // viewBox px per mm along a route at arc length s
+  const perAt = (x, s) => {
+    const a0 = Math.max(0, s - 2);
+    const a1 = Math.min(x.total, s + 2);
+    const seg = G.cut(x.route, a0, a1);
+    const p = at(seg[0]);
+    const q = at(seg[seg.length - 1]);
+    return Math.max(0.05, Math.hypot(q[0] - p[0], q[1] - p[1]) / Math.max(1e-6, a1 - a0));
+  };
+  const addStroke = (m, stroke, cover) => {
+    const list = strokesOf.get(m.far) ?? strokesOf.set(m.far, []).get(m.far);
+    if (!list.some((x) => x.d === stroke.d && x.w >= stroke.w - 1e-3 && x.px >= stroke.px - 1e-3)) list.push({ near: m.near, ...stroke });
+    const key = `${m.near}|${m.far}`;
+    gapRuns.set(key, [...(gapRuns.get(key) ?? []), cover]);
+  };
   for (const m of meets) {
     if (!(m.shown > 0)) continue;
-    const rc = routes.find((x) => x.c.id === m.near);
-    const far = routes.find((x) => x.c.id === m.far);
+    const rc = routeOf.get(m.near);
+    const far = routeOf.get(m.far);
     if (!rc || !far) continue;
+    const treat = treatOf(m);
     const [s0, s1] = m.span[m.near];
-    // the two run together from two ports of one device: cables of two kinds (a data cable and a power lead), each
-    // one's run within 150 mm (along it) of its own end on that device, 50-150 mm apart in depth (each A radio's SFP+
-    // fibre and DC lead along the radio face; two cords from one power strip are not this)
-    const nearEnd = (x, i, span) => (i === 0 ? span[0] : x.total - span[1]);
-    const together = m.kind === "parallel" && rc.c.kind !== far.c.kind && m.depth >= 50 && m.depth < 150 && (rc.ends ?? []).some((e, i) => e?.device && nearEnd(rc, i, m.span[m.near]) < 150 && (far.ends ?? []).some((q, j) => q?.device === e.device && nearEnd(far, j, m.span[m.far]) < 150));
-    // px of screen past each end, as arc length along the nearer route there
-    const ext = (s, px) => {
-      const a0 = Math.max(0, s - 2);
-      const a1 = Math.min(rc.total, s + 2);
-      const seg = G.cut(rc.route, a0, a1);
-      const p = at(seg[0]);
-      const q = at(seg[seg.length - 1]);
-      const per = Math.hypot(q[0] - p[0], q[1] - p[1]) / Math.max(1e-6, a1 - a0); // viewBox px per mm along the route
-      return Math.min(40, px / Math.max(per, 0.05));
-    };
-    // the world part: along a parallel run, as wide as the strip of the farther cable that would still show beside the
-    // nearer one (so that strip goes behind it whole), at most PARALLEL_GAP_MM (uncapped where the two run together,
-    // above); at a bend crossing 1 mm
-    const strips = m.pairs.map((q) => (q[2] + far.r * KS - rc.r * KS) / KS);
-    const mean = strips.reduce((acc, v) => acc + v, 0) / Math.max(1, strips.length);
-    const wide = m.kind !== "parallel" ? 1 : together ? Math.max(0, Math.max(...strips) + 0.3) : Math.max(0, Math.min(PARALLEL_GAP_MM, mean + 0.3));
-    const px = 2 + (together ? 2 * far.r * KS + 1.2 : 0);
-    const a = Math.max(0, s0 - ext(s0, px));
-    const b = Math.min(rc.total, s1 + ext(s1, px));
-    const key = `${m.near}|${m.far}`;
-    gapRuns.set(key, [...(gapRuns.get(key) ?? []), [a, b]]);
-    m.gap = { wide: Math.round(wide * 100) / 100, together };
-    const d = "M" + G.cut(rc.route, a, b).map(at).map(([x, y]) => `${f2(x)} ${f2(y)}`).join("L");
-    const w = 2 * (rc.r + wide) * KS;
-    const list = strokesOf.get(m.far) ?? strokesOf.set(m.far, []).get(m.far);
-    if (!list.some((x) => x.d === d && x.w >= w - 1e-3)) list.push({ near: m.near, d, w });
-    // the farther cable's chunks at the run (and 40 mm either side, as the stroke runs on past the run)
-    const [f0, f1] = m.span[m.far];
-    for (const [ca, cb, name] of chunkSpansOf.get(m.far) ?? []) {
-      if (cb < f0 - 40 || ca > f1 + 40) continue;
-      const nears = masked.get(name) ?? masked.set(name, []).get(name);
-      if (!nears.includes(m.near)) nears.push(m.near);
+    const wN = rc.r * KS;
+    const wF = far.r * KS;
+    m.gap = { treat };
+    if (treat === "order") continue;
+    if (treat === "cross") {
+      const ext = (s) => Math.min(40, 2 / perAt(rc, s));
+      const a = Math.max(0, s0 - ext(s0));
+      const b = Math.min(rc.total, s1 + ext(s1));
+      addStroke(m, { d: dOf(rc.route, a, b), w: 2 * (rc.r + 1) * KS, px: 2.4, cap: "butt" }, [a, b]);
+      m.gap.wide = 1;
+    }
+    let corner = null;
+    if (treat === "corner" || treat === "together") {
+      // the nearer one's bend at the run's end nearer its own end on the device (the fibre's corner below the optic)
+      const tip = (rc.ends ?? []).findIndex((e) => e?.device && (far.ends ?? []).some((q) => q?.device === e.device));
+      const sEnd = tip === 1 ? s1 : s0;
+      const [ba, bb] = bendAround(rc.route, sEnd);
+      const a = Math.max(0, Math.min(ba, treat === "corner" ? s0 : sEnd) - 0.5 / perAt(rc, ba));
+      const b = Math.min(rc.total, Math.max(bb, treat === "corner" ? s1 : sEnd) + 0.5 / perAt(rc, bb));
+      corner = { a, b, sEnd };
+      // The lead is cut across (square to itself) over the stretch where any of its cross-section comes within the
+      // fibre's corner footprint grown by the lead's width and CORNER_CLEAR (wN + 2 wF + CORNER_CLEAR from the fibre's
+      // centre line over the bend arc): the corner sits in the middle of an obvious break, the cut ends stand clear
+      // of the fibre by more than the lead's width (2-5 screen px more at 8-16x), and each is stroked as an edge.
+      const arc = G.cut(rc.route, a, b).map(at);
+      const distArc = (q) => {
+        let best = Infinity;
+        for (let i = 0; i + 1 < arc.length; i++) {
+          const ex = arc[i + 1][0] - arc[i][0], ey = arc[i + 1][1] - arc[i][1];
+          const L2 = ex * ex + ey * ey;
+          const u = L2 > 1e-12 ? Math.max(0, Math.min(1, ((q[0] - arc[i][0]) * ex + (q[1] - arc[i][1]) * ey) / L2)) : 0;
+          best = Math.min(best, Math.hypot(q[0] - arc[i][0] - ex * u, q[1] - arc[i][1] - ey * u));
+        }
+        return best;
+      };
+      const reach = wN + 2 * wF + CORNER_CLEAR;
+      const [f0, f1_] = m.span[m.far];
+      const fMid = (f0 + f1_) / 2;
+      const inCut = (sf) => {
+        const q = G.cut(far.route, Math.max(0, sf - 0.3), Math.min(far.total, sf + 0.3)).map(at);
+        const c = at(G.pointAlong(far.route, sf));
+        const d = [q[q.length - 1][0] - q[0][0], q[q.length - 1][1] - q[0][1]];
+        const L = Math.hypot(...d) || 1;
+        const n = [-d[1] / L, d[0] / L];
+        return [-1, -0.5, 0, 0.5, 1].some((f) => distArc([c[0] + n[0] * f * wF, c[1] + n[1] * f * wF]) < reach);
+      };
+      // the stretch around the far cable's closest approach to the corner
+      let sBest = fMid, dBest = Infinity;
+      for (let sf = Math.max(0, fMid - 80); sf <= Math.min(far.total, fMid + 80); sf += 0.5) {
+        const dd = distArc(at(G.pointAlong(far.route, sf)));
+        if (dd < dBest) (dBest = dd), (sBest = sf);
+      }
+      let ca = sBest, cb = sBest;
+      while (ca > 0 && inCut(ca - 0.25)) ca -= 0.25;
+      while (cb < far.total && inCut(cb + 0.25)) cb += 0.25;
+      if (cb - ca > 0.1) {
+        const list = strokesOf.get(m.far) ?? strokesOf.set(m.far, []).get(m.far);
+        list.push({ near: m.near, d: dOf(far.route, ca, cb), w: 2 * wF * 1.15, px: 2.4, cap: "butt", own: true });
+      }
+      gapRuns.set(`${m.near}|${m.far}`, [...(gapRuns.get(`${m.near}|${m.far}`) ?? []), [a, b]]);
+      m.gap.corner = [f1(a), f1(b)];
+      m.gap.lead_cut_mm = [f1(ca), f1(cb)];
+    }
+    if (treat === "together") {
+      // the lead's strip beside the fibre along the run: as wide as the farthest strip, to where the lead's leg leaves
+      const strips = m.pairs.map((q) => (q[2] + wF - wN) / KS);
+      const wide = Math.max(0, Math.max(...strips) + 0.3);
+      // the leg: the far route's first straight beyond the run's other end, at an angle to the run (over 45 degrees)
+      const legEnd = corner.sEnd === s0 ? s1 : s0;
+      const [f0, f1_] = m.span[m.far];
+      // the far cable's arc length at the run's leg end (the sample nearest that end), and which way its leg lies
+      const fEnd = m.pairs.reduce((x, q) => (Math.abs(q[0] - legEnd) < Math.abs(x[0] - legEnd) ? q : x))[1];
+      const dirAt = (x, s) => { const q = G.cut(x.route, Math.max(0, s - 1), Math.min(x.total, s + 1)).map(at); const d = [q[q.length - 1][0] - q[0][0], q[q.length - 1][1] - q[0][1]]; const L = Math.hypot(...d) || 1; return [d[0] / L, d[1] / L]; };
+      const runDir = dirAt(rc, (s0 + s1) / 2);
+      const step = fEnd >= (f0 + f1_) / 2 ? 1 : -1; // (away from the run)
+      let legS = null;
+      for (let t = 0; t < 120; t += 0.5) {
+        const s = fEnd + step * t;
+        if (s < 0 || s > far.total) break;
+        const d = dirAt(far, s);
+        if (Math.abs(d[0] * runDir[0] + d[1] * runDir[1]) < Math.cos(Math.PI / 4)) { legS = s; break; }
+      }
+      let sLeg = legEnd;
+      if (legS !== null) {
+        // where the leg's inner outline (its centre line offset toward the run by the lead's radius) meets the fibre's
+        // centre line: the leg's straight extended back across the fibre
+        const P0 = at(G.pointAlong(far.route, legS));
+        const ld = dirAt(far, legS + step * 2);
+        const sin = Math.abs(ld[0] * runDir[1] - ld[1] * runDir[0]) || 1;
+        // the side of the leg the run lies on (toward the corner)
+        const toward = corner.sEnd === s0 ? -1 : 1;
+        let best = null;
+        const pts = G.cut(rc.route, Math.min(s0, s1) - 5, Math.max(s0, s1) + 40);
+        let acc = Math.max(0, Math.min(s0, s1) - 5);
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const A_ = at(pts[i]), B_ = at(pts[i + 1]);
+          const L3 = len3(sub3(pts[i + 1], pts[i]));
+          // intersect segment A_B_ with the line through P0 along ld
+          const ex = B_[0] - A_[0], ey = B_[1] - A_[1];
+          const den = ex * ld[1] - ey * ld[0];
+          if (Math.abs(den) > 1e-9) {
+            const u = ((P0[0] - A_[0]) * ld[1] - (P0[1] - A_[1]) * ld[0]) / den;
+            if (u >= 0 && u <= 1 && !best) best = acc + u * L3;
+          }
+          acc += L3;
+        }
+        if (best !== null) sLeg = best + (toward * wF) / sin / perAt(rc, best);
+      }
+      const [a, b] = corner.sEnd === s0 ? [s0, sLeg] : [sLeg, s1];
+      addStroke(m, { d: dOf(rc.route, a, b), w: 2 * (rc.r + wide) * KS, px: 2.4, cap: "butt" }, [Math.min(a, b), Math.max(a, b)]);
+      m.gap.wide = Math.round(wide * 100) / 100;
+      m.gap.strip = [f1(Math.min(a, b)), f1(Math.max(a, b))];
+    }
+  }
+  // the farther cable's chunks the strokes reach (their screen boxes meet a stroke's box, grown by its width)
+  const boxOfD = (d, grow) => {
+    const nums = d.slice(1).split("L").map((q) => q.split(" ").map(Number));
+    return [Math.min(...nums.map((q) => q[0])) - grow, Math.min(...nums.map((q) => q[1])) - grow, Math.max(...nums.map((q) => q[0])) + grow, Math.max(...nums.map((q) => q[1])) + grow];
+  };
+  const chunkBox = (it) => {
+    const tube = it.shapes?.[0];
+    const q = (tube?.points ?? []).map(at);
+    if (!q.length) return null;
+    const rr = Math.max(...(tube.radii ?? [0])) * KS + 3;
+    return [Math.min(...q.map((v) => v[0])) - rr, Math.min(...q.map((v) => v[1])) - rr, Math.max(...q.map((v) => v[0])) + rr, Math.max(...q.map((v) => v[1])) + rr].map((v) => Math.round(v * 10) / 10);
+  };
+  const meetBox = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+  const itemByName = new Map(R.items.map((it) => [it.name, it]));
+  for (const [farId, list] of strokesOf) {
+    for (const [, , name] of chunkSpansOf.get(farId) ?? []) {
+      const it = itemByName.get(name);
+      const cb = it && chunkBox(it);
+      if (!cb) continue;
+      for (const x of list) {
+        if (!meetBox(cb, boxOfD(x.d, x.w / 2 + 3))) continue;
+        const nears = masked.get(name) ?? masked.set(name, []).get(name);
+        if (!nears.includes(x.near)) nears.push(x.near);
+      }
     }
   }
   // One mask per masked chunk, its region the chunk's own screen box (padded by 3 viewBox px, more than its outline
   // stroke at 1x): a mask region as large as the view makes the browser composite a view-sized layer per masked
   // chunk (Fig 2 at 4x: 0.2-0.5 s a frame). Every chunk of one cable gets the same strokes, so a chunk joint does not
-  // show in the cut.
+  // show in the cut. The cut edges: the same strokes in the chunk, wider by two line widths, in the tube's edge tone,
+  // clipped to its body (a clip path of its own body path), so the mask leaves one line along each cut.
   const maskDefs = [];
   const maskOf = new Map(); // chunk name -> mask id
+  const widthOf = (x, extra = "") => `calc(${x.w.toFixed(3)}px + (${x.px}px${extra}) / var(--pc-s,.7))`;
   for (const it of R.items) {
     if (!masked.has(it.name)) continue;
-    const tube = it.shapes?.[0];
-    const q = (tube?.points ?? []).map(at);
-    if (!q.length) continue;
-    const rr = Math.max(...(tube.radii ?? [0])) * KS + 3;
-    const box = [Math.min(...q.map((v) => v[0])) - rr, Math.min(...q.map((v) => v[1])) - rr, Math.max(...q.map((v) => v[0])) + rr, Math.max(...q.map((v) => v[1])) + rr].map((v) => Math.round(v * 10) / 10);
-    const list = (strokesOf.get(it.route) ?? []).filter((x) => masked.get(it.name).includes(x.near));
-    // the stroke in viewBox units: the tube part scales with the zoom, the 2.4 screen px do not (--pc-s: screen px per
-    // viewBox px, set by the page); vector-effect none, as a mask's content is drawn in the masked element's space
-    const paths = list.map((x) => `<path d="${x.d}" style="fill:none;stroke:#000;stroke-width:calc(${x.w.toFixed(3)}px + 2.4px / var(--pc-s,.7));stroke-linecap:butt;stroke-linejoin:round;vector-effect:none"/>`).join("");
+    const box = chunkBox(it);
+    if (!box) continue;
+    const list = (strokesOf.get(it.route) ?? []).filter((x) => masked.get(it.name).includes(x.near) && meetBox(box, boxOfD(x.d, x.w / 2 + 3)));
+    if (!list.length) continue;
+    // the stroke in viewBox units; vector-effect none, as a mask's content is drawn in the masked element's space
+    const paths = list.map((x) => `<path d="${x.d}" style="fill:none;stroke:#000;stroke-width:${widthOf(x)};stroke-linecap:${x.cap};stroke-linejoin:round;vector-effect:none"/>`).join("");
     const id = maskId(it.name);
     const [x0, y0, x1, y1] = box;
     const wh = `x="${x0}" y="${y0}" width="${f2(x1 - x0)}" height="${f2(y1 - y0)}"`;
     maskDefs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" ${wh}><rect ${wh} style="fill:#fff;stroke:none"/>${paths}</mask>`);
     maskOf.set(it.name, id);
     it.attrs += ` mask="url(#${id})"`;
+    // the cut edges
+    const bodyId = `${id}-b`;
+    if (/<path class="tb-body"/.test(it.svg)) {
+      it.svg = it.svg.replace(/<path class="tb-body"/, `<path id="${bodyId}" class="tb-body"`);
+      // along a cut's sides (a stroke along the nearer cable, across the farther one): the stroke, wider by two line
+      // widths; across a butt end (a cut square across the farther cable, or a stroke's end on it): a line on the end,
+      // two line widths wide (the mask takes the inner one), long enough to span the tube (the clip trims it)
+      const ends = (x) => {
+        if (x.cap !== "butt") return "";
+        const q = x.d.slice(1).split("L").map((t) => t.split(" ").map(Number));
+        if (q.length < 2) return "";
+        const L = x.w + 3;
+        return [[q[0], q[1]], [q[q.length - 1], q[q.length - 2]]].map(([p0, p1]) => {
+          const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+          const l = Math.hypot(dx, dy) || 1;
+          const n = [-dy / l, dx / l];
+          return `<path class="pc-cut" d="M${f2(p0[0] - (n[0] * L) / 2)} ${f2(p0[1] - (n[1] * L) / 2)}L${f2(p0[0] + (n[0] * L) / 2)} ${f2(p0[1] + (n[1] * L) / 2)}" style="stroke-width:calc(2 * var(--anatomy-weight));stroke-linecap:butt;vector-effect:non-scaling-stroke"/>`;
+        }).join("");
+      };
+      const edges = list.map((x) => (x.own ? "" : `<path class="pc-cut" d="${x.d}" style="stroke-width:${widthOf(x, " + 2 * var(--anatomy-weight)")};stroke-linecap:${x.cap};vector-effect:none"/>`) + ends(x)).join("");
+      it.svg += `<clipPath id="${id}-c"><use href="#${bodyId}"/></clipPath><g class="pc-cuts" clip-path="url(#${id}-c)">${edges}</g>`;
+    }
   }
   stats.gapRuns = gapRuns;
   stats.gapMasks = { cables: strokesOf.size, chunks: masked.size, strokes: [...strokesOf.values()].reduce((acc, l) => acc + l.length, 0) };
@@ -2445,6 +2630,14 @@ export function buildView(M, view) {
     const thin = thinOverlaps(list, P, { skip }).filter((p) => !known.has(`${p.a}|${p.b}`) && Math.max(p.front[0].area, p.front[1].area) >= overlaps.least);
     overlaps.pairs.push(...thin);
     stats.thinPairs = thin.length;
+    // the same for two chunks of different cables (not loom-mates, not neighbours on one run) whose outlines overlap by
+    // less than the raster sees (tubeOverlaps: both tubes ray-cast exactly where both silhouettes cover a point): without
+    // a rule of their own, two chunks pushed in front of one solid tie and are drawn in item order, the farther one over
+    // the nearer one where they cross
+    const tubes = tubeOverlaps(list, P, { skip }).filter((p) => !known.has(`${p.a}|${p.b}`) && Math.max(p.front[0].area, p.front[1].area) >= overlaps.least);
+    overlaps.pairs.push(...tubes);
+    for (const p of tubes) known.add(`${p.a}|${p.b}`);
+    stats.tubePairs = tubes.length;
     // a parallel run's nearer chunks in front of the farther ones where they meet (their outlines overlap by less than
     // the raster sees, and the nearer one must be drawn over the gap cut out of the farther one): one pair per chunk
     // pair met, its area the overlap of the two outlines plus the gap's reach (1 px), 0.5 px of run per sample
@@ -2519,7 +2712,7 @@ export function buildView(M, view) {
       if (rc.route.some((q) => [0, 1, 2].every((kk) => q[kk] >= lo[kk] && q[kk] <= hi[kk]))) links.push([rc.c.id, cm.id]);
     }
   }
-  return { P, R, width, height, body, stats, drawn, settled, routes, looms, links, crowd: looms.pairs.map(([a, b]) => [a, b]), parallel: { lines: meetLines, gaps: gapRuns, masked, chunkAt } };
+  return { P, R, width, height, body, stats, drawn, settled, routes, looms, links, crowd: looms.pairs.map(([a, b]) => [a, b]), parallel: { lines: meetLines, gaps: gapRuns, masked, chunkAt, treatOf } };
 
 }
 

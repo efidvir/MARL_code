@@ -40,6 +40,7 @@ import { load } from "./model.mjs";
 import { buildView } from "./geometry.mjs";
 import { auditView, UNIT, CROWD_DEPTH_MM } from "./audit_run.mjs";
 import { pageOf } from "./page.mjs";
+import { pageProbe } from "./page_probe.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "..", "..", "out");
@@ -107,6 +108,8 @@ function summarize(view, V) {
     // the parallel-run gaps: masks on the farther cables' own chunks (cables masked, chunks masked, strokes)
     gap_masks: V.stats.gapMasks ?? null,
     audit: V.audit ?? null,
+    // (the audit's wrong cable/cable samples, for the page probe; not written to the manifest)
+    tubeWrong: V.tubeWrong ?? [],
   };
 }
 let cached = null;
@@ -150,7 +153,8 @@ for (const view of VIEWS) {
   console.log(`${view.key}: az ${view.azimuth} el ${view.elevation} · ${V.width} x ${V.height} · ${(V.P.scale * Math.sqrt(1.6)).toFixed(3)} px/mm · ${V.R.items.length} painter's items · ${V.R.solids.length} solids · ${V.R.tubes.length} tube runs · ${V.stats.cables} cables · ${V.stats.looms.length} looms · settle ${V.stats.settleSeconds}s · ${((Date.now() - t) / 1000).toFixed(1)} s`);
   if (auditing) {
     failed += res.count;
-    V.audit = { failures: res.count, times: res.times, crowding_excused: res.excused.map((c) => ({ a: c.a, b: c.b, where: c.where, gap_px: Math.round(c.gap * 100) / 100, depth_mm: Math.round(c.depth * 10) / 10, screen: c.screen.map((v) => Math.round(v * 10) / 10), review: c.review })), crowding_not_reviewed: res.excused.filter((c) => !c.review).length + res.parallelNotReviewed, parallel_runs: res.parallel.map((x) => ({ kind: x.kind, near: x.near, far: x.far, px: Math.round(x.len * 10) / 10, depth_mm: Math.round(x.depth), far_shown: Math.round(x.shown * 100) / 100, hidden: x.hidden || undefined, gapped: x.gapped, review: x.review ?? undefined })), gap_probe_problems: res.result.gapProbe?.length ?? 0 };
+    V.tubeWrong = res.tubeWrong;
+    V.audit = { failures: res.count, times: res.times, crowding_excused: res.excused.map((c) => ({ a: c.a, b: c.b, where: c.where, gap_px: Math.round(c.gap * 100) / 100, depth_mm: Math.round(c.depth * 10) / 10, screen: c.screen.map((v) => Math.round(v * 10) / 10), review: c.review })), crowding_not_reviewed: res.excused.filter((c) => !c.review).length + res.parallelNotReviewed, parallel_runs: res.parallel.map((x) => ({ kind: x.kind, near: x.near, far: x.far, px: Math.round(x.len * 10) / 10, depth_mm: Math.round(x.depth), far_shown: Math.round(x.shown * 100) / 100, hidden: x.hidden || undefined, treat: x.hidden ? undefined : x.treat, gapped: x.gapped, ordered: x.ordered || undefined, review: x.review ?? undefined })), gap_probe_problems: res.result.gapProbe?.length ?? 0 };
     console.log(`${view.key}: ${res.count ? `audit failed: ${res.count} problems` : "audit passed"}`);
   }
   built.push(summarize(view, V));
@@ -311,6 +315,16 @@ for (const theme of ["dark", "light"]) {
   writeFileSync(join(outDir, name), page);
   pageInfo[theme] = { file: name, bytes: Buffer.byteLength(page) };
   console.log("wrote", name, `${(Buffer.byteLength(page) / 1024 / 1024).toFixed(2)} MB`);
+}
+// the page probe (page_probe.mjs): what the written page shows and picks, in the browser: a farther cable drawn on top
+// of a nearer one where the eye sees it, and a chunk its gap mask cuts away answering the hover, a click or the hidden
+// check. Each counts as a failure.
+if (auditing) {
+  console.log("-- page probe (light page, headless Chromium) --");
+  const probe = await pageProbe(join(outDir, pageInfo.light.file), built.map((v) => ({ key: v.key, tubeWrong: v.tubeWrong })));
+  failed += probe.failures;
+  manifest.audit.failures = failed;
+  manifest.audit.page_probe = probe;
 }
 manifest.page = { ...pageInfo, part_numbers: M.parts.length, part_numbers_short: nMissing, caption: CAPTION, rule: RULE, data_line: DATE_LINE };
 manifest.precision = { device_mm: devMm, route_axis_mm: axisMm, route_bent_mm: bentMm, note: "device: each device's drawn body against its twin box (a shelf against the platform part of its twin slot: views[].device_precision_mm platform_mm / clear_above_mm); route_axis: the eased polyline before its bends against the twin polyline; route_bent: the drawn centre line with its bends; both against the twin's own polyline (consecutive duplicate points dropped, its back-and-forth spikes kept, though the drawing drops them: route_spikes_removed), two-sided (Hausdorff), per cable in views[].route_deviation_mm; a lead cut away with the wall in a view (views[].wall_cut_away: kept_height_mm is the height span of the wall section kept, lead_drawn_to_height_mm the height the lead is drawn up to, both heights above the floor, twin y, not lengths along the lead) against the same part of its twin polyline (its points below that height)" };

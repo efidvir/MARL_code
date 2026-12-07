@@ -241,9 +241,137 @@ export function thinOrder(items, P, { least = 0.25, pairs = null } = {}) {
     if (wrong.area < least) continue;
     const front = items[aFirst ? pair.a : pair.b];
     const back = items[aFirst ? pair.b : pair.a];
-    problems.push({ front: front.name, back: back.name, area: wrong.area, against: pair.front[aFirst ? 1 : 0].area, depth: wrong.depth, at: wrong.at });
+    problems.push({ front: front.name, back: back.name, area: wrong.area, against: pair.front[aFirst ? 1 : 0].area, depth: wrong.depth, at: wrong.at, ...(wrong.pts ? { pts: wrong.pts } : {}) });
   }
   return problems.sort((x, y) => y.area - x.area);
+}
+
+// Thin cable/cable overlaps. The same blind spot between two cable chunks: two cables that cross at a shallow angle, or
+// run side by side with their outlines overlapping by a sliver, overlap by less than the kit's raster sees, so the pair
+// gets no order rule and keeps its starting order (the depth of each chunk's middle) or whatever the rules against a
+// third item make of it: two chunks both pushed in front of one shelf lip end up with one key and are drawn in item
+// order, the farther one over the nearer one where they cross (F006 over F001 at the W1-CORE optic, F018 over G005 by
+// 80 mm in Fig 2). tubeOverlaps samples every chunk against every other cable's chunk (not a loom-mate, not the
+// next chunk of its own run): inside the first chunk's silhouette every `spacing` px along it and at seven offsets
+// across it, where the other chunk's silhouette covers the point too, the view ray is cut with both tubes exactly (each
+// segment a capsule) and the nearer surface is in front where it is nearer by more than `tol` mm. Kit pair form, areas
+// in px², as thinOverlaps; geometry.mjs hands the pairs the raster missed to the solver and the depth check covers
+// them; tubeOrder() checks the final order against every sampled pair.
+function capsuleHit(ro, rd, pa, pb, r) {
+  const ba = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
+  const oa = [ro[0] - pa[0], ro[1] - pa[1], ro[2] - pa[2]];
+  const baba = dot(ba, ba);
+  const bard = dot(ba, rd);
+  const baoa = dot(ba, oa);
+  const rdoa = dot(rd, oa);
+  const oaoa = dot(oa, oa);
+  const a = baba - bard * bard;
+  const sphere = (q) => {
+    const oc = [ro[0] - q[0], ro[1] - q[1], ro[2] - q[2]];
+    const b = dot(rd, oc);
+    const h = b * b - (dot(oc, oc) - r * r);
+    return h > 0 ? -b - Math.sqrt(h) : Infinity;
+  };
+  if (a < 1e-9 * Math.max(baba, 1e-12)) return Math.min(sphere(pa), sphere(pb));
+  const b = baba * rdoa - baoa * bard;
+  const c = baba * oaoa - baoa * baoa - r * r * baba;
+  const h = b * b - a * c;
+  if (h < 0) return Infinity;
+  const t = (-b - Math.sqrt(h)) / a;
+  const y = baoa + t * bard;
+  if (y > 0 && y < baba) return t;
+  return sphere(y <= 0 ? pa : pb);
+}
+export function tubeOverlaps(items, P, { skip = () => false, tol = 0.5, spacing = 0.2, keep = 0 } = {}) {
+  const cam = A.cameraBasis(P);
+  const flat = (p) => [cam.origin[0] + dot(p, cam.R) * cam.k, cam.origin[1] + dot(p, cam.D) * cam.k];
+  const FAR = 1e5;
+  const rd = [-cam.V[0], -cam.V[1], -cam.V[2]];
+  // the depth (along V, larger is nearer) where the view ray through screen (x, y) first meets one of the segments
+  const depthAt = (segs, x, y) => {
+    const a = (x - cam.origin[0]) / cam.k;
+    const b = (y - cam.origin[1]) / cam.k;
+    const ro = [cam.R[0] * a + cam.D[0] * b + cam.V[0] * FAR, cam.R[1] * a + cam.D[1] * b + cam.V[1] * FAR, cam.R[2] * a + cam.D[2] * b + cam.V[2] * FAR];
+    let best = Infinity;
+    for (const g of segs) best = Math.min(best, capsuleHit(ro, rd, g.a, g.b, g.r));
+    return best === Infinity ? null : FAR - best;
+  };
+  const inside = (g, x, y) => {
+    const ex = g.sb[0] - g.sa[0];
+    const ey = g.sb[1] - g.sa[1];
+    const L2 = ex * ex + ey * ey;
+    const u = L2 > 1e-12 ? Math.max(0, Math.min(1, ((x - g.sa[0]) * ex + (y - g.sa[1]) * ey) / L2)) : 0;
+    return Math.hypot(x - (g.sa[0] + ex * u), y - (g.sa[1] + ey * u)) < g.r * cam.k;
+  };
+  const chunks = [];
+  items.forEach((item, index) => {
+    if (!isChunk(item)) return;
+    const tube = item.shapes[0];
+    const segs = [];
+    for (let i = 0; i + 1 < tube.points.length; i++) segs.push({ a: tube.points[i], b: tube.points[i + 1], sa: flat(tube.points[i]), sb: flat(tube.points[i + 1]), r: (tube.radii[i] + tube.radii[i + 1]) / 2 });
+    chunks.push({ item, index, segs, at: chunks.length });
+  });
+  const CELL = 6;
+  const grid = new Map();
+  for (const ch of chunks)
+    for (const g of ch.segs) {
+      const pad = g.r * cam.k;
+      for (let gx = Math.floor((Math.min(g.sa[0], g.sb[0]) - pad) / CELL); gx <= Math.floor((Math.max(g.sa[0], g.sb[0]) + pad) / CELL); gx++)
+        for (let gy = Math.floor((Math.min(g.sa[1], g.sb[1]) - pad) / CELL); gy <= Math.floor((Math.max(g.sa[1], g.sb[1]) + pad) / CELL); gy++) {
+          const key = `${gx},${gy}`;
+          const list = grid.get(key) ?? grid.set(key, []).get(key);
+          if (list[list.length - 1]?.ch !== ch) list.push({ ch, segs: [] });
+          list[list.length - 1].segs.push(g);
+        }
+    }
+  const across = [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9];
+  const found = new Map();
+  const skipped = new Map();
+  for (const A_ of chunks) {
+    A_.segs.forEach((g, gi) => {
+      const L = Math.hypot(g.sb[0] - g.sa[0], g.sb[1] - g.sa[1]);
+      const n = Math.max(1, Math.ceil(L / spacing));
+      const nx = L > 1e-9 ? -(g.sb[1] - g.sa[1]) / L : 0;
+      const ny = L > 1e-9 ? (g.sb[0] - g.sa[0]) / L : 1;
+      const own = A_.segs.slice(Math.max(0, gi - 1), gi + 2);
+      const cell = Math.max(L / n, 0.05) * ((2 * g.r * cam.k) / across.length);
+      for (let j = 0; j < n; j++) {
+        const t = (j + 0.5) / n;
+        const sx = g.sa[0] + (g.sb[0] - g.sa[0]) * t;
+        const sy = g.sa[1] + (g.sb[1] - g.sa[1]) * t;
+        for (const f of across) {
+          const x = sx + nx * f * g.r * cam.k;
+          const y = sy + ny * f * g.r * cam.k;
+          for (const { ch: B_, segs } of grid.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) ?? []) {
+            if (B_.at <= A_.at) continue; // each pair once, sampled from the earlier item
+            const sk = `${A_.at}|${B_.at}`;
+            if (skipped.get(sk) ?? skipped.set(sk, skip(A_.item, B_.item)).get(sk)) continue;
+            const hits = segs.filter((q) => inside(q, x, y));
+            if (!hits.length) continue;
+            const dA = depthAt(own, x, y);
+            const dB = depthAt(hits, x, y);
+            if (dA === null || dB === null) continue;
+            const side = dA > dB + tol ? 0 : dB > dA + tol ? 1 : -1; // 0: the earlier item in front
+            if (side < 0) continue;
+            const id = `${A_.index}|${B_.index}`;
+            const e = found.get(id) ?? found.set(id, { state: 0, a: A_.index, b: B_.index, thin: true, tube: true, front: [{ all: 0, inner: 0, area: 0, depth: 0, at: null }, { all: 0, inner: 0, area: 0, depth: 0, at: null }] }).get(id);
+            const reg = e.front[side];
+            reg.all++;
+            reg.area += cell;
+            if (Math.abs(dA - dB) > reg.depth) (reg.depth = Math.abs(dA - dB)), (reg.at = [x, y]);
+            // (keep: the first `keep` sample points of each side, for the page probe)
+            if (keep && (reg.pts ??= []).length < keep) reg.pts.push([Math.round(x * 100) / 100, Math.round(y * 100) / 100, Math.round(Math.abs(dA - dB) * 10) / 10]);
+          }
+        }
+      }
+    });
+  }
+  return [...found.values()];
+}
+// The probe: every sampled chunk/chunk pair whose final painter's order puts the farther one over the nearer one over
+// at least `least` px²
+export function tubeOrder(items, P, { least = 0.25, pairs = null, keep = 0 } = {}) {
+  return thinOrder(items, P, { least, pairs: pairs ?? tubeOverlaps(items, P, { skip: skipOf, keep }) });
 }
 
 // Parallel runs. The kit's crowding looks at the bends and ends of each line; two cables that run side by side on
@@ -501,31 +629,38 @@ export function farShown(runs, lines, items, P, { across = [-0.75, -0.25, 0.25, 
   }
   return runs;
 }
-// The check. A run whose farther line shows (farShown) needs a gap: the farther line's painter's items at the run
-// (chunkAt(id, s) -> the item name there) carry the mask that cuts the nearer line's outline, widened, out of them
-// (masked: item name -> the ids of the nearer lines its mask cuts; gaps: '<near>|<far>' -> [[s0, s1]] along the nearer
-// line, the stretch the mask's stroke covers), and the nearer line is drawn after the farther one wherever they meet.
-// A run whose farther line is covered over its whole length (shown 0) needs neither. A shown run that is not gapped
-// fails; every shown run needs a review in an 8x crop (crowd_review.json, '<near> ∥ <far> @ parallel' or '@ bend'),
-// or it is listed NOT REVIEWED (not a failure: a new scene still builds).
-export function parallelCheck(runs, items, { gaps = new Map(), masked = new Map(), chunkAt = () => null, review = {} } = {}) {
+// The check. A run whose farther line shows (farShown) is treated by what it is (geometry.mjs treatOf): two cables side
+// by side along a straight ('order') need the nearer line drawn over the farther one wherever they meet, and no cut;
+// a crossing at a bend ('cross'), a fibre's corner on a lead from the same device ('corner') and a data cable and a
+// power lead running together from one device ('together') need a gap: the farther line's painter's items there
+// (chunkAt(id, s) -> the item name there) carry the mask that cuts the nearer line out of them (masked: item name -> the
+// ids of the nearer lines its mask cuts; gaps: '<near>|<far>' -> [[s0, s1]] along the nearer line, the stretches the
+// mask's strokes cover; a crossing's covers the whole run), and the nearer line drawn after the farther one. A run
+// whose farther line is covered over its whole length (shown 0) needs neither. A shown run that is neither gapped nor
+// ordered fails, as does one drawn under the farther line; every shown run needs a review in an 8x crop
+// (crowd_review.json, '<near> ∥ <far> @ parallel' or '@ bend'), or it is listed NOT REVIEWED (not a failure: a new
+// scene still builds).
+export function parallelCheck(runs, items, { gaps = new Map(), masked = new Map(), chunkAt = () => null, review = {}, treatOf = () => "cross" } = {}) {
   const order = items.map((item, index) => ({ index, key: item.key })).sort((x, y) => x.key - y.key || x.index - y.index);
   const rank = new Map();
   order.forEach(({ index }, position) => rank.set(items[index].name, position));
   const out = [];
   for (const run of runs) {
     const [s0, s1] = run.span[run.near];
+    const treat = treatOf(run);
     const hidden = !(run.shown > 0);
-    const spanned = (gaps.get(`${run.near}|${run.far}`) ?? []).some(([a, b]) => a <= s0 + 0.5 && b >= s1 - 0.5);
-    const gapped = !hidden && spanned && run.pairs.every(([, sf]) => { const b = chunkAt(run.far, sf); return !b || (masked.get(b) ?? []).includes(run.near); });
+    const cuts = gaps.get(`${run.near}|${run.far}`) ?? [];
+    const spanned = treat === "cross" ? cuts.some(([a, b]) => a <= s0 + 0.5 && b >= s1 - 0.5) : cuts.length > 0;
+    const gapped = !hidden && treat !== "order" && spanned && run.pairs.every(([, sf]) => { const b = chunkAt(run.far, sf); return !b || (masked.get(b) ?? []).includes(run.near); });
+    const ordered = !hidden && treat === "order";
     const wrong = new Set();
-    if (gapped)
+    if (gapped || ordered)
       for (const [sn, sf] of run.pairs) {
         const a = chunkAt(run.near, sn);
         const b = chunkAt(run.far, sf);
         if (a && b && rank.has(a) && rank.has(b) && rank.get(a) < rank.get(b)) wrong.add(`${a} under ${b}`);
       }
-    out.push({ ...run, hidden, gapped, wrong: [...wrong], review: review[`${run.near} ∥ ${run.far} @ ${run.kind}`] ?? null });
+    out.push({ ...run, treat, hidden, gapped, ordered, wrong: [...wrong], review: review[`${run.near} ∥ ${run.far} @ ${run.kind}`] ?? null });
   }
   return out;
 }
@@ -607,22 +742,33 @@ export function auditView(R, P, { crowd = [], cover = [], allow = [], links: ext
   result.thin = thin;
   log(`thin-overlap order (cable chunks against convex solids, sampled every 0.2 px; ${overlaps.pairs.filter((p) => p.thin).length} thin pairs in the solve): ${thin.length} problem${thin.length === 1 ? "" : "s"}`);
   for (const t of thin.slice(0, 40)) log(`  ${t.back} drawn over ${t.front}: ${t.area.toFixed(2)} px² where ${t.front} is ${t.depth.toFixed(1)} mm nearer, at screen ${t.at.map((v) => v.toFixed(1)).join(",")}`);
+  // the same between cable chunks (see tubeOverlaps): every pair of chunks of different cables (not loom-mates, not
+  // neighbours on one run) whose silhouettes overlap, both tubes ray-cast exactly; listed (the kit's depth check above
+  // fails the pairs in the solve; what shows on the page is the page probe's: build.mjs pageProbe), and every wrong
+  // sample kept for the page probe, which looks at each in the browser (is the farther chunk on top there, outside its
+  // own gap mask?)
+  const tubePairs = time("tube", () => tubeOverlaps(items, P, { skip: skipOf, keep: 40 }), []);
+  const tube = thinOrder(items, P, { pairs: tubePairs });
+  const tubeWrong = thinOrder(items, P, { least: 0, pairs: tubePairs });
+  result.tube = tube;
+  log(`thin cable/cable order (chunks of different cables, both ray-cast, sampled every 0.2 px; ${overlaps.pairs.filter((p) => p.tube).length} such pairs in the solve, ${tubePairs.length} overlapping pairs sampled): ${tube.length} over 0.25 px², ${tubeWrong.length} with any wrong sample (each looked at in the page probe)`);
+  for (const t of tube.slice(0, 20)) log(`  ${t.back} drawn over ${t.front}: ${t.area.toFixed(2)} px² where ${t.front} is ${t.depth.toFixed(1)} mm nearer, at screen ${t.at.map((v) => v.toFixed(1)).join(",")}`);
   // the parallel-run test (see parallelRuns): each run gapped and its nearer line drawn over the farther one, or reviewed
-  const runs = parallel ? time("parallel", () => parallelCheck(farShown(parallelRuns(parallel.lines, P), parallel.lines, items, P), items, { gaps: parallel.gaps, masked: parallel.masked, chunkAt: parallel.chunkAt, review }), []) : [];
+  const runs = parallel ? time("parallel", () => parallelCheck(farShown(parallelRuns(parallel.lines, P), parallel.lines, items, P), items, { gaps: parallel.gaps, masked: parallel.masked, chunkAt: parallel.chunkAt, treatOf: parallel.treatOf, review }), []) : [];
   result.parallel = runs;
   const misordered = runs.filter((x) => x.wrong.length);
   // every run whose farther cable shows is looked at in an 8x crop (gapped or not); one with no review is listed
   const unreviewedRuns = runs.filter((x) => !x.hidden && !x.review);
   const shownRuns = runs.filter((x) => !x.hidden);
-  log(`parallel runs and bend crossings (cables of different looms ${CROWD_DEPTH_MM} mm or more apart in depth, their outlines overlapping on screen over more than 6 px along a straight, or where one of them bends): ${runs.filter((x) => x.kind === "parallel").length} + ${runs.filter((x) => x.kind === "bend").length}, ${runs.filter((x) => x.hidden).length} with the farther cable covered by something else over the whole run (no gap), ${runs.filter((x) => x.gapped).length} gapped (the nearer one's outline, widened, masked out of the farther one), ${shownRuns.length - unreviewedRuns.length} of the ${shownRuns.length} shown runs reviewed at 8x (crowd_review.json), ${unreviewedRuns.length} not reviewed; ${runs.filter((x) => !x.hidden && !x.gapped).length} shown but not gapped; ${misordered.length} gapped but drawn under the farther one`);
-  for (const x of runs.filter((y) => (!y.hidden && (!y.gapped || !y.review)) || y.wrong.length)) log(`  ${x.wrong.length ? "MISORDERED  " : x.review ? "reviewed    " : "NOT REVIEWED"} ${x.near} ∥ ${x.far} @ ${x.kind}${x.gapped ? " (gapped)" : " (not gapped)"}   ${x.len.toFixed(1)} px, ${x.depth.toFixed(0)} mm apart in depth, at screen ${x.at.map((v) => v.toFixed(1)).join(",")}${x.wrong.length ? `   (${x.wrong.slice(0, 3).join(", ")})` : x.review ? `   (${x.review})` : ""}`);
+  log(`parallel runs and bend crossings (cables of different looms ${CROWD_DEPTH_MM} mm or more apart in depth, their outlines overlapping on screen over more than 6 px along a straight, or where one of them bends): ${runs.filter((x) => x.kind === "parallel").length} + ${runs.filter((x) => x.kind === "bend").length}, ${runs.filter((x) => x.hidden).length} with the farther cable covered by something else over the whole run (no gap), ${runs.filter((x) => x.ordered).length} side by side (no cut, the nearer one drawn over the farther one), ${runs.filter((x) => x.gapped).length} gapped (${["cross", "corner", "together"].map((t) => `${runs.filter((x) => x.gapped && x.treat === t).length} ${t}`).join(", ")}), ${shownRuns.length - unreviewedRuns.length} of the ${shownRuns.length} shown runs reviewed at 8x (crowd_review.json), ${unreviewedRuns.length} not reviewed; ${runs.filter((x) => !x.hidden && !x.gapped && !x.ordered).length} shown but neither gapped nor ordered; ${misordered.length} drawn under the farther one`);
+  for (const x of runs.filter((y) => !y.hidden || y.wrong.length)) log(`  ${x.wrong.length ? "MISORDERED  " : x.review ? "reviewed    " : "NOT REVIEWED"} ${x.near} ∥ ${x.far} @ ${x.kind} (${x.gapped ? `gapped: ${x.treat}` : x.ordered ? "side by side: ordered, no cut" : "neither gapped nor ordered"})   ${x.len.toFixed(1)} px, ${x.depth.toFixed(0)} mm apart in depth, far shown ${Math.round(x.shown * 100)}%, at screen ${x.at.map((v) => v.toFixed(1)).join(",")}${x.wrong.length ? `   (${x.wrong.slice(0, 3).join(", ")})` : x.review ? `   (${x.review})` : ""}`);
   // the gap probe (see gapProbe): a gap takes pixels from its run's farther cable only
   const gapProblems = parallel ? time("gaps", () => gapProbe(items, runs, parallel.masked ?? new Map()), []) : [];
   result.gapProbe = gapProblems;
   log(`gap probe (parallel-run gaps cut only the run's farther cable: masks on its own chunks, no card-coloured strokes over other parts): ${gapProblems.length} problem${gapProblems.length === 1 ? "" : "s"}${parallel ? `, ${[...(parallel.masked ?? new Map()).keys()].length} masked chunks` : ""}`);
   for (const g of gapProblems.slice(0, 40)) log(`  ${g}`);
   log(`audit · ${R.tubes.length} tubes · ${R.solids.length} solids · ${R.items.length} items · ${overlaps.pairs.length} overlaps · ${solved.rules} order rules · units of ${UNIT} mm · ${Object.entries(times).map(([k, v]) => `${k} ${v.toFixed(1)}s`).join(", ")}`);
-  const ungapped = runs.filter((x) => !x.hidden && !x.gapped && !x.review);
+  const ungapped = runs.filter((x) => !x.hidden && !x.gapped && !x.ordered && !x.review);
   const count = A.failures(result) + thin.length + misordered.length + gapProblems.length + ungapped.length;
-  return { result, count, times, excused, parallel: runs, parallelNotReviewed: unreviewedRuns.length };
+  return { result, count, times, excused, parallel: runs, parallelNotReviewed: unreviewedRuns.length, tubeWrong: tubeWrong.map((t) => ({ near: t.front, far: t.back, depth: t.depth, pts: t.pts ?? [t.at] })) };
 }
