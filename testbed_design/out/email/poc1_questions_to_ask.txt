@@ -26,23 +26,8 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
    - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
      routed sideways.
 
-4. Spider boxes: which boxes does the lab have, and N366 or N367 nodes?
-   - PDM: GTST002B = "1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER" (rev A16 Active): the hub box. GTST002 (no B)
-     is the same description but "Not to Use". Our parts list says N367.
-   - The design's other three boxes (2 nodes x 2 sectors each) were labelled GTS003 x 2 and GTST003: GTS003 is not in
-     PDM, and GTST003 = "1U, RPI, N366 (BU), 3RF, 4 ports & 1RF, 18 ports, Spider TESTER" is "Not to Use".
-   - Searched in PDM (all Active): GTST009 = "1U, RPI, T260 (cTU), 4BB, 4RF, 4 ports" (4 client terminals: not a fit);
-     GTST022 = "1U, RPI, N8xx (BU), 4RF, 4 ports, (FALCON)" (one node, 4 RF: a Falcon hub box);
-     GTST023 = "1U, RPI, N8xx (BU)x2, 4RF, 4 ports, (FALCON)" (two nodes, 4 RF: fits the 2-node boxes).
-   - No 2-node N366 box found: GTST001B = "3U, RPI, N366 (BU), 4RF_circle, 18 ports" (Active) is one node;
-     GTST001A (same, 4RF) is "Not to Use".
-   - So the choice is:
-     a) all Falcon: hub GTST022 + 3 x GTST023, the design's 4 boxes as drawn (N8xx nodes);
-     b) all N366: one single-node box per node (GTST002B type), 7 boxes instead of 4 (3U more rack, more cables);
-     c) mixed N366 hub + Falcon 2-node boxes, only if N366 and N8xx nodes can share one Terragraph network.
-   - Is the Falcon N8xx Terragraph (Qualcomm) based like the N366? The port-check MCS thresholds assume Terragraph
-     firmware defaults.
-   - The lab's earlier sheet had 2 x GTST022 delivered and GTST023 "not received".
+4. Spider boxes: none. The 4 boxes are provided and on hand (GTS003 x 2, GTST002B, GTST003). Only a note: PDM
+   describes their nodes as N366, the parts list says N367; it matters only if firmware or PoE differs.
 
 5. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
    67 GHz cables)? It decides every pad and cable on the Spider side.

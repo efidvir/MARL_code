@@ -22,21 +22,16 @@ with contextlib.redirect_stdout(io.StringIO()):
 KNOWN = {
     "AX-SFP+10G-MM": ("VSFP020", "PDM: VSFP020 = AX-SFP+10G-MM-cert (A00 Active), as in the earlier rack sheet; also "
                                  "VSFP018 = AX-SFP+10G-MM-cert-FIN (Active); VSFP014 = AX-SFP+10G-MM is Not to Use"),
-    "GTST002B (lab label)": ("GTST002B", "found in Ceragon PDM: '1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER', "
-                                         "rev A16 Active, family Siklu, purchased; this list says N367: confirm which "
-                                         "node the boxes need"),
+    "GTST002B (lab label)": ("GTST002B", "provided, on hand (serial SF06000001): nothing to order. PDM: '1U, RPI, N366 "
+                                         "(BU), 4RF, 4 ports, Spider TESTER', rev A16 Active"),
 }
 # candidates to confirm in the database
 CANDIDATE = {
-    "GTS003 (lab label)": "no item 'GTS003' in Ceragon PDM. Candidate: GTST023 = '1U, RPI, N8xx (BU)x2, 4RF, 4 ports, "
-                          "(FALCON) Spider TESTER' (A07 Active): 2 nodes, 4 RF, the 2 nodes x 2 sectors layout, but N8xx "
-                          "(Falcon) nodes, not N366 (see questions). No 2-node N366 box found: GTST001B = '3U, RPI, N366 "
-                          "(BU), 4RF_circle, 18 ports' (A10 Active) and GTST002B are one node each; GTST001A is Not to "
-                          "Use. Not a fit: GTST009 = T260 cTU x4 (client terminals); GTST022 = one N8xx node, 4 RF (a "
-                          "Falcon hub box)",
-    "GTST003 (lab label)": "PDM: GTST003 = '1U, RPI, N366 (BU), 3RF, 4 ports & 1RF, 18 ports, Spider TESTER', rev A03, "
-                           "Not to Use (a different layout from the assumed 2 nodes x 2 sectors). Candidate: GTST023 (N8xx x2, "
-                           "4RF, Falcon, Active), as for the GTS003 boxes",
+    "GTS003 (lab label)": "provided, on hand (2 boxes, serials SF06000007 and SF06000031): nothing to order. 'GTS003' "
+                          "is the lab label; PDM has no item by that name",
+    "GTST003 (lab label)": "provided, on hand (serial SF06000058): nothing to order. PDM: GTST003 = '1U, RPI, N366 (BU), "
+                           "3RF, 4 ports & 1RF, 18 ports, Spider TESTER' (Not to Use for new orders, which does not "
+                           "matter for a box in hand)",
     "IP-50CX": "Ceragon PDM (searched by exact model): 50-R003L-0 = IP-50CX-E-18w-H-L (18 GHz ETSI, K4L Active); "
                "50-R018H-0 = IP-50CX-F-18w-H (18 GHz FCC, H29 Active); 50-R010H-0 = IP-50CX-E-23w-H (23 GHz ETSI, J3K "
                "Active). Choose the band first: the bench RF chain (PEWCA1003 WR-62 12.4-18 GHz; SA18S10W-30, BW-S10W2+, "
@@ -65,8 +60,7 @@ SEARCH_RESULT = {
     2: "searched: found NM-0084-0 (IP-20C_DC_Conn)",
     3: "searched PEWCA1003: not in PDM, buy from the maker",
     4: "searched SA18S10W-30: not in PDM, buy from the maker",
-    9: "searched GTS003: not found; GTST003, GTST001A: Not to Use; GTST002B, GTST001B, GTST009, GTST022, GTST023: "
-       "Active",
+    9: "not needed: the 4 Spider boxes are provided and on hand",
     5: "searched BW-S10W2+: not in PDM; keyword 'attenuator': only obsolete records (e.g. 87R142-xA = Huber+Suhner "
        "66xx.19.AC SMA 2 W, 87R52-xx Weinschel / Narda / JFW); buy from the maker",
 }
