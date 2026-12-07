@@ -56,7 +56,8 @@ SEARCH_RESULT = {
     2: "searched: found NM-0084-0 (IP-20C_DC_Conn)",
     3: "searched PEWCA1003: not in PDM, buy from the maker",
     4: "searched SA18S10W-30: not in PDM, buy from the maker",
-    5: "searched BW-S10W2+: not in PDM, buy from the maker",
+    5: "searched BW-S10W2+: not in PDM; keyword 'attenuator': only obsolete records (e.g. 87R142-xA = Huber+Suhner "
+       "66xx.19.AC SMA 2 W, 87R52-xx Weinschel / Narda / JFW); buy from the maker",
 }
 # searches whose test part was not in PDM: (the part searched, the maker to buy from)
 NOT_IN_PDM = {3: ("PEWCA1003", "Pasternack"), 4: ("SA18S10W-30", "Fairview"), 5: ("BW-S10W2+", "Mini-Circuits")}
