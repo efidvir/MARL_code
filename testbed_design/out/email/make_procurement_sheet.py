@@ -55,7 +55,11 @@ SEARCH_RESULT = {
     1: "searched: IP-50CX-E-18w-H-L / -F-18w-H / -E-23w-H found; band TBC",
     2: "searched: found NM-0084-0 (IP-20C_DC_Conn)",
     3: "searched PEWCA1003: not in PDM, buy from the maker",
+    4: "searched SA18S10W-30: not in PDM, buy from the maker",
+    5: "searched BW-S10W2+: not in PDM, buy from the maker",
 }
+# searches whose test part was not in PDM: (the part searched, the maker to buy from)
+NOT_IN_PDM = {3: ("PEWCA1003", "Pasternack"), 4: ("SA18S10W-30", "Fairview"), 5: ("BW-S10W2+", "Mini-Circuits")}
 # the database searches, in the order we run them: (what to type, what it covers); a row joins the first search whose
 # test matches its item text or manufacturer part number
 SEARCHES = [
@@ -108,8 +112,9 @@ for sec, _, rows in bom.SECTIONS:
         origin = "Ceragon Property" if r["mk"] in CERAGON_MAKERS or ceragon else ("Lab" if on_hand else "Local vendor")
         status = "on hand" if on_hand else ("to confirm" if "TBC" in r["note"] and r["item"] not in KNOWN_BY_ITEM
                                             else "to order")
-        if hit == 3 and not remark:
-            remark = "not in Ceragon PDM (searched 'PEWCA1003'): buy from Pasternack or a distributor; band TBC"
+        if hit in NOT_IN_PDM and not remark:
+            remark = (f"not in Ceragon PDM (searched '{NOT_IN_PDM[hit][0]}'): buy from {NOT_IN_PDM[hit][1]} or a "
+                      "distributor; band TBC")
         need = "0" if on_hand else r["q"]
         out.append([ceragon, status, r["item"], r["mk"] if r["mk"] != "-" else "", pn, r["q"], need,
                     length(r["item"]), bom.ref(r["note"]), origin, category(sec, r), sec,
