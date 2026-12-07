@@ -34,56 +34,56 @@ Test equipment (please confirm the lab has these; otherwise borrow or order),1,N
 AC power,3,"Rack PDU 1U, 16 A, 12 x C13, switched per outlet, with IEC 60309 16 A cord",PX3-5260R or equivalent,Raritan,TBC: model
 AC power,1,"Bench-table mains strip, 6 x C13, C20 inlet 16 A, on/off switch",-,-,TBC: the lab may have one
 AC power,1,"Power cord IEC 60309 16 A to C19, 3 m, for the strip",-,-,TBC
-AC power,7,"Power lead C14 to C13, 1.83 m",P004-006,Eaton Tripp Lite,
+AC power,6,"Power lead C14 to C13, 1.83 m",P004-006,Eaton Tripp Lite,
 AC power,12,"Power lead C14 to C13, 3.05 m",P004-010,Eaton Tripp Lite,
-AC power,2,"Power lead C14 to C5, 1.83 m",P014-006,Eaton Tripp Lite,
-AC power,5,"Power lead C14 to C5, 3.05 m",P014-010,Eaton Tripp Lite,
+AC power,5,"Power lead C14 to C5, 1.83 m",P014-006,Eaton Tripp Lite,
+AC power,8,"Power lead C14 to C5, 3.05 m",P014-010,Eaton Tripp Lite,
 AC power,1,"Floor cable protector, about 1.5 m",-,-,TBC
-DC power,2,Rectifier shelf 1U,RCP-1UI,Mean Well,"one for +48 V (nodes), one for -48 V (radios)"
-DC power,3,"Rectifier module 48 V, 1 kW",RCP-1000-48,Mean Well,"2 for the nodes, 1 for the radios"
-DC power,1,"DC distribution, 10 breakers of 5 A or less",DCD1M,Eaton,TBC: suffix
-DC power,1,"-48 V fuse panel 1U, 2 buses x 5 GMT positions",N250110-N-0803,Westell,TBC
-DC power,8,"GMT fuse, 3 A",-,Bussmann or Littelfuse,6 + 2 spare; TBC: rating
-DC power,1,Bag of 10 passive DC/PoE adaptors,EH-PoE-DC-Adaptor-10,Siklu,"6 used, 4 spare"
-DC power,1,"AC PoE injector 60 W, 10G",AX-IN-10G-60W-AC-PoE-xx,Siklu,TBC: xx = our mains-plug code
+DC power,2,Rectifier shelf 1U,RCP-1UI,Mean Well,"one for +48 V (the Spider-box DC inputs: fans and Raspberry Pi), one for -48 V (the radios and the two data switches)"
+DC power,3,"Rectifier module 48 V, 1 kW",RCP-1000-48,Mean Well,"2 for the +48 V shelf, 1 for the -48 V shelf"
+DC power,1,"DC distribution, 10 breakers of 5 A or less",DCD1M,Eaton,"TBC: suffix; 4 used (Spider-box DC inputs), 6 spare"
+DC power,1,"-48 V fuse panel 1U, 2 buses x 5 GMT positions",N250110-N-0803,Westell,"TBC; F1-F6 radios, F7-F8 data switches, F9-F10 spare"
+DC power,8,"GMT fuse 3 A, for the radios",-,Bussmann or Littelfuse,6 + 2 spare; TBC: rating
+DC power,3,"GMT fuse 7.5 A, for the data switches",-,Bussmann or Littelfuse,2 + 1 spare; TBC: rating per the IP-50FX installation guide
+DC power,7,"AC PoE injector 60 W, 10G, one per node (power and data on the node's ETH1)",AX-IN-10G-60W-AC-PoE-xx,Siklu,"Ceragon VPSU102 = -IL; the lab had 37 VPSU102 in stock, so maybe on hand; TBC: xx = our mains-plug code"
 DC power,2,"Isolated 48 V AC/DC supply, 100 W or more, floating output, one each for 2 of the IP-50 radios (desktop brick, on the rack shelf beside its radio)",-,-,TBC: part number
 DC power,2,"DC barrel plug to screw-terminal adaptor, to match the output plug of those isolated supplies",-,-,TBC
 DC power,8,IP-50 DC power cable / connector,-,Ceragon,TBC: may ship with the radios
 DC power,5,"4-pole pluggable screw-terminal plug with flange, for the Spider-box DC header",MSTB 2.5/4-STF-5.08 or equivalent,Phoenix Contact,4 + 1 spare; TBC: pitch; skip if the lab has them
-DC power,1,"DC cable 2 x 18 AWG, 100 ft spool (29.4 m needed)",8461,Belden,TBC: a second spool if the runs come out longer at the dry fit
-DC power,80,Wire ferrule for 18 AWG,3200519,Phoenix Contact,
+DC power,1,"DC cable 2 x 18 AWG, 100 ft spool (24.8 m needed)",8461,Belden,TBC: a second spool if the runs come out longer at the dry fit
+DC power,56,Wire ferrule for 18 AWG,3200519,Phoenix Contact,
+DC power,5 m,"DC cable 2 x 16 AWG (1.5 mm2), stranded, for the two data-switch -48 V feeds",-,-,TBC: part
+DC power,8,Wire ferrule for 16 AWG (1.5 mm2),AI 1.5-8 class,Phoenix Contact,TBC: part
+DC power,6,"Insulated ring lug 1.5 mm2, for the data-switch DC inputs",-,-,4 + 2 spare; TBC: stud size; skip if the switch ships a DC plug
+DC power,2,IP-50FX DC input plug / power cable,-,Ceragon,TBC: may ship with the switches
 DC power,2,"DC bus link, rectifier to distribution, made on site from 2 x 10 AWG (6 mm2) cable, 2.5 m in all",-,-,TBC: cable type; lugs in section 7
 DC power,1,"Fuse-panel bus A-B strap (both poles): vendor strap kit, or made on site from 10 AWG cable and lugs",-,-,TBC: not needed if the panel ships strapped
 Earthing,1,"Rack grounding kit (earth bar, lugs, star washers, bonding screws)",-,-,TBC: from the rack vendor (StarTech) or equivalent
-Earthing,1,"Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted), 12 or more M6 studs, for the rack's left rear post (replaces the grounding kit's small bar: a stud beside each IP-50 radio's shelf)",-,-,TBC
-Earthing,8 m,Green/yellow earth cable 6 mm2 (10 AWG),-,-,TBC
+Earthing,1,"Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted), 14 or more M6 studs, for the rack's left rear post (replaces the grounding kit's small bar: a stud beside each IP-50 radio's shelf and each data switch)",-,-,TBC
+Earthing,11 m,Green/yellow earth cable 6 mm2 (10 AWG),-,-,TBC
 Earthing,13 m,Green/yellow earth cable 2.5 mm2 (14 AWG),-,-,TBC
-Earthing,20,"Insulated ring lug 6 mm2, M6 hole",-,-,18 + 2 spare; TBC: stud size
+Earthing,25,"Insulated ring lug 6 mm2, M6 hole",-,-,22 + 3 spare; TBC: stud size
 Earthing,18,Insulated ring lug 2.5 mm2,-,-,TBC: radio ground-screw size
-Network,1,"Data switch, 24 x SFP+ + 4 x SFP28",M4350-24F4V (XSM4328FV),Netgear,
+Network,2,"Data switch / aggregator 1RU, -48 V DC (FibeAir IP-50FX200, OcNOS L2 with VLANs)",IP-50FX-64-2DC,Ceragon,"Ceragon 36-0001-0; one per side of the bench (sites W1, W2, CORE / E1, E2, S, N), no link between them"
+Network,2,"IP-50FX software licence, one per switch",-,Ceragon,TBC: the item in the Ceragon database
+Network,2,"Copper SFP 1000BASE-T (RJ-45), for a data-switch SFP port",SFP-GE-ELC,Ceragon,Ceragon ER-8003-0; 1 + 1 spare
 Network,1,"Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+",M4250-26G4XF-PoE+ (GSM4230PX),Netgear,
-Network,6,1000BASE-T copper SFP,AGM734-10000S,Netgear,TBC: switch compatibility
-Network,14,"SFP+ SR optic, switch side",AXM761-10000S,Netgear,
-Network,6,"SFP+ SR optic, node side",AX-SFP+10G-MM,Siklu,
-Network,8,"SFP+ SR optic, IP-50CX radio side (the traffic hosts use DACs)",-,-,TBC: an optic compatible with the IP-50CX's 10GbE SFP+ port
-Network,8,SFP+ DAC cable 3 m,AXC763-10000S,Netgear,
-Network,5,OM4 LC-LC duplex fibre 2 m,FZ2ERLNLNSNM002,Panduit,
-Network,9,OM4 LC-LC duplex fibre 3 m,FZ2ERLNLNSNM003,Panduit,
-Network,3,Cat6A S/FTP patch cord 1 m,STP6X1MBU,Panduit,
-Network,18,Cat6A S/FTP patch cord 2 m,STP6X2MBU,Panduit,
-Network,10,Cat6A S/FTP patch cord 3 m,STP6X3MBU,Panduit,
-Network,1,Cat6A S/FTP patch cord 5 m,STP6X5MBU,Panduit,
+Network,8,SFP+ DAC cable 3 m,AXC763-10000S,Netgear,TBC: accepted by the IP-50FX SFP+ ports
+Network,2,Cat6A S/FTP patch cord 1 m,STP6X1MBU,Panduit,
+Network,22,Cat6A S/FTP patch cord 2 m,STP6X2MBU,Panduit,
+Network,20,Cat6A S/FTP patch cord 3 m,STP6X3MBU,Panduit,
+Network,4,Cat6A S/FTP patch cord 5 m,STP6X5MBU,Panduit,
 Network,1,"Video cable DisplayPort / HDMI 1.8 m, bench PC to monitor",-,-,TBC
-Rack,1,"19-inch 4-post rack, 42U (40U used)",4POSTRACK42,StarTech,
+Rack,1,"19-inch 4-post rack, 42U (41U used)",4POSTRACK42,StarTech,
 Rack,1,"Rack stabiliser feet or floor anchor kit, only if the rack does not ship with one",-,-,"TBC: part; mandatory, the IP-50 shelves put about 70 kg at the top of the rack"
 Rack,3,"1U vented shelf, 254 mm deep",CABSHELFV1U,StarTech,
 Rack,4,"1U 4-post adjustable-depth vented shelf, heavy duty, 700 mm platform, 113 kg, one per IP-50 radio link (its two radios and their chain; 3U slot each)",ADJSHELFHDV,StarTech,"TBC: part number, platform size and rating"
 Rack,20,"Hook-and-loop strap with buckle, 25 mm x about 600 mm, holding the IP-50 radios (2 each) and the two switched supplies (1 each) on their shelves",-,-,18 + 2 spare; TBC: part number
-Rack,7 pairs,1U adjustable rails 420-1054 mm,UNIRAILS1U,StarTech,
+Rack,6 pairs,1U adjustable rails 420-1054 mm,UNIRAILS1U,StarTech,
 Rack,3,Pack of 50 M6 cage nut + screw + washer sets,CABSCREWM6 or equivalent,StarTech,
 Rack,1,Horizontal cable manager,NCMHF1,Panduit,
 Rack,1,"Blanking panels, pack of 10",AR8136BLK,APC,
-Rack,5,"Cable lacing bar, 19-inch, rear posts",-,-,TBC
+Rack,6,"Cable lacing bar, 19-inch, rear posts",-,-,TBC
 Rack,1,"Rack-to-table cable bridge: wire-basket tray section about 300 mm long and 150 mm wide, with 2 brackets (the table's two management cables only)",-,-,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),1,GNSS antenna,101898-00,Protempis,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),1,GNSS 1 x 8 splitter,RMALDCBS1X8,GPS Networking,TBC
@@ -93,22 +93,20 @@ GNSS timing (only if the Spider boxes take an external GNSS feed),1,"GNSS surge 
 GNSS timing (only if the Spider boxes take an external GNSS feed),1,"LMR-240 N jumper 3 m, arrestor to splitter",-,-,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),3,RG-316 SMA jumper 2 m,-,-,TBC
 GNSS timing (only if the Spider boxes take an external GNSS feed),4,RG-316 SMA jumper 2.5 m,-,-,TBC
-Consumables,200,Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax or fibre),ONE-WRAP or equivalent,VELCRO,
-Consumables,2,Self-laminating cable ID label cartridge (366 labels: 183 cables x 2 ends; about 250 per cartridge),M21-750-427,Brady,TBC: labels per cartridge
-Consumables,2,"Heat-shrink conductor marker pack, one red (+48 V) and one blue (-48 V); 52 pieces needed in all",-,-,
-Consumables,20,LC dust caps (spare),-,-,
+Consumables,250,Hook-and-loop cable straps 20 x 200 mm (no zip ties on coax),ONE-WRAP or equivalent,VELCRO,
+Consumables,2,Self-laminating cable ID label cartridge (376 labels: 188 cables x 2 ends; about 250 per cartridge),M21-750-427,Brady,TBC: labels per cartridge
+Consumables,2,"Heat-shrink conductor marker pack, one red (+48 V) and one blue (-48 V); 44 pieces needed in all",-,-,
 Consumables,1,Roll of PVC insulating tape 19 mm,-,-,
-Consumables,18,Yellow flag labels '48 V PoE - NOT ETHERNET',-,-,
+Consumables,18,Yellow flag labels 'PoE 55 V - NODE ETH1 ONLY',-,-,
 Tools,2,"SMA torque wrench 8 in-lb (0.9 N m), 5/16 in",ST-SMA3,Fairview,
 Tools,2,SMA 5/16 in open-end backing wrench,-,-,
-Tools,1,LC one-click fibre cleaner,-,-,
 Tools,2,ESD wrist strap with coiled lead and clip,-,-,
 Tools,2,Cage-nut insertion tool,-,-,
 Tools,1,Torque screwdriver 0.5-5 N m,-,-,
 Tools,1,Torque wrench 2-25 N m with 10 and 13 mm sockets,-,-,
 Tools,1,Ferrule crimper 0.25-6 mm2,CRIMPFOX 6 (1212034),Phoenix Contact,
-Tools,1,Insulated ring-lug ratchet crimper for 2.5 and 6 mm2 lugs,-,-,or order the bus links and earth bonds as made-up leads
-Tools,1,Wire stripper for 18 and 10 AWG,-,-,
+Tools,1,"Insulated ring-lug ratchet crimper for 1.5, 2.5 and 6 mm2 lugs",-,-,or order the bus links and earth bonds as made-up leads
+Tools,1,"Wire stripper for 18, 16 and 10 AWG",-,-,
 Tools,1,Heat gun,-,-,
 Tools,1,GMT fuse puller,-,-,
 Tools,1,"Digital multimeter, CAT III, DC volts and ohms with relative (REL / lead-null) mode",-,-,

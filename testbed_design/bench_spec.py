@@ -1779,10 +1779,12 @@ def parts(b):
             ("Heat gun", "part TBC", "-", 1, "heat-shrink conductor markers on the DC runs"),
             ("GMT fuse puller", "part TBC", "-", 1, "inserting and pulling the DC-DIST2 GMT fuses"),
             ("Ferrule crimper 0.25-6 mm2 (square crimp)", "CRIMPFOX 6 (1212034)", "Phoenix Contact", 1,
-             "18 AWG ferrules on the DC runs"),
+             "18 AWG ferrules on the DC runs" + (" and the 16 AWG ferrules of the IP-50FX feeds" if b.fx_fuse else "")),
             ("Insulated ring-lug ratchet crimper, 10 AWG (6 mm2)", "part TBC", "-", 1,
-             "ring lugs on the bus links, the bus strap and the earth bonds (or order them pre-made)"),
-            ("Wire stripper for 18 and 10 AWG", "part TBC", "-", 1, "DC runs and bus links"),
+             "ring lugs on the bus links, the bus strap and the earth bonds" +
+             (" and the 1.5 mm2 lugs of the IP-50FX feeds" if b.fx_fuse else "") + " (or order them pre-made)"),
+            ("Wire stripper for 18 and 10 AWG" + (" (and 16 AWG)" if b.fx_fuse else ""), "part TBC", "-", 1,
+             "DC runs and bus links"),
             ("Digital multimeter, DC V and ohms with lead null (REL), CAT III", "part TBC", "-", 1,
              "DC polarity and voltage at every breaker / fuse output before any load is landed; earth-bond continuity "
              "(under 0.1 ohm) and the earth-referenced bus checks at power-up"),
