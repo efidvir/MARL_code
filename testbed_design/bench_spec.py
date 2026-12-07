@@ -31,11 +31,18 @@ A design is a plain dict:
              IP-50 radios in event_off sit on switched PDU outlets (nodes through an AC PoE injector, radios
              through their own 48 V supply); links between surviving devices are dropped with attenuators, or
              (if_pads) held down with Terragraph ignition disabled until MARL engages them: no RF change
+  pin_outlets {load: (PDU, outlet)}      (PoC 1) loads that keep their outlet whatever else changes (the t0 cuts)
+  node_poe   bool  (PoC 1) every node on its own AC PoE injector, which also carries its data on ETH1 (data-in from
+             its switch port); the passive DC/PoE adaptors are not used; dcin_cb0 = the first DC-DIST breaker of the
+             Spider-box DCIN feeds; dcin_confirmed: the owner has confirmed DCIN feeds only the box fans and the Pi
+  data_sw    {unit: dict(sites, at, ports {port: endpoint device})}   (PoC 1) Ceragon IP-50FX200 data switches in place
+             of the M4350 (Ethernet only: Cat6A, copper SFP, DAC), split by site with no link between them; -48 V from
+             DC-DIST2 (input A, one GMT fuse each), a PE bond each, the management port on SW-OOB
 
 Management is in-band: the E2E controller reaches every node through the radio network from its data
 NIC, so no node ETH2 (and no IP-50 management port, until it is shown not to bridge to the data port) is
-cabled to the management switch.  SW-OOB carries only lab equipment: attenuators (if any), PDUs, the analyser
-and the PCs' second NICs.
+cabled to the management switch.  SW-OOB carries only lab equipment: attenuators (if any), PDUs, the analyser,
+the PCs' second NICs and (data_sw) the data switches' management ports.
 """
 import csv
 import math
@@ -1353,17 +1360,48 @@ def parts(b):
             ", ".join(b.inj) + " on a switched PDU outlet; 52 W to the node, AC inlet TBC", "likely")
     if hops:
         nf = len(b.fuse)
-        add("Power", "5", "-48 V rectifier for the IP-50 radios", "RCP-1UI + RCP-1000-48 wired -48 V", "Mean Well", 1,
-            f"{nf} radios x ~58 W (IP-50E figure; recheck for the model); {RECT_MODULES['DC-RECT2']} AC cord", "likely")
+        nx = len(b.fx_fuse)
+        fxw = nf * CAT.IP50_W + nx * FX_W
+        add("Power", "5", "-48 V rectifier for the IP-50 radios" + (" and the IP-50FX data switches" if nx else ""),
+            "RCP-1UI + RCP-1000-48 wired -48 V", "Mean Well", 1,
+            f"{nf} radios x ~58 W (IP-50E figure; recheck for the model)" +
+            (f" + {nx} x IP-50FX200 ~{FX_W} W typical, PoE off = {fxw} W of the 1000 W module ({fxw / 10:.0f} %); at the "
+             f"FX datasheet maximum ({FX_MAX_A:g} A x 48 V = {FX_MAX_A * 48:.0f} W each, with PoE) "
+             f"{nf * CAT.IP50_W + nx * FX_MAX_A * 48:.0f} W ({(nf * CAT.IP50_W + nx * FX_MAX_A * 48) / 10:.0f} %)"
+             if nx else "") + f"; {RECT_MODULES['DC-RECT2']} AC cord", "likely")
         add("Power", "5", "-48 V fuse panel 1U, 2 buses x 5 GMT positions", "N250110-N-0803", "Westell", 1,
-            "one fused output per surviving IP-50 radio", "to confirm")
-        add("Power", "5", "GMT fuse for the -48 V panel", "GMT 3 A (rating to confirm)", "Bussmann / Littelfuse",
-            nf + 2, f"{nf} + 2 spare", "to confirm")
+            "one fused output per surviving IP-50 radio" +
+            (f" (F1-F{nf}); " + ", ".join(f"F{i} {k} input A" for k, i in b.fx_fuse.items()) +
+             (f"; F{nf + nx + 1}-F10 spare" if nf + nx < 10 else "") + "; per-position rating to confirm for the "
+             f"{FX_FUSE} FX fuses" if nx else ""), "to confirm")
+        add("Power", "5", "GMT fuse for the -48 V panel" + (", IP-50 radios" if nx else ""), "GMT 3 A (rating to confirm)",
+            "Bussmann / Littelfuse", nf + 2, f"{nf} + 2 spare", "to confirm")
+        if nx:
+            add("Power", "5", "GMT fuse for the -48 V panel, IP-50FX data switches", f"{FX_FUSE} (rating per the FX "
+                "installation guide TBC)", "Bussmann / Littelfuse", f"{nx} + 1 spare",
+                f"one per FX A feed ({', '.join(f'F{i}' for i in b.fx_fuse.values())}): above the FX's {FX_MAX_A:g} A "
+                "datasheet maximum (PoE on); with PoE OFF it draws about 2-3 A", "to confirm")
         add("Power", "5", "-48 V bus A to bus B strap, 2 x 10 AWG with ring lugs (cut to length)", "part TBC", "-",
             b.count_pn("bus strap"), "DC-DIST2 bus B (F6-F10) from bus A; not needed if the panel ships strapped",
             "to confirm", cab={"bus strap": b.count_pn("bus strap")})
         add("Power", "-", "IP-50 DC power cable / connector (check what ships with the radio)", "Ceragon (part TBC)",
             "Ceragon", 2 * hops, "one per radio: lands the Belden 8461 run on the radio's DC input", "to confirm")
+        if nx:
+            fr = [c for c in b.cables if c["pn"] == "DC 2x16AWG"]
+            mf = sum(c.get("metres", 0) for c in fr)
+            add("Power", "10", f"-48 V feed cable for the IP-50FX, {FX_FEED}, stranded, cut to length", "part TBC", "-",
+                f"{math.ceil(mf * (1 + DC_WASTE))} m", f"{len(fr)} runs (" + ", ".join(f"{c['a'].split('.')[1]} to "
+                                                                                 f"{c['b'].split('.')[0]}" for c in fr) +
+                f"), cut lengths {mf:g} m + {DC_WASTE:.0%}; single feed: input A only (input B unwired)", "to confirm",
+                cab={"DC 2x16AWG": len(fr)})
+            add("Power", "10", "Wire ferrule 1.5 mm2 (16 AWG) for the FX feeds at the fuse panel", "Phoenix AI 1.5-8 class "
+                "(part TBC)", "Phoenix Contact", 2 * len(fr) + 4, f"2 per feed at the GMT output terminals x {len(fr)} + 4 "
+                "spare", "to confirm")
+            add("Power", "-", "Insulated ring lug 1.5 mm2 (16 AWG) for the FX -48 V / RTN input terminals (stud size TBC; "
+                "skip if the FX ships a DC plug)", "part TBC", "-", 2 * len(fr) + 2, f"2 per feed x {len(fr)} + 2 spare",
+                "to confirm")
+            add("Power", "-", "IP-50FX DC input plug / power cable (check what ships with the unit)", "Ceragon (part TBC)",
+                "Ceragon", nx, "one per FX: input A; input B unwired (single feed)", "to confirm")
         if b.psu:
             add("Power", "-", "Isolated 48 V AC/DC supply >= 100 W, output floating, wired -48 V (not earthed)",
                 "part TBC", "-", len(b.psu), "one per IP-50 radio switched off at t0, on a switched PDU outlet" +
@@ -1458,7 +1496,9 @@ def parts(b):
             add("Power", "-", f"Vertical rack earth bar, tinned copper, about 1.8 m (1.72 m fitted, U1 to the top IP-50 slot), "
                 f"{nst + 2} or more M6 studs, bonded to the left rear post with paint-piercing washers", "part TBC", "-", 1,
                 f"RACK-EARTH: replaces the grounding kit's small bar (too few studs): {nst} bonds (the lab earth bar, the "
-                f"-48 V RTN, one per IP-50 radio on a stud beside its shelf) + 2 spare studs", "to confirm")
+                f"-48 V RTN, one per IP-50 radio on a stud beside its shelf" +
+                (f", one per IP-50FX data switch on studs D1-D{len(b.data_sw)}" if b.data_sw else "") +
+                ") + 2 spare studs", "to confirm")
         else:
             add("Power", "-", f"Bench-table earth bar, {len(pe2) + 1} M6 studs, screwed to the table's back edge",
                 "part TBC", "-", 1, "TABLE-EARTH: one stud per IP-50 radio + one for the bond to the rack earth bar",
@@ -1470,11 +1510,28 @@ def parts(b):
     add("Power", "-", "Rack grounding kit: earth bar with studs, 2-hole and ring lugs, paint-piercing (star) washers, "
         "bonding screws", "part TBC (rack vendor kit)", "-", 1,
         "bonds the rack frame to the lab earth bar" +
-        (", the -48 V return (positive ground) and the IP-50 radios; its small earth bar is replaced by the vertical "
-         "RACK-EARTH bar (see the vertical rack earth bar line)" if b.mw_rack else
+        (", the -48 V return (positive ground), the IP-50 radios" + (" and the IP-50FX data switches" if b.data_sw else "") +
+         "; its small earth bar is replaced by the vertical RACK-EARTH bar (see the vertical rack earth bar line)"
+         if b.mw_rack else
          ", the -48 V return (positive ground) and the bench-table earth bar" if b.ip50 else ""), "to confirm")
-    add("Network", "6", "Data switch, 24 x SFP+ + 4 x SFP28, L3", "M4350-24F4V (XSM4328FV)", "Netgear", 1,
-        f"{len(b.sw_port)} of 28 ports; 1G only on P1-16", "confirmed")
+    if b.data_sw:
+        used = {k: len(v) for k, v in b.fx_port.items()}
+        add("Network", "6", f"Data switch / aggregator 1RU, -48 V DC dual feed: {FX_MODEL} (OcNOS L2, 802.1Q VLANs; per unit "
+            "2 x 10G RJ-45 PoE, 4 x 1/2.5G RJ-45, 4 x 1G RJ-45, 14 x 1/2.5G SFP, 4 x 10G SFP+, RJ-45 management)",
+            f"{FX_PN} (Ceragon {FX_PDM})", "Ceragon", len(b.data_sw),
+            "; ".join(f"{k}: sites {', '.join(v['sites'])}, {used[k]} of {FX_TRAFFIC} traffic ports" for k, v in
+                      b.data_sw.items()) + "; no link between them (the sites meet only over the radio / TG links); PoE "
+            "OFF on XT1-2; inter-VLAN routing off; about 100 W each typical (PoE off), 4 kg, 431.5 x 44 x 250 mm; front-panel "
+            "port names TBC", f"PDM: {FX_PDM} rev G6R Active, on the price list (packed 60 x 35 x 15 cm, 4.7 kg)")
+        add("Network", "6", "IP-50FX software licence (L2 switching; one licence per unit)", "item TBC (Ceragon PDM)",
+            "Ceragon", len(b.data_sw), "plain VLAN access ports only; confirm no further licence is needed", "to confirm")
+        add("Network", "-", "Copper SFP 1000BASE-T (RJ-45) for an IP-50FX SFP cage", f"SFP-GE-ELC (Ceragon ER-8003-0)",
+            "Ceragon", f"{b.n_cu_sfp} + 1 spare", ", ".join(f"{k}.{p} {v[0].split('.')[0]}" for k, ps in b.fx_port.items()
+                                                          for p, v in ps.items() if re.match(r"^SFP\d", p)) +
+            " (the only endpoint on an SFP cage)", "PDM: ER-8003-0 'SFP 1000BASE-T 3.3V STAND ALONE', Active")
+    else:
+        add("Network", "6", "Data switch, 24 x SFP+ + 4 x SFP28, L3", "M4350-24F4V (XSM4328FV)", "Netgear", 1,
+            f"{len(b.sw_port)} of 28 ports; 1G only on P1-16", "confirmed")
     add("Network", "6", "Management switch, 24 x 1G PoE+ + 2 x 1G + 4 x SFP+", b.oob_model[0], "Netgear", 1,
         f"{len(b.oob_port)} ports: {min(len(b.oob_port), OOB_RJ45)} of {OOB_RJ45} RJ-45" +
         (f" + {b.n_agm_oob} SFP+ cage" if b.n_agm_oob else "") + "; rear posts", "confirmed")
@@ -1482,10 +1539,13 @@ def parts(b):
         f"{b.n_agm_data} on SW-DATA P1-16" + (f", {b.n_agm_oob} on SW-OOB" if b.n_agm_oob else ""),
         "confirmed; switch compatibility to confirm")
     fib = [c for c in b.cables if c["pn"].startswith("FZ2ERLNLNSNM")]
+    use_txt = dict(CABLE_USE, **({"POE": "PoE + data to node ETH1"} if b.node_poe else {}))
     nd = sum(1 for c in fib if c["a"].endswith(".SFP+"))
     nh = len(fib) - nd
     nr = sum(1 for c in fib if not c["a"].endswith(".SFP+") and "IP50-" in c["a"] + c["b"])
-    if b.mw_rack and nr == nh:                          # every non-node OM4 run ends at an IP-50CX radio (hosts use DACs)
+    if not fib:                                         # data_sw: Ethernet only, no optics
+        pass
+    elif b.mw_rack and nr == nh:                        # every non-node OM4 run ends at an IP-50CX radio (hosts use DACs)
         add("Network", "-", "SFP+ SR optics: node side / IP-50CX radio side / switch side",
             "AX-SFP+10G-MM / SFP+ SR optic compatible with the IP-50CX (TBC) / AXM761-10000S", "Siklu / Ceragon or "
             "coded third party / Netgear", f"{nd} / {nr} / {len(fib)}",
@@ -1498,7 +1558,7 @@ def parts(b):
     for pre, nm in (("FZ2ERLNLNSNM", "OM4 LC-LC duplex"), ("AXC76", "SFP+ DAC"), ("STP6X", "Cat6A S/FTP patch")):
         for pn in sorted({c["pn"] for c in b.cables if c["pn"].startswith(pre)}, key=lambda x: lad.get(x, (0,))[0]):
             L, desc, conf = lad.get(pn, (0, pn, "confirmed"))
-            use_ = ", ".join(f"{n} {k}" for k, n in Counter(CABLE_USE.get(c["cls"], c["cls"]) for c in b.cables
+            use_ = ", ".join(f"{n} {k}" for k, n in Counter(use_txt.get(c["cls"], c["cls"]) for c in b.cables
                                                             if c["pn"] == pn).items())
             add("Network", "-", f"{nm} {L / 1000:g} m", pn, desc.split()[0], b.count_pn(pn), use_, conf,
                 cab={pn: b.count_pn(pn)})
@@ -1680,8 +1740,9 @@ def parts(b):
     add("Consumables", "-", "Cable ID labels, self-laminating (2 per cable) + label cartridge", "Brady M21-750-427",
         "Brady", f"{2 * len(b.cables)} labels / {math.ceil(2 * len(b.cables) / LABELS_PER_CART)} cartridges",
         f"{len(b.cables)} cables x 2 ends; {LABELS_PER_CART} labels per cartridge assumed", "confirmed (cartridge) / to confirm (count)")
-    add("Consumables", "-", "Fibre end-face cleaner, LC one-click", "part TBC", "-", 1, "clean every LC before mating",
-        "to confirm")
+    if fib:
+        add("Consumables", "-", "Fibre end-face cleaner, LC one-click", "part TBC", "-", 1, "clean every LC before mating",
+            "to confirm")
     ndc = sum(1 for c in b.cables if c["cls"] == "DC")
     add("Consumables", "-", "Heat-shrink conductor markers, red (+48 V) and blue (-48 V)", "part TBC", "-",
         f"{2 * ndc + 10} pieces", "supply conductor of every D run, both ends (the unmarked conductor is the 0 V return)",
@@ -1689,8 +1750,13 @@ def parts(b):
     add("Consumables", "-", "PVC insulating tape, 19 mm", "part TBC", "-", "1 roll",
         "tapes the free load ends of the DC runs until the polarity check", "to confirm")
     npoe = b.count("POE")
-    add("Consumables", "-", "Yellow flag labels '48 V PoE - NOT ETHERNET'", "part TBC", "-", 2 * npoe + 4,
-        f"both ends of the {npoe} Q cables (they carry 48 V on an ordinary RJ45) + 4 spare", "to confirm")
+    if b.node_poe:
+        add("Consumables", "-", "Yellow flag labels 'PoE 55 V - NODE ETH1 ONLY'", "part TBC", "-", 2 * npoe + 4,
+            f"both ends of the {npoe} Q cables (injector PoE out to node ETH1: about 55 V with the data) + 4 spare",
+            "to confirm")
+    else:
+        add("Consumables", "-", "Yellow flag labels '48 V PoE - NOT ETHERNET'", "part TBC", "-", 2 * npoe + 4,
+            f"both ends of the {npoe} Q cables (they carry 48 V on an ordinary RJ45) + 4 spare", "to confirm")
     # tools
     for item, pn, mfr, qty, use_ in (
             ("Cage-nut insertion tool", "part TBC", "-", 2, "fitting the M6 cage nuts"),
@@ -1701,7 +1767,9 @@ def parts(b):
              "jack or a splitter. 5/16 in flats on the BW-S / SA18S10W-30 bodies TBC (open question 9); else hold the "
              "body by hand" if b.if_pads else "holds the jack while torquing"),
             ("Torque screwdriver 0.5-5 N m", "part TBC", "-", 1,
-             "DC breaker, fuse, adaptor and Spider DCIN terminals (value marked on each)"),
+             "DC breaker, fuse, " + ("adaptor" if b.adaptor else "IP-50FX input") + " and Spider DCIN terminals (value "
+             "marked on each)" if b.adaptor or b.data_sw else "DC breaker, fuse, adaptor and Spider DCIN terminals (value "
+             "marked on each)"),
             ("Torque wrench 2-25 N m with 10 and 13 mm sockets", "part TBC", "-", 1,
              "ring lugs on the bus links, the strap and the earth studs (M6 / M8, value marked on each stud)"),
             ("Heat gun", "part TBC", "-", 1, "heat-shrink conductor markers on the DC runs"),
@@ -1764,6 +1832,9 @@ def write_tables(b, P, prefix):
     names = {"AC": "AC mains", "DC": "DC power", "POE": "Cat6A power to node ETH1", "FIB": "Data to SW-DATA (fibre / DAC / Cat6A)",
              "ETH": "1G management to SW-OOB (VLAN 100)", "RF": "IF coax (SMA, 18 GHz)", "GNSS": "GNSS",
              "WG": "IP-50 conducted chain", "AUX": "Operator station (video, USB)", "PE": "Earth bonding (green/yellow)"}
+    if b.data_sw:                                       # PoC 1: Ethernet data on two IP-50FX, nodes on PoE injectors
+        names.update(FIB="Data to SW-DATA-A / SW-DATA-B (Cat6A / DAC, no optics)",
+                     POE="Cat6A PoE + data from the injectors to node ETH1")
     L = [f"# {b.d['poc']} cable schedule (generated by blueprint.py)", "", f"{b.d['name']}. {len(b.cables)} cables.", "",
          "Nodes are managed in-band (E2E controller over the radio network); no node ETH2 or IP-50 management port is "
          "cabled. Lengths come from the digital twin's routes (twin/twin_model.py): IF and IP-50 SMA cables are the "
@@ -1775,10 +1846,31 @@ def write_tables(b, P, prefix):
             L += [f"## {nm} ({len(cs)})", "", "| ID | From | To | Part | Length | VLAN | Note |", "|---|---|---|---|---|---|---|"]
             L += [f"| {c['id']} | {end_text(c['a'])} | {end_text(c['b'])} | {c['part']} | {c['length']} | {c['vlan']} | {c['note']} |"
                   for c in cs] + [""]
-    L += ["## SW-DATA port plan", "", "| Port | Cage | VLAN | Site | Endpoint | Cable |", "|---|---|---|---|---|---|"]
-    for src, (p, v, site, speed) in b.sw_port.items():
-        cage = "SFP+ (1/10G)" if p <= DATA_1G else ("SFP+ (10G)" if p <= 24 else "SFP28 (10G mode)")
-        L.append(f"| P{p} | {cage} | {v} | {site} | {src} | {b.cable(a=src, cls='FIB')['id']} ({speed}) |")
+    if b.data_sw:
+        for unit, u in b.data_sw.items():
+            ps = b.fx_port[unit]
+            mg = b.cable(a=f"{unit}.mgmt", cls="ETH")
+            L += [f"## {unit} port plan ({FX_MODEL}, {FX_PN}: sites {', '.join(u['sites'])})", "",
+                  "| Port | Type | VLAN | Site | Endpoint | Cable |", "|---|---|---|---|---|---|"]
+            for f, n, med, txt in FX_PORTS:
+                for k in range(1, n + 1):
+                    p = f"{f}{k}"
+                    if p in ps:
+                        src, v, site, speed = ps[p]
+                        extra = " + SFP-GE-ELC" if f == "SFP" else ""
+                        L.append(f"| {p} | {txt}{extra} | {v} | {site} | {src} | {b.cable(a=src, cls='FIB')['id']} "
+                                 f"({speed}) |")
+            spare = [f"{f}{k}" for f, n, _, _ in FX_PORTS for k in range(1, n + 1) if f"{f}{k}" not in ps]
+            L += [f"| MGMT | RJ-45 management | 100 | mgmt | {mg['b']} | {mg['id']} (1G) |",
+                  f"| spare | | | | {', '.join(spare)} | |", "",
+                  f"Access ports, one site VLAN each; no IP interface on a site VLAN (inter-VLAN routing off: the agent PCs "
+                  f"route); PoE OFF on XT1-XT2; {len(ps)} of {FX_TRAFFIC} traffic ports used; no link to the other unit.", ""]
+        L.pop()
+    else:
+        L += ["## SW-DATA port plan", "", "| Port | Cage | VLAN | Site | Endpoint | Cable |", "|---|---|---|---|---|---|"]
+        for src, (p, v, site, speed) in b.sw_port.items():
+            cage = "SFP+ (1/10G)" if p <= DATA_1G else ("SFP+ (10G)" if p <= 24 else "SFP28 (10G mode)")
+            L.append(f"| P{p} | {cage} | {v} | {site} | {src} | {b.cable(a=src, cls='FIB')['id']} ({speed}) |")
     L += ["", "## SW-OOB port plan (VLAN 100)", "", "| Port | Cage | Endpoint | Cable |", "|---|---|---|---|"]
     for src, (q, grp) in b.oob_port.items():
         L.append(f"| P{q} | {'RJ-45' if q <= OOB_RJ45 else 'SFP+ + AGM734'} | {src} | {b.cable(a=src, cls='ETH')['id']} |")

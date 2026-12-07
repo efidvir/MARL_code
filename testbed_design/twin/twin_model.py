@@ -385,7 +385,9 @@ class Scene:
                 self.add_port(rid, f"{nd}.{nm}", (g[key], yr, z + dd), (0, 0, 1), pt, f"{nd} {nm}")
         self.add_port(rid, "PI.LAN", (R["pi"], yr, z + dd), (0, 0, 1), "RJ45", "box controller LAN (Raspberry Pi; use TBC)")
         self.add_port(rid, "DCIN", (R["dcin"], yr + 6, z + dd), (0, 0, 1), "DC",
-                      "box DC input: green 4-pole pluggable header with screw flange (what it feeds TBC)")
+                      "box DC input: green 4-pole pluggable header with screw flange (" +
+                      ("box fans + Raspberry Pi, owner-confirmed; voltage TBC on the box label)" if self.b.dcin_confirmed
+                       else "what it feeds TBC)"))
         dv["nodes"] = box["nodes"]
 
     def _ports_attshelf(self, dv, rid):
@@ -519,7 +521,9 @@ class Scene:
     def _ports_shelf(self, dv, rid):
         x, y, z, w, h, dd = self._face(dv)
         b = self.b
-        if rid == "PA-SHELF":
+        if rid == "PA-SHELF" and b.node_poe:
+            self._injector_shelf(dv, rid)
+        elif rid == "PA-SHELF":
             # two rows on the 254 mm shelf (x from the left ear as seen from the FRONT): REAR row = the wired adaptors
             # in node order, left to right, then the AC injector(s); FRONT row = the spares, unwired, at the far right
             aw, ad = C.SMALL["adaptor"]["size"][0], C.SMALL["adaptor"]["size"][2]
@@ -557,6 +561,61 @@ class Scene:
                     self.add_port(aid, nm, (px + 20 + j * 35, y + 30, pz if front else pz + ms[2]),
                                   (0, 0, -1) if front else (0, 0, 1), "RJ45" if nm != "ac" else "C5", nm)
 
+    def _injector_shelf(self, dv, rid):
+        """node_poe (PoC 1): the 7 AC PoE injectors on the 254 mm shelf. REAR row, left to right (seen from the FRONT): the
+        data nodes' injectors in node order, lying flat, long side along the depth, their data-in, PoE-out and AC inlet on
+        the rear end (assumed); 7 bodies of 62.5 mm do not fit across the shelf, so the power-only injector (INJ-HUB) lies
+        across in FRONT of them, its ports on its LEFT end, its two cables leaving to the left side."""
+        b = self.b
+        x, y, z, w, h, dd = self._face(dv)
+        s, sd = C.SMALL["injector"], C.SMALL["injector_data"]
+        iw, ih, idd = s["size"]
+        xl, xr = 30.0, (C.PANEL_W + C.BODY_W) / 2 - 5
+        rear = [(n, v) for n, v in b.inj.items() if n in b.inj_data]
+        front = [(n, v) for n, v in b.inj.items() if n not in b.inj_data]
+        gap = min(10.0, (xr - xl - len(rear) * iw) / max(1, len(rear) - 1))
+        assert gap >= 5.0, gap
+        z0 = z + dd - idd - 1.5
+        for i, (nd, inj) in enumerate(rear):
+            x0 = xl + 0.5 + i * (iw + gap)
+            cx = x0 + iw / 2
+            self.add_dev(inj, "injector", inj, sd["note"], (x0, y + 3, z0), (iw, ih, idd), sd["color"], "rack", "estimate",
+                         sd["note"], parent=rid, spare=False, row="rear", feeds=nd, data=True,
+                         orientation="lying flat, long side front to back, ports to the rear")
+            yt, yb_ = y + 3 + ih * 0.68, y + 3 + ih * 0.28
+            self.add_port(inj, "data", (cx - 15, yt, z0 + idd), (0, 0, 1), "RJ45", "data in (from the switch)")
+            self.add_port(inj, "poe", (cx + 15, yt, z0 + idd), (0, 0, 1), "RJ45", "PoE out (PoE + data to the node ETH1)")
+            self.add_port(inj, "ac", (cx, yb_, z0 + idd), (0, 0, 1), "C6?", "AC inlet (TBC)")
+        x0 = 160.0
+        for nd, inj in front:                                # across: 138.5 along x, 62.5 along the depth
+            zf = z + 20.0
+            assert zf + iw <= z0 - 5.0
+            self.add_dev(inj, "injector", inj, s["note"] + "; lying across in front of the rear row, ports on its LEFT end",
+                         (x0, y + 3, zf), (idd, ih, iw), "#bf616a", "rack", "estimate", s["note"], parent=rid, spare=False,
+                         row="front", feeds=nd, data=False, orientation="lying across, ports to the left")
+            self.add_port(inj, "poe", (x0, y + 3 + ih * 0.68, zf + iw / 2 + 12), (-1, 0, 0), "RJ45", "PoE out (power only)")
+            self.add_port(inj, "data", (x0, y + 3 + ih * 0.68, zf + iw / 2 - 12), (-1, 0, 0), "RJ45",
+                          "data in (unused: the hub has no wired data)")
+            self.add_port(inj, "ac", (x0, y + 3 + ih * 0.28, zf + iw / 2), (-1, 0, 0), "C6?", "AC inlet (TBC)")
+            x0 += idd + 10
+
+    def _ports_sw_fx(self, dv, rid):
+        """data_sw (PoC 1): an IP-50FX200 front panel (front access assumed, positions TBC): the ground stud and the -48 V
+        inputs A / B at the left, the RJ-45 management port, then XT1-2, MG1-4, GE1-4 (RJ-45), SFP1-14 and XS1-4 (SFP),
+        odd numbers in the top row."""
+        x, y, z, w, h, dd = self._face(dv)
+        self.add_port(rid, "gnd", (32, y + h * 0.25, z), (0, 0, -1), "PE", "ground stud (position TBC)")
+        self.add_port(rid, "dcA", (50, y + h * 0.55, z), (0, 0, -1), "DC", "-48 V input A")
+        self.add_port(rid, "dcB", (68, y + h * 0.55, z), (0, 0, -1), "DC", "-48 V input B (not wired: single feed)")
+        self.add_port(rid, "mgmt", (90, y + h * 0.5, z), (0, 0, -1), "RJ45", "MGMT (RJ-45 management)")
+        xs = {"XT": 114, "MG": 140, "GE": 186, "SFP": 236, "XS": 384}
+        pitch = {"XT": 20, "MG": 20, "GE": 20, "SFP": 18, "XS": 20}
+        for f, n, med, txt in BS.FX_PORTS:
+            for k in range(1, n + 1):
+                col, row = (k - 1) // 2, (k - 1) % 2
+                self.add_port(rid, f"{f}{k}", (xs[f] + col * pitch[f], y + h * (0.66 - 0.32 * row), z), (0, 0, -1), med,
+                              f"{f}{k} ({txt})")
+
     def _ports_ip50shelf(self, dv, rid):
         """mw_rack: one IP-50 hop on its shelf (catalog.IP50_SLOT). The A radio lies at the front (upside down, ports to the
         FRONT), the B radio at the back (ports to the REAR), both 322 mm across with the flange on the RIGHT face; a
@@ -585,9 +644,10 @@ class Scene:
                                       "ports to the rear, flange on the right"))
             pz, nz = (z0, -1) if front else (z0 + rs[2], 1)
             # data: the 10GbE SFP+ port (SR optic + OM4 to SW-DATA, as in the cable schedule); mgmt: the RJ45 port
-            for nm, f, pt in (("data", 0.25, "SFP"), ("mgmt", 0.5, "RJ45"), ("dc", 0.75, "DC")):
+            cu = bool(b.data_sw)                            # data_sw: Ethernet data on P2, no optics
+            for nm, f, pt in (("data", 0.25, "RJ45" if cu else "SFP"), ("mgmt", 0.5, "RJ45"), ("dc", 0.75, "DC")):
                 self.add_port(r_, nm, (x0 + rs[0] * f, yb + rs[1] / 2, pz), (0, 0, nz), pt,
-                              "data (10GbE SFP+)" if nm == "data" else nm)
+                              ("data: P2 (Eth 1, RJ-45 1GbE)" if cu else "data (10GbE SFP+)") if nm == "data" else nm)
             self.add_port(r_, "gnd", (x0 + rs[0] * 0.92, yb + (rs[1] - 20 if front else 20), pz), (0, 0, nz), "PE",
                           "chassis ground screw (position TBC)")
             wx, yc, zc = x0 + rs[0], yb + rs[1] / 2, z0 + rs[2] / 2
@@ -915,6 +975,17 @@ class Scene:
                 self.add_port("RACK-EARTH", f"E{i}", (-15, 180 + (i - 1) * 45, rd + 15), (0, 0, 1), "PE", f"E{i}")
             for k, r_, y in sorted(studs):
                 self.add_port("RACK-EARTH", f"R{k}", (-15, y, rd + 15), (0, 0, 1), "PE", f"stud R{k} ({r_})")
+            # data_sw: a stud per IP-50FX on the same bar: beside the unit, or (above the bar's top) in the free gap below
+            # the top shelf's studs, so the bar keeps its length
+            ys = sorted(y for _, _, y in studs)
+            for i, k in enumerate(b.data_sw):
+                dv_ = self.dev[k]
+                yk = dv_["pos"][1] + dv_["size"][1] / 2
+                if yk > top - 20:
+                    lo_ = max(y for y in ys if y < ys[-2])
+                    yk = (lo_ + ys[-2]) / 2
+                assert all(abs(yk - y) >= 25 for y in ys), (k, yk)
+                self.add_port("RACK-EARTH", f"D{i + 1}", (-15, yk, rd + 15), (0, 0, 1), "PE", f"stud D{i + 1} ({k})")
         else:
             self.add_dev("RACK-EARTH", "earthbar", "RACK-EARTH", "rack earth bar, left rear post (grounding kit)",
                          (-30, 160, rd + 5), e["size"], e["color"], "room", "estimate", e["note"])
@@ -1730,8 +1801,10 @@ class Scene:
                 "if the rack ships without a stabiliser). " if b.mw_rack else "or floor anchor if one is supplied. ") +
              ("Fit the rack earth bar (RACK-EARTH) on the left rear post with paint-piercing washers: a vertical bar "
               f"about 1.8 m long, {self.dev['RACK-EARTH']['size'][1] / 1000:.2f} m fitted from U1 up to the top IP-50 "
-              f"slot, studs E1-E4 at the bottom and one stud R1-R{nr_} beside each IP-50 radio's shelf (the grounding kit's "
-              "small bar has too few studs); "
+              f"slot, studs E1-E4 at the bottom and one stud R1-R{nr_} beside each IP-50 radio's shelf" +
+              (f", D1-D{len(b.data_sw)} for the data switches (" + ", ".join(
+                  f"D{i + 1} {k}" for i, k in enumerate(b.data_sw)) + ")" if b.data_sw else "") +
+              " (the grounding kit's small bar has too few studs); "
               if b.mw_rack else "Fit the rack earth bar (RACK-EARTH, grounding kit) on the left rear post with "
               "paint-piercing washers; ") +
              "it is bonded to the lab earth bar in the next step, before anything "
@@ -1765,26 +1838,46 @@ class Scene:
         step("Mount the DC drawers", "Rectifier shelves and distribution panels above the PDUs, on the front posts "
              "(ears on 4 cage nuts + screws each); the two rectifier shelves also run on a pair of UNIRAILS1U rails, "
              "bolted to the front and rear posts with the rail kit's own M5 cage nuts and screws. " +
-             (f"DC-RECT2 ({u('DC-RECT2')}) and DC-DIST2 ({u('DC-DIST2')}) give -48 V to the IP-50 radios; the DC-DIST2 "
+             (f"DC-RECT2 ({u('DC-RECT2')}) and DC-DIST2 ({u('DC-DIST2')}) give -48 V to the IP-50 radios" +
+              (f" and to the two IP-50FX data switches ({', '.join(f'F{i} {k}' for k, i in b.fx_fuse.items())}, input A "
+               "only)" if b.fx_fuse else "") + "; the DC-DIST2 "
               f"RTN bus (= DC-RECT2 +V) is bonded to the rack earth bar ({pe2}, first item of the DC cable step), which "
               f"makes the -48 V system positive grounded, and bus B is strapped to bus A ({strap}). "
               if b.ip50 else "") +
-             f"DC-RECT ({u('DC-RECT')}) and DC-DIST ({u('DC-DIST')}) give +48 V to the node adaptors and the Spider-box "
-             f"DCIN inputs; DC-RECT's output stays floating (not earthed). Every breaker ({BS.BREAKER_A} A or less) OFF, "
+             (f"DC-RECT ({u('DC-RECT')}) and DC-DIST ({u('DC-DIST')}) give +48 V to the Spider-box DCIN inputs only (box "
+              f"fans + Pi; CB{b.spare_breakers[0]}-CB{b.spare_breakers[-1]} stay spare: the nodes are on PoE injectors); "
+              if b.node_poe else
+              f"DC-RECT ({u('DC-RECT')}) and DC-DIST ({u('DC-DIST')}) give +48 V to the node adaptors and the Spider-box "
+              "DCIN inputs; ") +
+             f"DC-RECT's output stays floating (not earthed). Every breaker ({BS.BREAKER_A} A or less) OFF, "
              "the DCD1M main / input breaker too if the panel has one; every GMT fuse OUT, bagged and labelled with its "
-             "position until power-up. Label the fronts with the label printer: DC-RECT and DC-DIST '+48 V FLOATING - "
-             "NODES'" + (", DC-RECT2 and DC-DIST2 '-48 V POSITIVE GROUND - IP-50': the two rectifier shelves are the "
+             "position until power-up. Label the fronts with the label printer: DC-RECT and DC-DIST '+48 V FLOATING - " +
+             ("SPIDER DCIN'" if b.node_poe else "NODES'") + (", DC-RECT2 and DC-DIST2 '-48 V POSITIVE GROUND - IP-50': the two rectifier shelves are the "
                          "same part, so the label is what tells them apart" if b.ip50 else "") + ".", dcs, view="front")
         pa = [k for k, v in devs.items() if v.get("parent") == "PA-SHELF"]
         wired = [k for k in pa if devs[k].get("row") == "rear"]
         spare = [k for k in pa if devs[k].get("spare")]
-        step("Adaptor shelf", f"Fit the 1U shelf at {u('PA-SHELF')} on the front posts (4 cage nuts). Positions are "
+        if b.node_poe:
+            fr = [k for k in pa if devs[k].get("row") == "front"]
+            step("Injector shelf", f"Fit the 1U shelf at {u('PA-SHELF')} on the front posts (4 cage nuts) and set out the "
+                 f"{len(pa)} AC PoE injectors (Siklu {BS.INJ_PN}, Ceragon VPSU102): one per node, so each node is powered "
+                 "on its ETH1 and the data-node injectors also carry the node's data. Positions are measured from the left "
+                 "ear as seen from the FRONT (your right-hand ear when you stand at the rear). Rear row, left to right, "
+                 "lying flat, long side front to back, ports (data-in, PoE-out, AC inlet) to the rear: " +
+                 ", ".join(f"{k} (node {devs[k]['feeds']})" for k in wired) +
+                 (f"; in front of them, lying across, ports on its LEFT end: {', '.join(fr)} (node " +
+                  ", ".join(devs[k]["feeds"] for k in fr) + ", power only; its cables leave the shelf to the left)" if fr
+                  else "") + f"; every body {math.floor(self.min_gap('PA-SHELF'))} mm or more from the next. Seven do not "
+                 "fit across the shelf in one row (62.5 mm each). Label each with its node. Nothing is cabled or powered "
+                 "yet.", ["PA-SHELF"] + pa, view="rear")
+        else:
+          step("Adaptor shelf", f"Fit the 1U shelf at {u('PA-SHELF')} on the front posts (4 cage nuts). Positions are "
              "measured from the left ear as seen from the FRONT (your right-hand ear when you stand at the rear). Rear "
              "row, left to right: " + ", ".join(f"{k} ({'node ' + devs[k]['feeds'] if devs[k].get('feeds') else ''})"
                                                 for k in wired) +
              (f"; front row, at the far right, unwired spares {spare[0]} to {spare[-1]}" if spare else "") +
-             f". RJ45 and DC terminals face the rear; every body {math.floor(self.min_gap('PA-SHELF'))} mm or more "
-             "from the next.", ["PA-SHELF"] + pa, view="rear")
+               f". RJ45 and DC terminals face the rear; every body {math.floor(self.min_gap('PA-SHELF'))} mm or more "
+               "from the next.", ["PA-SHELF"] + pa, view="rear")
         shelves = by(lambda k: k.startswith("ATT-SHELF"))
         if shelves:                                    # none with fixed pads (if_pads): no attenuator step
             step("Programmable attenuators", "Fit one 1U vented shelf (front posts, 4 cage nuts) at the bottom of each 2U "
