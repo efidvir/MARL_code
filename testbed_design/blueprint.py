@@ -20,6 +20,7 @@ Data: bench_spec.py.  Run:  python3 blueprint.py
 """
 import math
 import os
+import re
 import sys
 import textwrap
 
@@ -477,13 +478,18 @@ def adaptor(s, x, y, name, used=True):
     return {"rj45": (x, y + 4.2), "dc": (x, y - 4.6)}
 
 
-def injector(s, x, y, name):
-    """AC PoE injector (powers a node that is switched off at t0): AC in at the bottom, PoE out on top."""
-    s.rect(x - 6, y - 5, 12, 10, fc=PLATE, ec=OFF, lw=0.6, z=6, r=0.8)
+def injector(s, x, y, name, switched=True, data=False):
+    """AC PoE injector: AC in at the bottom, PoE out on top (red: switched off at t0); data=True (node_poe): its data-in
+    RJ-45 at the lower right, from the node's switch port."""
+    s.rect(x - 6, y - 5, 12, 10, fc=PLATE, ec=OFF if switched else INK, lw=0.6, z=6, r=0.8)
     s.text(x, y + 0.2, name, fs=3.4, ha="center", va="center")
     rj45(s, x, y + 3.2, w=2.6, h=2.0)
-    s.text(x, y - 3.2, "AC PoE", fs=2.8, color=DIM, ha="center", va="center")
-    return {"poe": (x, y + 4.2), "ac": (x, y - 5)}
+    s.text(x - (2.0 if data else 0), y - 3.2, "AC PoE", fs=2.8, color=DIM, ha="center", va="center")
+    out = {"poe": (x, y + 4.2), "ac": (x, y - 5)}
+    if data:
+        rj45(s, x + 3.6, y - 3.0, w=2.4, h=1.8)
+        out["data"] = (x + 3.6, y - 3.9)
+    return out
 
 
 def ip50_radio(s, x, y, name, face=+1):
@@ -577,7 +583,8 @@ def sheet_rack(b, pdf, n, N, prefix):
     s.table(302, 272, ["ID", "Item", "Where"], off, [24, 50, 30], fs=4.2, rh=3.6)
     s.notes(128, min(yb - 6, 106 if b.if_pads else 100), [
         "Spider boxes shaded; their modules and ports are drawn on sheet 2 (front) and sheets 3-4 (rear).",
-        "Power at the bottom (PDUs, rectifiers, distribution, adaptors), as in figures/bench_a7.mjs.",
+        "Power at the bottom (PDUs, rectifiers, distribution, " + ("PoE injectors" if b.node_poe else "adaptors") +
+        "), as in figures/bench_a7.mjs.",
         "IF cable lengths come from the twin routes through the side lanes (sheet 6, cable schedule).",
         "The rack earth bar (left rear post" + ("; here a vertical bar with a stud beside each IP-50 shelf for the radio "
                                                 "bonds, no bench-table earth bar" if b.mw_rack else "") +
@@ -821,7 +828,8 @@ def front_pads(s, b, sp_ports, split_ports, col, T):
 # ------------------------------------------------------------------------------------------
 def sheet_power(b, pdf, n, N, prefix):
     d = b.d
-    s = Sheet(b, n, N, "Power: AC, DC and PoE", "wall -> PDU -> loads · DC drawers -> DC/PoE adaptors -> node ETH1")
+    s = Sheet(b, n, N, "Power: AC, DC and PoE", "wall -> PDU -> loads · PoE injectors -> node ETH1 · DC drawers -> Spider "
+              "DCIN, IP-50, IP-50FX" if b.node_poe else "wall -> PDU -> loads · DC drawers -> DC/PoE adaptors -> node ETH1")
     rear = {}
     for i, box in enumerate(d["boxes"]):
         for k, v in spider_rear(s, b, box, 16 + i * 98, 244, mode="power").items():
@@ -830,7 +838,9 @@ def sheet_power(b, pdf, n, N, prefix):
     sy = 200
     s.rect(16, sy, 390, 22, fc=FACE, lw=0.7, z=2)
     s.text(19.5, sy + 19.4, "PA-SHELF", fs=5.2, fontweight="bold", va="center")
-    s.text(42, sy + 19.4, "Siklu EH-PoE-DC-Adaptor-10" + (" + AC PoE injector (red: switched off at t0)" if b.inj else "")
+    s.text(42, sy + 19.4, (f"{len(b.inj)} x Siklu {BS.INJ_PN} (Ceragon VPSU102), one per node: PoE + data to ETH1 "
+                           "(red: switched off at t0; data-in from the node's switch port, sheet 4)" if b.node_poe else
+                           "Siklu EH-PoE-DC-Adaptor-10" + (" + AC PoE injector (red: switched off at t0)" if b.inj else ""))
            + " on a 1U shelf", fs=4.0, color=DIM, va="center")
     nodes = list(d["nodes"])
     dcn = b.dc_nodes
@@ -839,8 +849,13 @@ def sheet_power(b, pdf, n, N, prefix):
         a = b.adaptor[nd]
         ad[a] = adaptor(s, rear[(d["nodes"][nd]["box"], nd, "ETH1")][0], sy + 8, a)
     for nd, inj in b.inj.items():
-        ad[inj] = injector(s, rear[(d["nodes"][nd]["box"], nd, "ETH1")][0], sy + 8, inj)
+        ad[inj] = injector(s, rear[(d["nodes"][nd]["box"], nd, "ETH1")][0], sy + 8, inj, switched=inj in b.switched,
+                           data=nd in b.inj_data)
         ad[inj]["rj45"] = ad[inj]["poe"]
+        if nd in b.inj_data:                              # its data-in: the cable is on sheet 4
+            dc_ = b.cable(cls="FIB", a=f"{inj}.data")
+            s.text(ad[inj]["data"][0] + 1.8, ad[inj]["data"][1] + 1.0, f"data {dc_['id']}\n{dc_['b'].replace('SW-DATA-', '')}",
+                   fs=2.6, color=DIM, va="center")
     nsp = b.n_adaptors - len(dcn)
     taken = [v["rj45"][0] for v in ad.values()]
     xs, x = [], 399.0
@@ -876,7 +891,11 @@ def sheet_power(b, pdf, n, N, prefix):
     for nd, inj in b.inj.items():
         cab = b.cable(cls="AC", b=f"{inj}.ac")
         p = ad[inj]["ac"]
-        s.badge(p[0], p[1] - 3.6, f"AC {cab['id']} from {cab['a'].replace('.', ' ')}\nswitched off at t0", fs=3.4)
+        if inj in b.switched:
+            s.badge(p[0], p[1] - 3.6, f"AC {cab['id']} from {cab['a'].replace('.', ' ')}\nswitched off at t0", fs=3.4)
+        else:
+            s.badge(p[0], p[1] - 3.6, f"AC {cab['id']} from {cab['a'].replace('.', ' ')}\non through t0", fs=3.4,
+                    color=CLS["AC"][0])
     for i in b.spare_breakers:
         s.text(dist[i][0], dist[i][1] + 1.6, "OFF", fs=3.2, color=DIM, ha="center", va="bottom")
     done = set()
@@ -899,7 +918,7 @@ def sheet_power(b, pdf, n, N, prefix):
     s.tag(rect["out"][0] + 3.4, (rect["out"][1] + dist["bus"][1]) / 2, bus["id"], CLS["DC"][0], rot=0, fs=3.8)
     faces = {"DC-RECT": rect}
     if b.ip50:
-        fused = list(range(1, len(b.fuse) + 1))
+        fused = list(range(1, len(b.fuse) + 1)) + list(b.fx_fuse.values())
         dist2 = dist_face(s, 16, 112, "DC-DIST2", "Westell N250110-N-0803 · -48 V · GMT fuses", kind="fuse", used=fused)
         rect2 = rect_face(s, "DC-RECT2", "RCP-1UI + RCP-1000-48 · -48 V (+ grounded)", 16, 91, n=1,
                           mods=BS.RECT_MODULES["DC-RECT2"])
@@ -912,9 +931,16 @@ def sheet_power(b, pdf, n, N, prefix):
             cab = b.cable(cls="DC", a=f"DC-DIST2.F{i}")
             s.line([p0, (p0[0], p0[1] + 3.5)], color=CLS["DC"][0], lw=0.9, z=9)
             s.tag(p0[0], p0[1] + 3.8, f"{cab['id']} {k.replace('IP50-', '')}", CLS["DC"][0], va="bottom", fs=3.3)
+        for k, i in b.fx_fuse.items():                   # data_sw: the IP-50FX A feeds
+            p0 = dist2[i]
+            cab = b.cable(cls="DC", a=f"DC-DIST2.F{i}")
+            s.line([p0, (p0[0], p0[1] + 3.5)], color=CLS["DC"][0], lw=0.9, z=9)
+            s.tag(p0[0], p0[1] + 3.8, f"{cab['id']} {k} A", CLS["DC"][0], va="bottom", fs=3.3)
         s.text(16, 108.5, (f"-> IP-50 radios on their rack shelves {ip50_u(b)} (sheet 5)" if b.mw_rack else
                            "-> IP-50 radios on the bench table (sheet 5)") +
-               (f"; {', '.join(b.psu)} have their own switched supplies" if b.psu else ""), fs=4.0, color=CLS["DC"][0])
+               (f"; {', '.join(b.psu)} have their own switched supplies" if b.psu else "") +
+               ("; " + ", ".join(f"F{i} -> {k} input A" for k, i in b.fx_fuse.items()) + f" ({BS.FX_FUSE}; input B unwired)"
+                if b.fx_fuse else ""), fs=4.0 if not b.fx_fuse else 3.6, color=CLS["DC"][0])
     # PDUs side by side, loads straight under their outlets
     pdu_ports = {}
     npdu = len(b.pdus)
@@ -941,7 +967,7 @@ def sheet_power(b, pdf, n, N, prefix):
             off = ld in b.switched
             sub = ("on PA-SHELF" if ld in b.inj.values() else ("on shelf" if b.mw_rack else "to table") if ld in b.psu.values()
                    else "rack") if off else \
-                ("C5 brick" if "C5" in cab["part"] else "C14")
+                ("on PA-SHELF" if ld in b.inj.values() else "C5 brick" if "C5" in cab["part"] else "C14")
             vtile(s, p0[0], vy, 4.0 if npdu > 2 else 4.8, vh, ld, sub, ec=OFF if off else INK)
             s.line([p0, (p0[0], vy + vh)], color=CLS["AC"][0], lw=0.9, z=9)
             if off:
@@ -952,25 +978,40 @@ def sheet_power(b, pdf, n, N, prefix):
         pi = pdu_ports[p]["inlet"]
         s.line([pi, (pi[0], pi[1] + 5)], color=CLS["AC"][0], lw=1.6, z=9)
         s.tag(pi[0], pi[1] + 5.3, cab["id"] + " to wall 16 A", CLS["AC"][0], rot=0, va="bottom", fs=3.8)
-    s.legend(300, 96, [CLS[k] for k in ("AC", "DC", "POE")])
-    s.notes(16, 84, [
+    s.legend(300, 96, [CLS[k] for k in ("AC", "DC")] + [CLS["POE"][:3] + ("Cat6A, injector -> node ETH1 (PoE + data)",)
+                                                        if b.node_poe else CLS["POE"]])
+    dcin_txt = "; ".join(f"{c['id']} {c['a'].split('.')[1].rstrip('b')} -> {c['b'].split('.')[0]}" for c in b.cables
+                         if c["cls"] == "DC" and c["b"].endswith(".DCIN"))
+    s.notes(16, 84, ([
+        "N367 power and data on ETH1: each node's AC PoE injector takes the node's data from its switch port (data-in) and "
+        "puts PoE + data on its Q cable to ETH1 (RJ-45 1/2.5/5/10G, PoE in); " +
+        ", ".join(v for v in b.inj.values() if v in b.switched) + " is power only (the hub has no wired data).",
+        f"No node on the 48 V drawer: DC-RECT / DC-DIST feed only the {len(b.dcin)} Spider-box DCIN inputs (about "
+        f"{len(b.dcin) * TW.C.BOX_AUX_W} W); breakers {BS.BREAKER_A} A or less (18 AWG runs); DC-RECT's +48 V output floats "
+        f"(not earthed); CB{b.spare_breakers[0]}-{b.spare_breakers[-1]} spare, OFF.",
+        "Spider-box DCIN feeds only the box fans + Pi (owner-confirmed; 48 V read off the box label first): " + dcin_txt +
+        "; landed at power-up only, closed before the injector outlets so the fans run first.",
+    ] if b.node_poe else [
         "N367 power is ETH1 only: 36-57 V DC through the passive adaptor; ETH1 then carries no data.",
         f"{len(dcn)} nodes x 48 W (PoE-Out off) = {48 * len(dcn)} W on the 48 V drawer; breakers {BS.BREAKER_A} A or "
         "less (they protect the 18 AWG runs); DC-RECT's +48 V output floats (not earthed). "
         + f"PA-{len(dcn) + 1:02d}..PA-{b.n_adaptors:02d} spare and unwired." +
         (f" CB{b.spare_breakers[0]}-{b.spare_breakers[-1]} OFF." if b.spare_breakers else ""),
-        "Spider-box DCIN (box fans + Pi, 48 V assumed, TBC at the Spider-box hold point): " +
-        "; ".join(f"{c['id']} {c['a'].split('.')[1].rstrip('b')} -> {c['b'].split('.')[0]}" for c in b.cables
-                  if c["cls"] == "DC" and c["b"].endswith(".DCIN")) +
+        "Spider-box DCIN (box fans + Pi, 48 V assumed, TBC at the Spider-box hold point): " + dcin_txt +
         "; landed at power-up only, closed before the node breakers so the fans run first.",
+    ]) + [
         "Bus links (2 x 10 AWG) rely on the rectifier current limit only: " + "; ".join(
             f"{r} about {BS.RECT_MODULES[r] * TW.C.RCP_MODULE_A:.0f} A" for r in (("DC-RECT", "DC-RECT2") if b.ip50 else
                                                                                    ("DC-RECT",))) +
         " (above 30 A: confirm the RCP shuts down on sustained overload, or fit a 30 A DC fuse at that output).",
+        "Schematic: each injector is drawn under its node; on the shelf the six data injectors lie in a rear row (node "
+        "order), INJ-HUB across in front of them." if b.node_poe else
         "Schematic: adaptors are drawn under their node; on the shelf: wired ones in node order at the rear, spares "
         "front right.",
     ] + ([f"Devices that die at t0 lose power at switched PDU outlets (red): {', '.join(b.switched)}. "
-          + (f"{', '.join(b.inj)} is powered by an AC PoE injector instead of a DC adaptor so its outlet can cut it. "
+          + ("Every node is on its own AC PoE injector; only " + ", ".join(v for v in b.inj.values() if v in b.switched) +
+             "'s outlet is switched at t0. " if b.node_poe else
+             f"{', '.join(b.inj)} is powered by an AC PoE injector instead of a DC adaptor so its outlet can cut it. "
              if b.inj else "")
           + ("Links between surviving devices (the bridges) are held down with Terragraph ignition disabled, not by RF: "
              "there are no attenuators." if b.if_pads else
@@ -984,11 +1025,19 @@ def sheet_power(b, pdf, n, N, prefix):
     ] + ([f"IP-50 radios: -48 V from DC-RECT2 through one GMT fuse each on DC-DIST2; bus B strapped from bus A ("
           + b.cable(cls="DC", a="DC-DIST2.strapA")["id"] + "); the RTN bus (= DC-RECT2 +V) is bonded to the rack earth ("
           + b.cable(cls="PE", a="DC-DIST2.rtn")["id"] + "), which makes the -48 V system positive grounded."
-          + (f" {', '.join(b.psu.values())}: isolated supplies, output floating (not earthed)." if b.psu else "")]
+          + (f" {', '.join(b.psu.values())}: isolated supplies, output floating (not earthed)." if b.psu else "")
+          + (" IP-50FX data switches: -48 V on input A from " + ", ".join(f"F{i} ({b.cable(cls='DC', a=f'DC-DIST2.F{i}')['id']}, "
+                                                                          f"{k})" for k, i in b.fx_fuse.items()) +
+             f", {BS.FX_FUSE}, 2 x 16 AWG; input B unwired; frames bonded to RACK-EARTH (" +
+             ", ".join(c["id"] for c in b.cables if c["cls"] == "PE" and c["a"].split(".")[0] in b.data_sw) + ")."
+             if b.fx_fuse else "")]
          if b.ip50 else [])
       + ([f"PDU load (typical, estimates): " + "; ".join(f"{x['supply']} {x['total_w']} W" for x in b.budget) +
           f" (limit {b.budget[0]['limit_w']} W = 80 % of 16 A at 230 V each)."] if getattr(b, "budget", None) else [])
-      + (["Spider rear layout from the lab photo (2026-11-25); which RJ-45 is ETH1 and what the green 4-pole DC header "
+      + (["Spider rear layout from the lab photo (2026-11-25); which RJ-45 is ETH1 and the green 4-pole DC header's "
+          "(DCIN) voltage, pin order and pitch are TBC (plug: " + d["dcin_plug"] + ")."] if d.get("dcin_plug") and
+         b.dcin_confirmed else
+         ["Spider rear layout from the lab photo (2026-11-25); which RJ-45 is ETH1 and what the green 4-pole DC header "
           "(DCIN) feeds, its pin order and pitch are TBC (plug: " + d["dcin_plug"] + ")."] if d.get("dcin_plug") else
          ["Spider rear layout (ETH1/ETH2/SFP+ access, GNSS input, box DC terminal block) is assumed: confirm on the units."]) + [
          "BENCH-CTL, monitor, analyser" + (" and MWATT" if b.mwatt else "") + " take mains from the bench-table strip "
@@ -1006,8 +1055,190 @@ def site_colours(d):
     return {site: PALETTE[i % len(PALETTE)] for i, site in enumerate(d["sites"])}
 
 
+def fx_face(s, unit, sub, x, y, w, h=26):
+    """IP-50FX200 front (data_sw, PoC 1; layout TBC): MGMT, then XT1-2, MG1-4, GE1-4 (RJ-45), SFP1-14, XS1-4 (SFP) in one
+    row, port names above, the family under each group; returns {port: (x, y)}."""
+    rack_face(s, x, y, w, h, unit, sub, fs=5.0)
+    names = ["mgmt"] + [f"{f}{k}" for f, n_, _, _ in BS.FX_PORTS for k in range(1, n_ + 1)]
+    x0, x1 = x + 8.0, x + w - 6.0
+    step = (x1 - x0) / (len(names) - 1)
+    ports = {}
+    py = y + 10.5
+    for i, nm in enumerate(names):
+        px = x0 + i * step
+        (sfp if nm != "mgmt" and BS.fx_port_type(nm) == "SFP" else rj45)(s, px, py, w=3.4 if nm.startswith(("SFP", "XS"))
+                                                                         else 3.0, h=1.7 if nm.startswith(("SFP", "XS"))
+                                                                         else 2.4)
+        s.text(px, py + 3.0, "MGMT" if nm == "mgmt" else re.sub(r"^SFP", "S", nm), fs=2.7, color=INK, ha="center",
+               va="center", fontweight="bold")
+        ports[nm] = (px, py)
+    for f, n_, med, txt in BS.FX_PORTS:
+        xs_ = [ports[f"{f}{k}"][0] for k in range(1, n_ + 1)]
+        s.line([(xs_[0] - 1.6, y + 4.2), (xs_[-1] + 1.6, y + 4.2)], color=DIM, lw=0.3, z=6)
+        s.text((xs_[0] + xs_[-1]) / 2, y + 2.4, txt.replace(" (PoE-capable: PoE OFF)", ", PoE OFF"), fs=2.6, color=DIM,
+               ha="center", va="center")
+    return ports, step
+
+
+def sheet_data_fx(b, pdf, n, N, prefix):
+    """sheet 4 for a bench with IP-50FX data switches (data_sw, PoC 1): the two units side by side, each over the site
+    VLAN clusters it serves (no link between them), SW-OOB below with the lab equipment, the VLAN plan per unit."""
+    d = b.d
+    s = Sheet(b, n, N, "Data and management", "site VLAN clusters on two IP-50FX data switches (above) and SW-OOB (below)")
+    sc = site_colours(d)
+    units = list(b.data_sw)
+    fw = 193.0
+    fxp = {}
+    for i, k in enumerate(units):
+        u = b.data_sw[k]
+        top = next(r for r in b.rows if r["id"] == k)["top"]
+        fxp[k], _ = fx_face(s, k, f"{BS.FX_MODEL} · {BS.FX_PN} · sites {', '.join(u['sites'])} · U{top} · -48 V",
+                            16 + i * (fw + 4), 238, fw)
+        for p, (src, v, site, speed) in b.fx_port[k].items():
+            px, py = fxp[k][p]
+            s.rect(px - 2.3, py - 4.6, 4.6, 2.3, fc=sc.get(site, INK), ec="none", lw=0, z=9, r=0.3)
+            s.text(px, py - 3.45, v, fs=2.5, color=PAPER, ha="center", va="center", zorder=10)
+    # clusters: the sites of SW-DATA-A, then of SW-DATA-B, then the management-only table PC
+    groups = []
+    for site in [x for k in units for x in b.data_sw[k]["sites"]] + ["table"]:
+        items = []
+        for nd, inj in b.inj_data.items():
+            if nd == site:
+                items.append(dict(name=inj, sub=f"node {nd}", data=f"{inj}.data", mgmt=None))
+        for k, (hop, st) in b.ip50.items():
+            if st == site:
+                items.append(dict(name="IP-50", sub=hop, data=f"{k}.data", mgmt=None))
+        if site in d.get("agents", []):
+            items.append(dict(name=f"AGENT-{site}", sub="MARL agent", data=f"AGENT-{site}.data", mgmt=f"AGENT-{site}.mgmt"))
+        for h, sts in d["hosts"].items():
+            if sts == [site]:
+                items.append(dict(name=f"HOST-{h}", sub="traffic host", data=f"HOST-{h}.nic10g", mgmt=f"HOST-{h}.mgmt"))
+        for sid, role, st in d["servers"]:
+            if st == site or (site == "table" and st is None):
+                items.append(dict(name=sid, sub={"SRV-E2E": "E2E ctrl", "SRV-DPIR": "DPIR"}.get(sid, "bench PC"),
+                                  data=f"{sid}.data" if st else None, mgmt=f"{sid}.mgmt"))
+        if items:
+            groups.append((site, items))
+    ntile = sum(len(g[1]) for g in groups)
+    gap = 4.0
+    tw = min(19.0, (390 - gap * (len(groups) - 1) - 1.5 * (ntile - len(groups))) / ntile)
+    x = 16
+    ep_top, ep_bot = {}, {}
+    cy, ch = 150, 24
+    for site, items in groups:
+        w = len(items) * (tw + 1.5) - 1.5
+        c = sc.get(site, DIM)
+        s.rect(x, cy + ch - 5, w, 5, fc=c if site in sc else PLATE, ec="none", lw=0, z=5, r=0.6)
+        unit = next((k for k in units if site in b.data_sw[k]["sites"]), None)
+        head = "MGMT ONLY" if site == "table" else f"{site} · {b.vlan(site)} · {unit[-1]}"
+        s.text(x + 1.0, cy + ch - 2.5, head, fs=4.0, color=PAPER if site in sc else INK, va="center", fontweight="bold",
+               zorder=6)
+        for j, it in enumerate(items):
+            tx = x + j * (tw + 1.5)
+            tile(s, tx, cy, tw, ch - 6, it["name"], it["sub"], ec=c if site in sc else INK, fs=3.6)
+            if it["data"]:
+                cab = b.cable(cls="FIB", a=it["data"])
+                (sfp if cab["pn"].startswith("AXC") else rj45)(s, tx + tw * 0.7, cy + ch - 6, w=3.0, h=1.8)
+                ep_top[it["data"]] = (tx + tw * 0.7, cy + ch - 5.1)
+            if it["mgmt"]:
+                rj45(s, tx + tw * 0.5, cy, w=3.0, h=1.8)
+                ep_bot[it["mgmt"]] = (tx + tw * 0.5, cy - 0.9)
+            elif it["name"] == "IP-50":
+                s.text(tx + 1.0, cy + 3.0, "mgmt\nin-band", fs=3.0, color=DIM)
+            elif it["name"].startswith("INJ-"):
+                s.text(tx + 1.0, cy + 3.0, "PoE+data\nto ETH1", fs=3.0, color=DIM)
+        x += w + gap
+    # SW-OOB in one row (RJ-45 then SFP+ cages), the lab equipment under it
+    okinds = ["rj45"] * BS.OOB_RJ45 + ["sfp"] * BS.OOB_SFP
+    so, ostep = switch_row(s, "SW-OOB", "GSM4230PX · VLAN 100", 16, 112, 390, okinds)
+    s.text(so[BS.OOB_RJ45 + 1][0] - 2.6, 113.6, "SFP+ (unused)", fs=3.2, color=DIM, va="center")
+    lab = [(p, "PDU", f"{p}.net") for p in b.pdus] + [("SPECAN", "analyser", "SPECAN.lan")]
+    lw_ = ostep - 1.2
+    ly = 84
+    for nm, sub, key in lab:
+        px = so[b.oob_port[key][0]][0]
+        tx = px - lw_ / 2
+        s.rect(tx, ly, lw_, 14, fc=FACE, ec=INK, lw=0.6, z=4, r=0.8)
+        s.text(px, ly + 6.2, nm, fs=4.0, ha="center", va="center", fontweight="bold")
+        s.text(px, ly + 2.6, sub, fs=3.2, color=DIM, ha="center", va="center")
+        rj45(s, px, ly + 14, w=3.0, h=1.8)
+        ep_top[key] = (px, ly + 14.9)
+    style = {"STP": ((0, (1.2, 1.1)), "Cat6A S/FTP to an RJ-45 port"), "AXC": ((0, (5, 1.6)), "SFP+ DAC 3 m (XS ports)"),
+             "CU": ((0, (3, 1.0, 1, 1.0)), "Cat6A + SFP-GE-ELC copper SFP (SFP cage)")}
+    for c in b.cables:
+        if c["cls"] == "FIB":
+            unit, port = c["b"].split(".")
+            px, py = fxp[unit][port]
+            colr = sc.get(c["site"], INK)
+            ls = style["AXC" if c["pn"].startswith("AXC") else "CU" if port.startswith("SFP") else "STP"][0]
+            p0 = ep_top[c["a"]]
+            s.cable(p0, (px, 238 - 0.3), colr, lw=0.8, d0=(0, 1), d1=(0, -1), ls=ls)
+            s.tag(p0[0], cy + ch + 0.7, c["id"], colr, va="bottom")
+            s.tag(px, 238 - 1.0, c["id"], colr, va="top")
+        elif c["cls"] == "ETH":
+            q = int(c["b"].split(".P")[1])
+            px, py = so[q]
+            colr = CLS["ETH"][0]
+            unit = c["a"].split(".")[0]
+            if unit in fxp:                               # a data switch's MGMT port: stubs and tags at both ends
+                mx, my = fxp[unit]["mgmt"]
+                s.line([(mx, 238), (mx, 238 - 3.5)], color=colr, lw=0.7, z=9, ls=CLS["ETH"][2])
+                s.tag(mx, 238 - 3.8, f"{c['id']} to SW-OOB P{q}", colr, va="top", fs=3.4)
+                s.line([(px, py - 1.2), (px, py - 4.0)], color=colr, lw=0.7, z=9, ls=CLS["ETH"][2])
+                s.tag(px, py - 4.3, f"{c['id']} {unit} MGMT", colr, va="top", fs=3.0)
+            elif c["a"] in ep_bot:
+                p0 = ep_bot[c["a"]]
+                s.cable(p0, (px, py + 1.2), colr, lw=0.7, d0=(0, -1), d1=(0, 1), ls=CLS["ETH"][2])
+                s.tag(p0[0], p0[1] - 0.6, c["id"], colr, va="top")
+                s.tag(px, py + 5.4, c["id"], colr, va="bottom")
+            else:
+                p0 = ep_top[c["a"]]
+                s.cable(p0, (px, py - 1.2), colr, lw=0.7, d0=(0, 1), d1=(0, -1), ls=CLS["ETH"][2])
+                s.tag(p0[0], p0[1] + 0.6, c["id"], colr, va="bottom")
+                s.tag(px, py - 2.0, c["id"], colr, va="top")
+    # VLAN table: one row per site, its unit and ports
+    vr = []
+    for site in d["sites"]:
+        unit = next((k for k in units if site in b.data_sw[k]["sites"]), "-")
+        ps = [p for p, v in b.fx_port.get(unit, {}).items() if v[2] == site]
+        mem = [(f"node {site} via " if src.startswith("INJ-") else "") + src.split(".")[0]
+               for p, (src, v, st, sp) in b.fx_port.get(unit, {}).items() if st == site]
+        vr.append([str(b.vlan(site)), site, unit, ", ".join(ps) or "-", ", ".join(mem) or "-"])
+    vr.append(["100", "mgmt", "SW-OOB", f"P1-{len(b.oob_port)}", "lab equipment, PC second NICs, both IP-50FX MGMT ports; "
+               "not uplinked"])
+    s.text(16, 74, "VLAN PLAN (access ports, one site VLAN each; no link between the switches; no inter-VLAN routing)", fs=6,
+           fontweight="bold")
+    yt = s.table(16, 70, ["VLAN", "Site", "Switch", "Ports", "Members"], vr, [10, 10, 20, 38, 112], fs=4.2, rh=3.7)
+    items = [(INK, 0.9, style[k][0], style[k][1]) for k in ("STP", "AXC", "CU")] + [CLS["ETH"]]
+    for i, (col_, lw0, dash, lab_) in enumerate(items):
+        lx = 16 + i * 50
+        s.line([(lx, yt - 5), (lx + 9, yt - 5)], color=col_, lw=lw0 + 0.4, ls=dash, z=12)
+        s.text(lx + 11, yt - 5, lab_, fs=4.4, va="center")
+    s.text(16, yt - 9.5, "Data cable colour = site VLAN; the chip under each switch port is its VLAN. Every cable is tagged "
+           "at both ends. No SFP optics anywhere on the data network.", fs=4.4, color=DIM, va="center")
+    used = {k: len(v) for k, v in b.fx_port.items()}
+    s.notes(212, 74, [
+        f"{' and '.join(units)}: {BS.FX_MODEL} ({BS.FX_PN}, Ceragon {BS.FX_PDM}), OcNOS L2; " +
+        "; ".join(f"{k} {used[k]} of {BS.FX_TRAFFIC} traffic ports" for k in units) + ". Split by site: the sites meet only "
+        "over the radio / TG links, so the two units have no link between them.",
+        "Nodes: data on ETH1 through their PoE injector (switch port -> injector data-in -> Q cable, PoE + data, sheet 3): "
+        "10G on XT (PoE OFF), 2.5G on MG. Managed in-band; node ETH2 and SFP+ not cabled; the hub has no wired data.",
+        "IP-50CX: data on P2 (Eth 1, RJ-45 1GbE; electrical SFPs not supported in the radio); in-band management on it; "
+        "its MGMT port only once it is shown not to bridge to the data port.",
+        "Hosts and the CORE servers on DAC (AXC763, Netgear-coded: FX acceptance TBC); AGENT-N on SFP1 with one Ceragon "
+        "SFP-GE-ELC copper SFP (ER-8003-0); every other endpoint on Cat6A into an RJ-45 port.",
+        "XT cables are plugged into the switch only after PoE is set OFF on XT1-XT2 (power-up). Port labels XT / MG / GE / "
+        "SFP / XS are ours: front-panel names and positions TBC.",
+        "Each IP-50FX's MGMT port to SW-OOB (" + ", ".join(f"{c['id']} P{c['b'].split('.P')[1]}" for c in b.cables
+                                                           if c["cls"] == "ETH" and c["a"].split(".")[0] in units) + ").",
+    ], width=86, fs=4.4, step=3.0)
+    s.save(pdf, os.path.join(OUT, f"{prefix}_blueprint_{n}.png"))
+
+
 def sheet_data(b, pdf, n, N, prefix):
     d = b.d
+    if b.data_sw:
+        return sheet_data_fx(b, pdf, n, N, prefix)
     s = Sheet(b, n, N, "Data and management", "site VLAN clusters between SW-DATA (above) and SW-OOB (below)")
     sc = site_colours(d)
     sc["trunk"] = INK

@@ -53,7 +53,7 @@ ID_SCHEME = OrderedDict([
 KIND_NAMES = {
     "spider": "Siklu Spider box", "ztdat": "programmable attenuator", "tray": "tray", "shelf": "shelf",
     "dcdist": "DC distribution", "fuse": "fuse panel", "rect": "rectifier", "pdu": "switched PDU",
-    "sw_data": "data switch", "sw_oob": "management switch", "gnss": "GNSS splitter", "cm": "cable manager",
+    "sw_data": "data switch", "sw_fx": "data switch (IP-50FX)", "sw_oob": "management switch", "gnss": "GNSS splitter", "cm": "cable manager",
     "blank": "blanking panel", "minipc": "mini PC", "adaptor": "DC/PoE adaptor", "injector": "PoE injector",
     "splitter": "RF splitter", "coupler": "directional coupler", "transition": "waveguide transition",
     "mwatt": "multi-channel attenuator", "ip50": "IP-50 radio", "server": "server", "rackserver": "rack server",
@@ -225,6 +225,18 @@ class Bench:
 
     def has(self, *kinds):
         return any(d["kind"] in kinds for d in self.D.values())
+
+    def node_poe(self):
+        """True when every data node takes PoE + data from its own injector (PoC 1, bench_spec 'node_poe')."""
+        return any(d["kind"] == "injector" and d.get("data") for d in self.D.values())
+
+    def fx_units(self):
+        """the IP-50FX data switches of this bench (bench_spec 'data_sw'), in rack-row order."""
+        return [d for d in self.D.values() if d["kind"] == "sw_fx"]
+
+    def optics(self):
+        """True when any data run is fibre (SFP+ SR optics)."""
+        return any(c["cls"] == "FIB" and c["pn"].startswith("FZ2ERLNLNSNM") for c in self.C.values())
 
     def pad_rows(self, chain=None):
         """rows of the scene's pad schedule (fixed-pad benches), optionally one chain ('if' / 'ip50')."""
@@ -1048,16 +1060,24 @@ class Guide:
         if dc48 or dcn:
             t = "<b>Two DC systems.</b> "
             if dc48:
-                t += f"{', '.join(d['id'] for d in dc48)} is +48 V (node adaptors); "
+                t += f"{', '.join(d['id'] for d in dc48)} is +48 V (" + ("Spider-box DCIN only" if b.node_poe() else
+                                                                        "node adaptors") + "); "
             if dcn:
-                t += f"{', '.join(d['id'] for d in dcn)} is -48 V with its positive pole earthed (radios). "
+                t += f"{', '.join(d['id'] for d in dcn)} is -48 V with its positive pole earthed (radios" + \
+                    (", IP-50FX data switches" if b.fx_units() else "") + "). "
             t += "Both use the same Belden cable: tag -48 V cables blue and +48 V cables red. Breakers OFF and fuses out while you wire."
             items.append(t)
-        if any(c["cls"] == "POE" for c in b.C.values()):
+        if any(c["cls"] == "POE" for c in b.C.values()) and b.node_poe():
+            items.append(f"<b>PoE.</b> The PoE-out RJ45 of every injector (the {poe_letter()}-cables, {esc(poe_ids(b))}) carries about 55 V with the "
+                         "node's data: plug it only into the node's ETH1, never into a switch, PC, laptop or an injector's data-in.")
+        elif any(c["cls"] == "POE" for c in b.C.values()):
             items.append(f"<b>Passive PoE.</b> The RJ45 of every DC/PoE adaptor (the {poe_letter()}-cables, {esc(poe_ids(b))}) carries 48 V: plug it only "
                          "into the node's ETH1, never into a switch, PC or laptop.")
         items.append("<b>RF.</b> Never power a node or radio while one of its SMA tiles or a waveguide flange is open: close the chain or fit a 50-ohm load first.")
-        if any(c["cls"] == "FIB" for c in b.C.values()):
+        if b.fx_units():
+            items.append("<b>Switch PoE.</b> The data switches' XT1-XT2 ports can source PoE: their cables go into the switch only after PoE is set "
+                         "OFF on them at power-up.")
+        if b.optics():
             items.append("<b>Lasers.</b> The SFP+ SR optics are Class 1 lasers: keep the dust caps on until you mate, never look into a fibre end, "
                          "clean every LC end (one-click cleaner) before you plug it.")
         if any(c["cls"] == "GNSS" for c in b.C.values()):
@@ -1109,15 +1129,28 @@ class Guide:
                 rect2 = [d["id"] for d in b.D.values() if d["kind"] == "rect" and "-48 V" in (d.get("title") or "") + (d.get("sub") or "")]
                 flo = [d["id"] for d in b.D.values() if d["kind"] == "rect" and d["id"] not in rect2]
                 warn(f"Breakers OFF and every fuse out while you wire. Earth the + pole of {', '.join(rect2) or 'the -48 V rectifier'} (positive-earth "
-                     "-48 V) to the rack earth bar" + (f"; {', '.join(flo)} (+48 V, nodes) stays floating: never earth either of its poles" if flo else "") +
+                     "-48 V) to the rack earth bar" + (f"; {', '.join(flo)} (+48 V, " + ("Spider DCIN" if b.node_poe() else "nodes") +
+                                                       ") stays floating: never earth either of its poles" if flo else "") +
                      ". Tag every -48 V cable blue and every +48 V cable red at both ends: both systems use the same Belden 8461.")
             else:
                 rect2 = [d["id"] for d in b.D.values() if d["kind"] == "rect" and "-48" in (d.get("title") or "") + (d.get("sub") or "")]
                 warn(f"Breakers OFF and every fuse out while you wire. Earth the + pole of {', '.join(rect2) or 'the -48 V rectifier'} (positive-earth -48 V) "
                      "to the rack earth bar. Tag every -48 V cable blue and every +48 V cable red at both ends: both systems use the same Belden 8461.")
+        elif "cable: poe" in t and b.node_poe():
+            warn(f"The {poe_letter()}-cables ({esc(poe_ids(b))}) carry PoE (about 55 V) with the node's data from the injector's PoE-out: they go into "
+                 "the node's ETH1 only, never into a switch, PC, ETH2 or an injector's data-in.")
         elif "cable: poe" in t:
             warn(f"The {poe_letter()}-cables ({esc(poe_ids(b))}) carry 48 V (passive PoE) from the adaptor RJ45: they go into the node's ETH1 only, "
                  "never into a switch, PC or ETH2.")
+        elif "cable: data" in t and b.fx_units():
+            fx = b.fx_units()
+            xt = [c["id"] for c in b.C.values() if c["cls"] == "FIB" and re.search(r"\.XT\d$", c["b"])]
+            info(f'{" and ".join(f"{d["id"]} ({esc(d.get("u"))})" for d in fx)} have every port on the FRONT, but most data sources '
+                 '(the injectors\' data-in, the hosts\' and servers\' NICs) are at the rear: pass the Cat6A and DACs up the right-hand side of '
+                 'the frame (right as seen from the FRONT) to the switch\'s U, then forward along the side to the port. Port by port: '
+                 '<a href="#sw-data-cages">pictures after the cable list</a>. Ethernet only: no optics.')
+            warn(f"XT1-XT2 can source PoE: land the XT cables ({esc(', '.join(xt))}) at the injector end only; their switch end stays unplugged and "
+                 "tagged until PoE is set OFF at power-up.")
         elif "cable: data" in t:
             sw = b.D.get("SW-DATA")
             if sw:
@@ -1449,7 +1482,7 @@ class Guide:
             out.append(("IP-50 chain", "WR-62 flange screws #4-40 with lock washers (4 per joint)", "TBC with the transition datasheet",
                         f"{len(fl) * 4} + 8 spare", f"{len(fl)} radio-to-transition flange joints; about 0.6 N·m (5 in-lb, TBC)"))
             out.append(("IP-50 chain", "WR-62 flange gasket (only for a gasketed / choke radio flange)", "TBC", f"{len(fl)} (if needed)", "open question 5"))
-        if any(c["cls"] == "FIB" for c in b.C.values()):
+        if b.optics():
             out.append(("Data", "LC one-click fibre cleaner and spare LC dust caps", "TBC", "1 + 20 caps", "clean before every mating (step "
                         f"{self.step_of('cable: data')})"))
         return out
@@ -1914,6 +1947,10 @@ class Guide:
 
     def rear_source(self):
         """where the rear-panel layout comes from, and what is still open."""
+        if "header" in self.dcin_word() and self.b.node_poe():
+            return ("The rear layout comes from the lab photo of all four boxes (2026-11-25); the DC header feeds only the box fans and "
+                    "the Raspberry Pi (owner-confirmed); still open: which RJ-45 of each node window is ETH1, and the header's voltage, pin "
+                    "order and pitch (section 7, questions 1 and 2).")
         if "header" in self.dcin_word():
             return ("The rear layout comes from the lab photo of all four boxes (2026-11-25); still open: which RJ-45 of each node "
                     "window is ETH1 and what the DC header feeds (section 7, questions 1 and 2).")
@@ -1952,8 +1989,10 @@ class Guide:
                                               f"Grey tags: box-level ports (controller LAN, {esc(self.dcin_word())}), use TBC."))
         if not figs:
             return ""
-        return (f'<div class="newpage"><h3 id="sb-rear">Rear panels: node ports by name</h3><p class="small">The node power (ETH1, from the PoE '
-                f'step), data (SFP+) and GNSS cables land on the rear of the boxes. Straight-on pictures from the rear, cables left out; every port '
+        lead = ("Each node's power and data (ETH1, from its PoE injector: PoE step), the DCIN feed and the GNSS cables land on the "
+                "rear of the boxes; ETH2 and the SFP+ cage stay empty." if b.node_poe() else
+                "The node power (ETH1, from the PoE step), data (SFP+) and GNSS cables land on the rear of the boxes.")
+        return (f'<div class="newpage"><h3 id="sb-rear">Rear panels: node ports by name</h3><p class="small">{esc(lead)} Straight-on pictures from the rear, cables left out; every port '
                 f'carries its full name and its cable. Seen from the rear, left and right swap: the node that is on the left at the front is on '
                 f'the right here. {self.rear_source()}</p>{"".join(figs)}</div>')
 
@@ -1972,6 +2011,9 @@ class Guide:
             out.append("</div>")
         elif "cable: dc" in t:
             out.append(self.dc_closeups())
+        elif "cable: data" in t and b.fx_units():
+            for i, d in enumerate(b.fx_units()):
+                out.append(self.switch_closeup(d["id"], in_step=True, anchor="sw-data" if i == 0 else None))
         elif "cable: data" in t:
             out.append(self.switch_closeup("SW-DATA", in_step=True))
         elif "cable: management" in t:
@@ -1990,7 +2032,7 @@ class Guide:
                            + "</div>")
         return "".join(out)
 
-    def switch_closeup(self, dev, in_step=False):
+    def switch_closeup(self, dev, in_step=False, anchor=None):
         """straight-on picture of a switch's port face, every cage tagged with its cable."""
         b = self.b
         d = b.D.get(dev)
@@ -2002,7 +2044,12 @@ class Guide:
                                else ([b.P[pid]["name"], "spare"], "#e5e7eb"))
         rd = round(b.R["rail_depth"])
         zf = round(d["pos"][2] + (d["size"][2] if face == "rear" else 0))
-        if face == "front":
+        if d["kind"] == "sw_fx":
+            ears = (f"{dev}: ears on the FRONT posts (4 cage nuts), every port at the front rail plane, {d.get('u')}; 250 mm deep, 4 kg, no "
+                    "rails. From the left: ground stud, -48 V inputs A and B (B not wired), MGMT, then XT1-2 (10G RJ-45, PoE OFF), MG1-4, GE1-4, "
+                    "SFP1-14 and XS1-4; odd numbers in the top row. The port labels are ours: names and positions on the unit TBC "
+                    "(open question 7).")
+        elif face == "front":
             ears = (f"{dev}: ears on the FRONT posts (the usual way), port cages at the front rail plane, {d.get('u')}. "
                     f"Odd ports in the top row, even ports below; cage numbers as printed on the switch (TBC: open question 7).")
         elif "rear posts" in (d.get("mount") or "") or zf >= rd:
@@ -2015,7 +2062,7 @@ class Guide:
                     f"flush with the rear (TBC: open question 7). Odd ports top row, even below; seen from the rear port 1 is on the RIGHT.")
         cap = f"<b>{esc(dev)}</b> {esc(face)} panel straight on ({'seen from the rear' if face == 'rear' else 'seen from the front'}), cables left out; tag = port / cable"
         route = ""
-        hid = f' id="{dev.lower()}-cages"' if in_step else ""
+        hid = f' id="{(anchor or dev.lower())}-cages"' if in_step else ""
         return (f'<div class="keep">{"<h3" + hid + ">" + esc(dev) + " ports as they sit on the switch</h3>" if in_step else ""}{route}'
                 f'{self.fig_tags(name, PAGE_W, 70, tags, caption=cap)}<p class="small"><b>Mounting.</b> {esc(ears)}</p></div>')
 
@@ -2042,13 +2089,21 @@ class Guide:
         dc48 = [d["id"] for d in b.D.values() if d["kind"] == "dcdist"]
         dcn = [d["id"] for d in b.D.values() if d["kind"] == "fuse"]
         if dc48:
-            rows.append([f'<span class="cid">{esc(", ".join(dc48))}</span> CBn', "+48 V to the node adaptors",
+            rows.append([f'<span class="cid">{esc(", ".join(dc48))}</span> CBn',
+                         "+48 V to the Spider-box DCIN inputs" if b.node_poe() else "+48 V to the node adaptors",
                          "Belden 8461 2 × 18 AWG: black core → RTN (0 V); other core (white / red) → +48 V at CBn",
                          "ferrule 0.75 mm² Phoenix 3200519 on both cores", '<b style="color:#b42318">red</b> tag both ends'])
         if dcn:
             rows.append([f'<span class="cid">{esc(", ".join(dcn))}</span> Fn', "-48 V to the IP-50 radios (positive earth)",
                          "Belden 8461 2 × 18 AWG: black core → RTN (0 V, earthed); other core → -48 V at Fn (through the GMT fuse)",
                          "ferrule 0.75 mm² Phoenix 3200519; radio end: IP-50 DC plug TBC (open question 5)", '<b style="color:#1d4ed8">blue</b> tag both ends'])
+        fxf = [c for c in b.C.values() if c["cls"] == "DC" and c["b"].endswith(".dcA")]
+        if fxf:
+            rows.append([f'<span class="cid">{esc(", ".join(dcn))}</span> ' + ", ".join(c["a"].split(".")[1] for c in fxf),
+                         "-48 V to the IP-50FX data switches, input A (positive earth)",
+                         "2 × 16 AWG (1.5 mm²): one core → RTN (0 V, earthed); the other → -48 V at the fuse (GMT 7.5 A); input B not wired",
+                         "ferrule 1.5 mm² at the fuse panel; ring lugs at the FX input A (stud size TBC) or its DC plug",
+                         '<b style="color:#1d4ed8">blue</b> tag both ends'])
         bus = [c for c in b.C.values() if c["cls"] == "DC" and "bus" in (c.get("pn") or "") + (c.get("part") or "")]
         if bus:
             rows.append([", ".join(f'<span class="cid">{esc(c["id"])}</span>' for c in bus), "rectifier → distribution bus",
@@ -2531,7 +2586,9 @@ class Guide:
         self.section("ports", "Port maps", "".join(body), num="5")
         # switch port plans
         md = (OUT / f"{b.poc}_cable_schedule.md").read_text()
-        for key, title, anchor in (("SW-DATA port plan", "SW-DATA port plan", "sw-data"), ("SW-OOB port plan", "SW-OOB port plan", "sw-oob")):
+        plans = ([(f"{d['id']} port plan", f"{d['id']} port plan", d["id"].lower()) for d in b.fx_units()] if b.fx_units() else
+                 [("SW-DATA port plan", "SW-DATA port plan", "sw-data")]) + [("SW-OOB port plan", "SW-OOB port plan", "sw-oob")]
+        for key, title, anchor in plans:
             hdr, rows = parse_md_table(md, key)
             if not hdr:
                 continue
@@ -2547,13 +2604,13 @@ class Guide:
                             continue
                     cells.append(f'<span class="mono">{esc(v)}</span>' if i in (0,) or "." in v else esc(v))
                 out.append(cells)
-            dev = "SW-DATA" if "DATA" in key else "SW-OOB"
+            dev = key.split(" ")[0]
             d = b.D.get(dev, {})
             lead = f'<p class="small">{esc(dev)} · {esc(d.get("sub", ""))} · {esc(d.get("u", ""))}. {esc(d.get("note", ""))}</p>'
             if len(out) > 12:          # a long port list: two half-width tables side by side, kept with the panel picture
                 half = -(-len(out) // 2)
                 self.table_w = PAGE_W / 2 - 3
-                wd = [{"Port": 7, "Cage": 19, "VLAN": 7, "Site": 8, "Endpoint": 36, "Cable": 23}.get(h, 12) for h in hdr]
+                wd = [{"Port": 7, "Cage": 19, "Type": 19, "VLAN": 7, "Site": 8, "Endpoint": 36, "Cable": 23}.get(h, 12) for h in hdr]
                 tab = (f'<div class="cols keep">' + "".join(f'<div style="flex:1">{self.table([(esc(h), "") for h in hdr], out[i:i + half], widths=wd, cls="tight")}</div>'
                                                         for i in (0, half)) + '</div>')
                 self.table_w = PAGE_W
@@ -2679,8 +2736,9 @@ class Guide:
             else:
                 merged.append(blk)
         out = merged
-        return ('<p class="small">Each breaker / fuse position, the cable on it, and what that feeds next (adaptor → node ETH1, or the radio). '
-                'Spare positions stay OFF. Switch breakers on one by one at power-up.</p>' + "".join(out))
+        return ('<p class="small">Each breaker / fuse position, the cable on it, and what that feeds next (' +
+                ("the Spider-box DCIN, a radio or an IP-50FX input A; the nodes are on PoE injectors, not on these panels" if b.node_poe() else
+                 "adaptor → node ETH1, or the radio") + '). Spare positions stay OFF. Switch breakers on one by one at power-up.</p>' + "".join(out))
 
     # ---------------------------------------------------------- 6 checks
     def checks(self):
@@ -2719,14 +2777,18 @@ class Guide:
                 extra = "plug the PDU cords into the wall: " + ", ".join(
                     f'{c["id"]} ({(c["b"] if c["a"].startswith("WALL.") else c["a"]).split(".")[0]} → {c["a"] if c["a"].startswith("WALL.") else c["b"]})' for c in feeds)
             elif "dc" in k:
-                devs = [d for d in b.D.values() if d["kind"] in ("rect", "dcdist", "fuse")]
-                extra = "rectifiers on; then breakers / fuses one at a time, checking each load"
+                devs = [d for d in b.D.values() if d["kind"] in ("rect", "dcdist", "fuse", "sw_fx")]
+                extra = "rectifiers on; then breakers / fuses one at a time, checking each load" + (
+                    "; then the IP-50FX fuses in for good, PoE OFF on XT1-XT2, the XT cables plugged in, the site VLANs loaded"
+                    if b.fx_units() else "")
             elif "switch" in k:
                 devs = [d for d in b.D.values() if d["kind"] in ("sw_data", "sw_oob")]
-                extra = "wait for the switches to boot before the nodes"
+                extra = "wait for the switches to boot before the nodes" + ("; the IP-50FX data switches are -48 V units: they come "
+                                                                             "up in the DC stage" if b.fx_units() else "")
             elif "node" in k:
                 devs = [d for d in b.D.values() if d["kind"] == "spider"]
-                extra = "nodes come up as their breakers / injector feed them"
+                extra = ("nodes come up as their injector outlets go ON (power and data on ETH1)" if b.node_poe() else
+                         "nodes come up as their breakers / injector feed them")
                 bp = b.scene.get("bridges") or {}
                 if b.bridges() and bp.get("hold"):
                     extra = (f"first, {bp['hold']}; then {extra}; check the bridges stay down and every other link comes up on its "
@@ -2936,6 +2998,8 @@ class Guide:
                         "front radio of each slot), with two radios on one shelf and about 43 mm of air above them (about 5 mm in a "
                         "2U slot)? What clearance does it need above and around it? The 2U option needs a yes here as well as the "
                         "thickness.", md)
+        if b.fx_units():
+            md = self.fx_questions(md)
         if b.has("ztdat", "mwatt") or not b.has("padstack"):
             return md
         md = re.sub(r"attenuators (\([^)]*\) )?are small 4-channel boxes with a dial; ", "", md)
@@ -2983,7 +3047,51 @@ class Guide:
                        "controller running? Which Terragraph link names does the lab topology give the bridges ("
                        + ", ".join(r["tg"] for r in rows) + " assumed)? Fallback " + (bp.get("fallback") or "if the firmware refuses: "
                                                                                   "SRV-E2E's outlet stays ON at t0") + ".")
+        if b.fx_units():
+            n = 1 + max(int(m.group(1)) for m in re.finditer(r"^(\d+)\.\s", "\n".join(out), re.M))
+            fx = " and ".join(d["id"] for d in b.fx_units())
+            out.append(f"{n}. **IP-50FX data switches ({fx}).** Do their 10G SFP+ ports accept the Netgear-coded AXC763 DACs (else "
+                       "Ceragon-approved DACs)? Can PoE be set OFF per port on the 10G RJ-45 ports XT1-XT2 (they feed the injectors' "
+                       "data-in)? Which PDM item is the FX licence, and do plain VLAN access ports work without extra licences? The DC "
+                       "input fuse value per the installation guide (GMT 7.5 A assumed) and whether a missing feed B raises an alarm.")
+            out.append(f"{n + 1}. **PoE injectors (VPSU102 = AX-IN-10G-60W-AC-PoE-IL).** Does the injector pass 10GBASE-T and "
+                       "2.5GBASE-T data from its data-in to the node's ETH1, and where are its data-in, PoE-out and AC inlet (one end "
+                       "assumed)? Its mains plug and inlet type (C5 assumed).")
         return "\n".join(out)
+
+    def fx_questions(self, md):
+        """data_sw / node_poe (PoC 1): the owner has confirmed what DCIN feeds; the data switches are IP-50FX; the IP-50CX
+        carries its data on P2."""
+        b = self.b
+        lines = md.split("\n")
+        out, skip = [], False
+        for l in lines:
+            m = re.match(r"^(\d+)\.\s+\*\*(Spider boxes, green 4-pole DC header|Switches as mounted)", l)
+            if m and m.group(2).startswith("Spider"):
+                skip = True
+                out.append(f"{m.group(1)}. **Spider boxes, green 4-pole DC header (DCIN).** It feeds only the box fans and the "
+                           "Raspberry Pi (owner-confirmed, 2026-12-07); every node is powered over Ethernet on ETH1 from its "
+                           "own PoE injector. Still open: its input voltage (48 V assumed: read it off the box label), pin order "
+                           "and polarity, and pitch (5.08 or 7.62 mm).")
+                continue
+            if m:
+                skip = True
+                fx = " and ".join(d["id"] for d in b.fx_units())
+                out.append(f"{m.group(1)}. **Switches as mounted.** The GSM4230PX has all its ports on Netgear's 'back' face; the "
+                           f"twin mounts it ports-to-the-rear: confirm. The IP-50FX data switches ({fx}): front access assumed "
+                           "(every port, the -48 V inputs and the ground stud on the front); their front-panel port names and "
+                           "positions (XT / MG / GE / SFP / XS are our labels), the DC input connector and the airflow direction "
+                           "(the top one sits over the top IP-50 shelf).")
+                continue
+            if skip and l.startswith("   "):
+                continue
+            skip = False
+            out.append(l)
+        md = "\n".join(out)
+        md = re.sub(r"and the ports used \(1G RJ-45, 10G SFP\+, 25G SFP28\)\.",
+                    "and whether traffic may run on P2 (Eth 1, RJ-45 1GbE, the data port here on Cat6A) while the radio takes "
+                    "-48 V on P1.", md)
+        return md
 
     def fill_questions(self, md):
         """the bench-specific counts in the shared questions file ({gnss_change}, {dcin_change})."""

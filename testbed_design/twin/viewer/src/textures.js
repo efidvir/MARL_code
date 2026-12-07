@@ -166,6 +166,8 @@ function portCaption(dev, p) {
     case 'sw_data':
     case 'sw_oob':
       return n.replace(/^P/, '');
+    case 'sw_fx':
+      return { dcA: '-48V A', dcB: '-48V B', gnd: 'GND', mgmt: 'MGMT' }[n] || n;
     case 'pdu':
     case 'strip':
       if (/^O\d+$/.test(n)) return n.slice(1);

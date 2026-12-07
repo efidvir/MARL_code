@@ -15,7 +15,7 @@ table. What still moves cables and lengths, most important first:
 3. **Spider boxes, front and identity.** Which GTS003 serial is #1 (SF06000007 is assumed) and which tile SMA belongs to
    which module and node. Front SMA positions were measured from photos to about 8 mm.
 4. **Internal Raspberry Pi.** Does it need a LAN port and an IP on the management switch? (Up to 4 more SW-OOB ports;
-   PoC 1 uses 19 of 26 RJ-45 since the fixed-pad change, so they would fit.)
+   PoC 1 uses 21 of 26 RJ-45 with the two IP-50FX management ports, so they would fit.)
 5. **IP-50CX.** Band (PoC 2: the 23 GHz version would need the 18-26.5 GHz attenuator chain instead of the J7204B; PoC 1:
    WR-42 transitions and 2.92 mm pads and cable), the
    waveguide or antenna interface, the DC connector, and the ports used (1G RJ-45, 10G SFP+, 25G SFP28).

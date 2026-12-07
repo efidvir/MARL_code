@@ -26,7 +26,7 @@ const VIEW_NAMES = [
 ];
 const KIND_NAMES = {
   spider: 'Siklu Spider box', ztdat: 'programmable attenuator', tray: 'tray', shelf: 'shelf', dcdist: 'DC distribution',
-  fuse: 'fuse panel', rect: 'rectifier', pdu: 'switched PDU', sw_data: 'data switch', sw_oob: 'management switch',
+  fuse: 'fuse panel', rect: 'rectifier', pdu: 'switched PDU', sw_data: 'data switch', sw_fx: 'data switch (IP-50FX)', sw_oob: 'management switch',
   gnss: 'GNSS splitter', cm: 'cable manager', blank: 'blanking panel', minipc: 'mini PC', adaptor: 'DC/PoE adaptor',
   injector: 'PoE injector', splitter: 'RF splitter', coupler: 'directional coupler', transition: 'waveguide transition',
   mwatt: 'multi-channel attenuator', ip50: 'IP-50 radio', server: 'server', pc: 'PC', specan: 'spectrum analyser',

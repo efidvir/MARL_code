@@ -683,7 +683,7 @@ function buildSpecs(scene) {
     return fr >= re ? 'front' : 'rear';
   };
   for (const d of scene.devices) {
-    if (!['sw_data', 'sw_oob', 'dcdist', 'fuse', 'pdu', 'gnss', 'mwatt'].includes(d.kind)) continue;
+    if (!['sw_data', 'sw_fx', 'sw_oob', 'dcdist', 'fuse', 'pdu', 'gnss', 'mwatt'].includes(d.kind)) continue;
     const f = faceOf(d.id);
     specs.push({ name: `panel_${d.id}`, title: `${d.id} ${f} panel, straight on`, ...panel(d.id, f) });
   }
