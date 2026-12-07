@@ -19,21 +19,25 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
      (TBC with Ceragon). With two carriers, every hop needs a second chain: 8 more transitions, 30 dB pads, pads
      and cables.
 
-3. IP-50CX in the rack: may it run indoors lying flat (one radio of each pair upside down), with little air above
+3. IP-50CX data over Ethernet: may traffic run on P2 (Eth 1, RJ-45 1GbE, also the PoE-in port) while the radio takes
+   -48 V DC on P1? (The datasheet lists P2 as "Electric 100Mbps/1Gbps traffic interface/PoE"; the installation guide
+   says electrical SFPs are not supported, so P2 is the only copper traffic port.)
+
+4. IP-50CX in the rack: may it run indoors lying flat (one radio of each pair upside down), with little air above
    it, and what cooling does it need?
    - Datasheet size 270 x 230 x 98 mm, 5.3 kg (the PDM's 41 x 36.5 x 17.5 cm, 6 kg is the packed size: box GB-0264-3,
      380 x 290 x 185 mm).
    - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
      routed sideways.
 
-4. Spider boxes: none. The 4 boxes are provided and on hand (GTS003 x 2, GTST002B, GTST003). Only a note: PDM
+5. Spider boxes: none. The 4 boxes are provided and on hand (GTS003 x 2, GTST002B, GTST003). Only a note: PDM
    describes their nodes as N366, the parts list says N367; it matters only if firmware or PoE differs.
 
-5. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
+6. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
 
-6. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
+7. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
    those parts in normal colour instead of red).
 
-7. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
+8. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
 
-8. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
+9. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
