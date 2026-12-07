@@ -20,6 +20,10 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 # Ceragon part numbers already known (from the lab's earlier rack sheet), keyed by manufacturer part number or item
 KNOWN = {
+    "AX-IN-10G-60W-AC-PoE-xx": ("VPSU102", "PDM: VPSU102 = AX-IN-10G-60W-AC-PoE-IL, '10G PoE Injec. 60W, E.L. VI "
+                                           "(100-240 VAC), IL cable' (A00 Active), 18 x 9 x 7 cm, 0.42 kg: the 60 W 10G "
+                                           "injector, with an Israeli mains cord (confirm the plug suits the lab). The "
+                                           "lab's earlier rack sheet had 37 in stock: maybe on hand"),
     "AX-SFP+10G-MM": ("VSFP020", "PDM: VSFP020 = AX-SFP+10G-MM-cert (A00 Active), as in the earlier rack sheet; also "
                                  "VSFP018 = AX-SFP+10G-MM-cert-FIN (Active); VSFP014 = AX-SFP+10G-MM is Not to Use"),
     "GTST002B (lab label)": ("GTST002B", "provided, on hand (serial SF06000001): nothing to order. PDM: '1U, RPI, N366 "
@@ -41,8 +45,7 @@ CANDIDATE = {
                "50-B18DR-0 (18 GHz, TRX EB-1555), 2 x diplexer ED-B021-2 (DX18-0), accessories kit 03-7092-1 (top radio + "
                "diplexers, ROW), labels kit MP-7951-0: the diplexers come with the radio (dual core: 2 RF ports per "
                "radio, see questions)",
-    "AX-IN-10G-60W-AC-PoE-xx": "candidate VPSU102 'PoE for spider G0566-550-109-10G' (earlier rack sheet): confirm it "
-                               "is a 60 W 10G injector",
+
 }
 # notes for rows without a manufacturer part number, keyed by the item text
 ITEM_NOTE = {}
@@ -61,6 +64,7 @@ SEARCH_RESULT = {
     3: "searched PEWCA1003: not in PDM, buy from the maker",
     4: "searched SA18S10W-30: not in PDM, buy from the maker",
     9: "not needed: the 4 Spider boxes are provided and on hand",
+    10: "searched VPSU102: AX-IN-10G-60W-AC-PoE-IL, Active",
     5: "searched BW-S10W2+: not in PDM; keyword 'attenuator': only obsolete records (e.g. 87R142-xA = Huber+Suhner "
        "66xx.19.AC SMA 2 W, 87R52-xx Weinschel / Narda / JFW); buy from the maker",
 }
