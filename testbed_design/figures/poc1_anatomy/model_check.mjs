@@ -4,7 +4,8 @@
 //   the precision checks (cable ends on their ports, drawn routes = the twin's polylines, twin polyline lengths =
 //   route_mm or explained, pads filling their stacks, port parts on cabled ports, devices at their exact twin boxes,
 //   the axis map), then stock rule cases: copies of the sheet with In-stock filled in ('yes' / 'all' / the Amount on
-//   an assembly's rows, an unreadable value, 'N pcs' for a part counted in single things), read again.
+//   an assembly's rows, an unreadable value, 'N pcs' for a part counted in single things, feet for a part counted in
+//   metres, a bare number of packs / bags / spools over the row's Amount), read again.
 //
 //   node figures/poc1_anatomy/model_check.mjs [--scene f] [--parts f] [--stock f] [--json out.json] [--quiet]
 // Defaults are the live out/ files. Exits 1 on any unexplained difference or failed precision check.
@@ -283,6 +284,22 @@ let caseBad = 0;
     const N = withStock(`pcs_${p.sheet[0].row}`, [[p.sheet[0].row, `${p.needed} pcs`]]);
     const q = N.parts.find((x) => x.key === p.key);
     check(`'${p.needed} pcs' on sheet row ${p.sheet[0].row}: ${p.key} (counted in ${p.unit})`, q.in_stock === p.needed && !q.in_stock_bad, `in stock ${q.in_stock} (${q.in_stock_how})`);
+  }
+  // feet on a part counted in metres that the parts list sizes in feet ('1 x 100 ft spool'), read as metres; and a bare
+  // number that is more packs, bags or spools than the row's Amount (likely pieces or metres): flagged for its unit,
+  // never multiplied out
+  for (const p of M.parts.filter((q) => q.sheet.length === 1 && q.per > 1)) {
+    const row = p.sheet[0].row;
+    if (p.unit === "m") {
+      const ft = +(p.per / 0.3048).toFixed(0);
+      for (const [v, want] of [["50 ft", 50 * 0.3048], [`1 x ${ft} ft spool`, p.per]]) {
+        const q = withStock(`ft_${row}_${v.replace(/\W+/g, "_")}`, [[row, v]]).parts.find((x) => x.key === p.key);
+        check(`'${v}' on sheet row ${row}: ${p.key} (counted in m)`, Math.abs(q.in_stock - want) < 1e-3 && !q.in_stock_bad, `in stock ${q.in_stock} m (${q.in_stock_how})`);
+      }
+    }
+    const over = String(Math.max(1, amt(row)) * 6);
+    const q = withStock(`over_${row}`, [[row, over]]).parts.find((x) => x.key === p.key);
+    check(`bare '${over}' on sheet row ${row} (Amount ${amt(row)}, ${p.per} ${p.unit} a purchase unit): ${p.key} flagged for its unit`, q.in_stock === 0 && q.in_stock_bad === true, `in stock ${q.in_stock}, ${q.in_stock_bad ? "flagged" : "NOT flagged"} (${q.in_stock_how})`);
   }
   rmSync(tmp, { recursive: true, force: true });
 }

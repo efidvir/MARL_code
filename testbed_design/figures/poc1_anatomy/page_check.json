@@ -145,6 +145,35 @@
   "window.poc1Figure.state().pn === null"
  ],
  [
+  "eval",
+  "(() => { window.poc1Figure.select(null); const l = document.querySelector('[data-list]'); const lr = l.getBoundingClientRect(); const foot = Math.min(lr.bottom, innerHeight); const rows = [...l.querySelectorAll('.pc-row:not([hidden])')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= lr.top + 30 && b.bottom <= foot; }); const r = rows[rows.length - 1]; if (!r) return 'no row shows whole in the list'; const b = r.getBoundingClientRect(); window.__low = { key: r.dataset.key, top: b.top, x: b.left + 40, y: b.top + Math.min(14, b.height / 2), f: (b.bottom - lr.top) / (foot - lr.top) }; document.elementFromPoint(window.__low.x, window.__low.y).closest('.pc-row').click(); return 'clicked the lowest row that shows whole (its foot at ' + Math.round(100 * window.__low.f) + '% of the list): ' + r.dataset.key; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().pn === window.__low.key"
+ ],
+ [
+  "wait",
+  400
+ ],
+ [
+  "until",
+  "Math.abs([...document.querySelectorAll('.pc-row')].find((q) => q.dataset.key === window.__low.key).getBoundingClientRect().top - window.__low.top) <= 1",
+  2000
+ ],
+ [
+  "eval",
+  "(() => { const moved = Math.round([...document.querySelectorAll('.pc-row')].find((q) => q.dataset.key === window.__low.key).getBoundingClientRect().top - window.__low.top); const r = document.elementFromPoint(window.__low.x, window.__low.y).closest('.pc-row'); const k = r ? r.dataset.key : null; if (r) r.click(); return 'low row moved ' + moved + ' px (the list keeps its height with the detail open); second click on the same spot, on row ' + k; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().pn === null"
+ ],
+ [
+  "eval",
+  "(window.poc1Figure.select(null), 'cleared')"
+ ],
+ [
   "key",
   "Escape"
  ],
@@ -171,6 +200,43 @@
  [
   "eval",
   "'click-through readout: ' + document.querySelector('[data-readout]').textContent"
+ ],
+ [
+  "key",
+  "Escape"
+ ],
+ [
+  "until",
+  "location.hash === '' && document.querySelector('[data-readout]').textContent.includes('items drawn')"
+ ],
+ [
+  "eval",
+  "(() => { window.poc1Figure.select(null); document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); const sr = document.querySelector('.pc-stage').getBoundingClientRect(); const top = (x, y) => { const e = document.elementFromPoint(x, y); const h = e && e.closest && e.closest('.it[data-id]'); return h ? h.dataset.id : null; }; const stack = (x, y) => { const ids = []; for (const el of document.elementsFromPoint(x, y)) { const h = el.closest && el.closest('.it[data-id]'); if (h && !ids.includes(h.dataset.id)) ids.push(h.dataset.id); } return ids; }; for (let j = 2; j < 60; j++) for (let i = 2; i < 58; i++) { const x = sr.left + (sr.width * i) / 60, y = sr.top + (sr.height * j) / 60; const a = top(x, y), b = top(x + 10, y); if (!a || !b || a === b) continue; if ([[-2, 0], [2, 0], [0, -2], [0, 2]].some(([dx, dy]) => top(x + dx, y + dy) !== a || top(x + 10 + dx, y + dy) !== b)) continue; const s = stack(x, y); if (s[1] === b) continue; window.__nb = { x, y, a, b, under: s.slice(0, 3) }; return 'neighbours 10 px apart: ' + a + ' at ' + Math.round(x) + ',' + Math.round(y) + ' (stack ' + s.slice(0, 3).join(' > ') + '), ' + b + ' 10 px to the right'; } return 'no neighbour pair found'; })()"
+ ],
+ [
+  "until",
+  "Boolean(window.__nb)"
+ ],
+ [
+  "eval",
+  "(() => { const { x, y } = window.__nb; const X = x + 0; const t = document.elementFromPoint(X, y); const o = { pointerId: 21, pointerType: 'touch', width: 20, height: 20, clientX: X, clientY: y, bubbles: true, button: 0, buttons: 1, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); return 'touch tap on A: ' + window.poc1Figure.state().id; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().id === window.__nb.a"
+ ],
+ [
+  "eval",
+  "(() => { const { x, y } = window.__nb; const X = x + 10; const t = document.elementFromPoint(X, y); const o = { pointerId: 21, pointerType: 'touch', width: 20, height: 20, clientX: X, clientY: y, bubbles: true, button: 0, buttons: 1, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); return 'touch tap on the neighbour B, 10 px away: ' + window.poc1Figure.state().id; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().id === window.__nb.b && document.querySelector('[data-readout]').textContent.startsWith(window.__nb.b + ' ')",
+  2000
+ ],
+ [
+  "eval",
+  "'a tap 10 px away on a neighbouring part picks that part: ' + window.poc1Figure.state().id + ' (readout: ' + document.querySelector('[data-readout]').textContent + ')'"
  ],
  [
   "key",

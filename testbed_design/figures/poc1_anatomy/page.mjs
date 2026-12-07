@@ -155,7 +155,7 @@ export const PAGE_CSS = `${PROPS}
 .pc-side{position:relative;min-width:0}
 /* the plate: base tones copied once, so the dim step can refer to the undimmed ones */
 .pc-plate{--pc-hi:var(--anatomy-hi);--pc-mid:var(--anatomy-mid);--pc-lo:var(--anatomy-lo);--pc-faint:var(--anatomy-faint);padding:56px 24px 54px}
-.pc-stage{position:relative;display:grid;align-items:center;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none;border-radius:2px;transition:height .32s var(--anatomy-ease)}
+.pc-stage{position:relative;display:grid;align-items:center;margin-inline:auto;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none;border-radius:2px;transition:height .32s var(--anatomy-ease)}
 .pc-stage:focus-visible{outline:1px solid var(--anatomy-muted);outline-offset:6px}
 .pc-stage.is-zoomed{touch-action:none;cursor:grab}
 .pc-stage.is-panning{cursor:grabbing}
@@ -179,8 +179,9 @@ export const PAGE_CSS = `${PROPS}
 .it.is-red .pc-knock>.iso-line{fill:var(--anatomy-paper)}
 .pc-dash{fill:none;stroke:var(--pcr-line);stroke-width:calc(var(--anatomy-weight) * 1.5);stroke-dasharray:2.6 3.4;stroke-linecap:butt;pointer-events:none}
 /* a missing item smaller than two hatch periods on screen (a pad, a flange joint, a small port part): its outline dashed
-   too (the cue does not need its face) */
-.it.is-red[data-tiny] .iso-edge{stroke-dasharray:.8 .6}
+   too (the cue does not need its face): 2.5 px dashes, 1.8 px gaps on a slightly heavier edge, so they show at 1:1
+   (the edge is a non-scaling stroke, and Chromium keeps its dashes in screen px too: the same at every zoom) */
+.it.is-red[data-tiny] .iso-edge{stroke-dasharray:2.5 1.8;stroke-width:calc(var(--anatomy-weight) * 1.35)}
 /* a knock-out gap: a card-coloured band round an item, under it, that cuts the lines behind it so the item reads apart
    from what it stands against or passes in front of (the earth bar on its post, a shelf arc before a radio corner) */
 .it .pc-gap.iso-halo{fill:none;stroke:var(--anatomy-card);stroke-linejoin:round;stroke-linecap:round;filter:none;opacity:1;transform:none;pointer-events:none}
@@ -234,10 +235,12 @@ export const PAGE_CSS = `${PROPS}
   .pc-bar{top:40px;left:12px;right:12px}
   .pc-plate .iso-plate-corner[data-corner="title"]{top:0;right:0}
 }
+/* a narrow plate (a phone): the readout gets the plate's width and wraps to a second line instead of cutting its end
+   (the status: in stock, missing, the counts, hidden), with the hint above it */
 @container pcfig (max-width:1000px){
-  .pc-plate{padding-bottom:78px}
-  .pc-plate .iso-plate-corner[data-corner="hint"]{bottom:22px}
-  .pc-plate .iso-plate-corner[data-corner="readout"]{max-width:calc(100% - 24px);bottom:0}
+  .pc-plate{padding-bottom:90px}
+  .pc-plate .iso-plate-corner[data-corner="hint"]{bottom:34px}
+  .pc-plate .iso-plate-corner[data-corner="readout"]{max-width:calc(100% - 24px);bottom:0;white-space:normal;line-height:1.3;text-align:right;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 }
 /* legend and caption (body text, not muted: they carry the key and the rule) */
 .pc-legend,.pc-cap{color:var(--anatomy-text)}
@@ -247,7 +250,11 @@ export const PAGE_CSS = `${PROPS}
 .pc-cap p{margin:0}
 .pc-cap [data-for][hidden]{display:none}
 /* the panel */
-.pc-panel{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);color:var(--anatomy-text);font-size:13px;line-height:1.45}
+/* window-high and sticky beside the figure, so the list and the detail block (at its foot) always share the window,
+   whatever the plate's height. The detail block keeps one height with or without a selection (a placeholder when
+   nothing is selected), so the list never changes height: a clicked row stays where it is, and a second click on the
+   same spot lands on it again */
+.pc-panel{position:sticky;top:8px;height:min(calc(100vh - 48px),100%);display:flex;flex-direction:column;min-height:0;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);color:var(--anatomy-text);font-size:13px;line-height:1.45}
 .pc-head{padding:16px 16px 12px;border-bottom:1px solid var(--anatomy-faint)}
 .pc-h{margin:0;color:var(--pc-muted);font:10.5px/1 var(--anatomy-mono);letter-spacing:.1em;text-transform:uppercase}
 .pc-sum{margin:8px 0 0;color:var(--anatomy-text)}
@@ -262,8 +269,8 @@ export const PAGE_CSS = `${PROPS}
 .pc-filter input:checked+span{background:var(--pc-red-text);box-shadow:none}
 .pc-filter input:checked+span::after{content:"";position:absolute;left:4.5px;top:1.5px;width:3.5px;height:7.5px;border:solid var(--anatomy-card);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
 .pc-count{margin:8px 0 0;color:var(--pc-muted);font:10.5px/1.2 var(--anatomy-mono)}
-.pc-detail{max-height:48%;overflow:auto;overscroll-behavior:contain;padding:12px 16px 14px;border-top:1px solid var(--anatomy-mid)}
-.pc-detail:empty{display:none}
+.pc-detail{flex:0 0 clamp(200px,40%,420px);min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px 14px;border-top:1px solid var(--anatomy-mid)}
+.pc-detail:empty::before{content:"Select a part number in the list, or click a part in the drawing: what is needed, in stock and missing, and every drawn instance, show here.";display:block;color:var(--pc-muted);font-size:12px;line-height:1.45}
 .pc-d-pn{margin:0;color:var(--anatomy-strong);font:600 14px/1.3 var(--anatomy-mono);word-break:break-word}
 .pc-d-item{margin:3px 0 8px;color:var(--anatomy-text)}
 .pc-d-facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
@@ -300,13 +307,14 @@ export const PAGE_CSS = `${PROPS}
 .pc-empty{padding:16px;color:var(--anatomy-text)}
 @media (max-width:900px){
   .pc-layout{grid-template-columns:minmax(0,1fr)}
-  .pc-panel{position:static}
+  .pc-panel{position:static;height:auto}
   .pc-list{max-height:72vh}
-  .pc-detail{max-height:none;border-top:0;border-bottom:1px solid var(--anatomy-faint)}
+  .pc-detail{flex:none;max-height:none;border-top:0;border-bottom:1px solid var(--anatomy-faint)}
+  .pc-detail:empty{display:none}
 }
 @media (max-width:640px){
   .pc-page{width:calc(100% - 24px);margin:12px auto 48px}
-  .pc-plate{padding:84px 10px 78px}
+  .pc-plate{padding:84px 10px 90px}
   .pc-zl{display:none}
   .pc-plate [data-hint-mouse]{display:none}.pc-plate [data-hint-touch]{display:inline}
   .pc-sep{display:none}
@@ -338,7 +346,8 @@ const qty = (v, unit) => (unit && unit !== "pcs" ? `${trim(v)} ${unit}` : trim(v
 /* ------------------------------------------------------------------ the page */
 
 // views: [{ key, fig, title, caption, width, height, body, ids: [drawn model ids], gone: { id: why it is not drawn in
-// this view, for an item another view draws (cut away with the wall) } }]
+// this view, for an item another view draws (cut away with the wall) }, cut: { lead id: what this view draws of a lead
+// it cuts away with the wall section but for its foot } }]
 // data: { dates: { scene, parts, stock }, inputs }
 export function pageOf({ theme, M, views, data }) {
   const drawnAny = new Set(views.flatMap((v) => v.ids));
@@ -404,7 +413,7 @@ export function pageOf({ theme, M, views, data }) {
   const DATA = {
     parts,
     items,
-    views: views.map((v) => ({ key: v.key, fig: v.fig, title: v.title, w: v.width, h: v.height, ids: v.ids, gone: v.gone || {} })),
+    views: views.map((v) => ({ key: v.key, fig: v.fig, title: v.title, w: v.width, h: v.height, ids: v.ids, gone: v.gone || {}, cut: v.cut || {} })),
     dates: data.dates,
   };
 
@@ -436,7 +445,7 @@ export function pageOf({ theme, M, views, data }) {
   const stageLabel = "The PoC 1 bench drawing. Click or tap a part to select its part number (click the same spot again for the part under it); F and R switch between the front and rear views; plus, minus and 0 zoom; the arrow keys pan when zoomed in; Escape clears the selection.";
   // the stage takes the active view's aspect (eased when the view changes; the first view's at load)
   const stage = `<div class="iso-stage pc-stage" tabindex="0" role="group" aria-label="${esc(stageLabel)}" style="aspect-ratio:${first.width}/${first.height}">${DEFS}${views.map((v, i) => `<div class="pc-view" data-view="${v.key}"${i ? " hidden" : ""}>${svgOf(v)}</div>`).join("")}<svg class="pc-marks" aria-hidden="true" focusable="false" data-marks></svg></div><div class="pc-sr" aria-live="polite" data-live></div>`;
-  const keys = `<span class="iso-keys"><span class="iso-key">${SWATCH.normal}In stock (or lab property): drawn normally</span><span class="iso-key">${SWATCH.lit}Selected part number: lit, the rest dims</span><span class="iso-key">${SWATCH.red}Missing: red with a hatch (cables: a dashed stripe)</span></span>`;
+  const keys = `<span class="iso-keys"><span class="iso-key">${SWATCH.normal}In stock (or lab property): drawn normally</span><span class="iso-key">${SWATCH.lit}Selected part number: lit, the rest dims</span><span class="iso-key">${SWATCH.red}Missing: red with a hatch (cables: a dashed stripe; small parts: a dashed outline)</span></span>`;
   const caps = views.map((v, i) => `<p data-for="${v.key}"${i ? " hidden" : ""}>${esc(v.caption)}</p>`).join("");
   // covered instances: said once, for both views (the page finds them live: checkHidden)
   const covered = "Some instances lie behind others in a view (an optic behind the earth bar or a shelf, a flange joint inside its flanges, a cable behind a post): when their part number is selected each covered one shows as a dashed box, and a second click on the same spot of the drawing picks the part under the one on top.";
@@ -461,7 +470,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 const narrowMq = matchMedia("(max-width: 900px)");
 const plate = $(".pc-plate"), stage = $(".pc-stage"), readout = $("[data-readout]", plate), live = $("[data-live]"), marks = $("[data-marks]", stage);
 const hint = $('[data-corner="hint"]', plate);
-const figEl = $("[data-fig]", plate), titleEl = $("[data-title]", plate), zoomLevel = $("[data-zoom-level]", plate);
+const figEl0 = $(".pc-figure"), figEl = $("[data-fig]", plate), titleEl = $("[data-title]", plate), zoomLevel = $("[data-zoom-level]", plate);
 const panel = $(".pc-panel"), head = $(".pc-head", panel), cols = $(".pc-cols", panel), list = $("[data-list]", panel), detail = $("[data-detail]", panel);
 const search = $("[data-search]", panel), missingOnly = $("[data-missing-only]", panel), countEl = $("[data-count]", panel), sumRed = $("[data-sum-red]", panel);
 const rows = $$(".pc-row", list), groups = $$(".pc-group", list), emptyEl = $("[data-empty]", list);
@@ -512,14 +521,28 @@ function redWhy(it) {
   if (!it.r) return "";
   return it.rf.length && !(it.rf.length === 1 && it.rf[0] === it.p) ? "red: " + it.rf.join(", ") + " missing" : "missing";
 }
-function itemWords(id) {
+// short: the plate's readout on a narrow plate (a phone), where it wraps to two lines at most: the status words come
+// right after the id (missing, hidden, cut away) and the part number last, so a clamp only ever cuts the part number;
+// the cut-away sentence in its short form (the detail block has it in full)
+function itemWords(id, short = false) {
   const it = items.get(id);
   if (!it) return id;
   const status = it.o === "lab" ? "lab property" : it.r ? redWhy(it) : "in stock";
   const part = it.p || (it.f ? "with " + it.f : it.a ? "in " + it.a : "");
-  const where = hidden.has(id) ? " · hidden" : outside.get(id) === "part" ? " · partly out of view" : outside.get(id) === "out" ? " · out of view (zoomed in elsewhere)" : "";
+  const cut = cutWords(id);
+  if (short) {
+    const where = cut ? " · cut away with the wall" + (hidden.has(id) ? " (foot covered)" : " (foot drawn)") : hidden.has(id) ? " · hidden" : outside.get(id) === "part" ? " · partly out of view" : outside.get(id) === "out" ? " · out of view" : "";
+    return id + " · " + status + where + (V[view].drawn.has(id) ? "" : " · not in " + V[view].fig) + (part ? " · " + part : "");
+  }
+  const where = cut ? " · " + cut + (hidden.has(id) ? "; that foot is covered here" : "") : hidden.has(id) ? " · hidden" : outside.get(id) === "part" ? " · partly out of view" : outside.get(id) === "out" ? " · out of view (zoomed in elsewhere)" : "";
   return id + (part ? " · " + part : "") + " · " + status + where + awayWords(id);
 }
+// the readout's words for an instance (short on a narrow plate: the container query pcfig at 1000 px)
+const readWords = (id) => itemWords(id, figEl0.clientWidth <= 1000);
+// a lead this view cuts away with the wall section but for its foot (the GNSS lead in Fig 2): said as that, and not
+// counted as hidden behind other parts
+const cutWords = (id) => (V[view].cut || {})[id] || "";
+const isCut = (id) => Boolean(cutWords(id));
 // an item the view does not draw (the roof antenna, cut away with the wall in Fig 2): said, with where it is drawn
 function awayWords(id) {
   if (V[view].drawn.has(id)) return "";
@@ -532,16 +555,28 @@ function countWords(key) {
   const p = parts.get(key), pi = partIds(view, key), inc = inclIds(view, key);
   if (p.so) return "procurement sheet only, no parts-list line";
   if (!pi.length && !inc.length) return p.nr ? "not drawn" : "none in this view";
-  const hid = pi.filter((id) => hidden.has(id)).length, hidInc = inc.filter((id) => hidden.has(id)).length;
-  return pi.length + " here · " + redFor(key, pi) + " red" + (hid ? " · " + hid + " hidden" : "") + (inc.length ? " · +" + inc.length + " included" + (hidInc ? " (" + hidInc + " hidden)" : "") : "");
+  const hid = pi.filter((id) => hidden.has(id) && !isCut(id)).length, hidInc = inc.filter((id) => hidden.has(id) && !isCut(id)).length, cut = pi.filter(isCut).length;
+  return pi.length + " here · " + redFor(key, pi) + " red" + (hid ? " · " + hid + " hidden" : "") + (cut ? " · " + cut + " mostly cut away with the wall" : "") + (inc.length ? " · +" + inc.length + " included" + (hidInc ? " (" + hidInc + " hidden)" : "") : "");
 }
 function resting() {
-  if (inst) return itemWords(inst);
+  if (inst) return readWords(inst);
   if (sel) return parts.get(sel).k + " · " + countWords(sel);
   if (showMissing) return redIn(view) + " missing items lit in " + V[view].fig;
   return V[view].drawn.size + " items drawn · " + redIn(view) + " red";
 }
-const say = (text) => { if (readout.textContent !== text) readout.textContent = text; };
+const say = (text) => { if (readout.dataset.full !== text) { readout.dataset.full = text; readout.textContent = text; fitReadout(); } };
+// a narrow plate clamps the readout to two lines; text that runs on is cut word by word from its end (the part's words:
+// the status comes first) and ends with an ellipsis, so a cut is never silent (the detail block has it all)
+function fitReadout() {
+  const full = readout.dataset.full || "";
+  if (readout.textContent !== full) readout.textContent = full;
+  if (figEl0.clientWidth > 1000 || readout.scrollHeight <= readout.clientHeight + 1) return;
+  const words = full.split(" ");
+  for (let n = words.length - 1; n > 1; n--) {
+    readout.textContent = words.slice(0, n).join(" ").replace(/ ·$/, "") + " …";
+    if (readout.scrollHeight <= readout.clientHeight + 1) return;
+  }
+}
 const announce = (text) => { live.textContent = ""; requestAnimationFrame(() => (live.textContent = text)); };
 
 /* ---- the selection ---- */
@@ -560,17 +595,27 @@ function paint() {
 function select(key, id = null, { from = "list", quiet = false } = {}) {
   const row = key ? rowOf.get(key) : null;
   const before = narrowMq.matches && row && from === "list" ? row.getBoundingClientRect().top : null;
+  // a row clicked where it showed whole: if the detail block opening under the list covers it, the list moves only by
+  // the least that shows it whole again (not a third of the way down)
+  const shownBefore = Boolean(row && from === "list" && !row.hidden && rowShows(row));
   sel = key && parts.has(key) ? key : null;
   inst = id && items.has(id) ? id : null;
   paint();
   for (const r of rows) r.setAttribute("aria-pressed", String(r.dataset.key === sel));
   if (sel) rove(rowOf.get(sel));
   renderDetail();
-  if (sel) reveal(rowOf.get(sel));
+  // (one column, a row tapped where it showed whole: the page scroll below keeps it where it was; moving the list too
+  // would move the row by the list's move)
+  if (sel && !(before !== null && shownBefore)) reveal(rowOf.get(sel), shownBefore);
+  // the detail block grows once the hidden check has run (chips tagged 'hidden', the Drawn line): a row kept whole
+  // above it stays so for a moment (refreshWords)
+  keep = shownBefore && !narrowMq.matches ? { row: rowOf.get(sel), until: performance.now() + 1500 } : null;
   // one column: the detail block opens above the list, so keep the tapped row where it was on screen (measured after
   // reveal(), which leaves a row that shows whole where it is; held for a moment, as the detail's words change once
   // the hidden check has run)
-  anchor = before !== null ? { row, top: before, until: performance.now() + 700 } : null;
+  // (until the hidden check has run and the detail's words are final: a check of many instances takes a while; a
+  // touch, the wheel or a key lets go of it at once)
+  anchor = before !== null ? { row, top: before, until: performance.now() + 4000 } : null;
   holdAnchor();
   say(resting());
   writeHash();
@@ -582,14 +627,14 @@ function select(key, id = null, { from = "list", quiet = false } = {}) {
     else announce("Selection cleared");
   }
 }
-let anchor = null;
+let anchor = null, keep = null;
 function holdAnchor() {
   if (!anchor) return;
   if (performance.now() > anchor.until || !narrowMq.matches) { anchor = null; return; }
   const d = anchor.row.getBoundingClientRect().top - anchor.top;
-  if (Math.abs(d) > 1) scrollBy(0, d);
+  if (Math.abs(d) >= 0.5) scrollBy(0, Math.round(d));
 }
-for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, () => (anchor = null), { passive: true });
+for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => (anchor = keep = null), { passive: true });
 // The list moves only when the selected row does not show whole: a row that shows whole below the group header stuck
 // at the top of the list stays where it is (a click or tap on it never moves the list, so a second click lands on
 // the same row); a row partly cut by that header or by the list's bottom moves by the least that shows it whole; a
@@ -605,11 +650,25 @@ function coverLine() {
   }
   return top;
 }
-function reveal(row) {
+// the list's box as far as it is in the window (a row below the window's foot does not show, whatever the list says)
+function listBox() {
+  const r = list.getBoundingClientRect();
+  return { top: Math.max(r.top, 0), bottom: Math.min(r.bottom, innerHeight), height: Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) };
+}
+function rowShows(row) {
+  const lr = listBox(), rr = row.getBoundingClientRect();
+  return rr.top >= Math.max(coverLine(), 0) - 0.5 && rr.bottom <= lr.bottom + 0.5;
+}
+function reveal(row, least = false) {
   if (!row || row.hidden) return;
   if (list.scrollHeight <= list.clientHeight + 1) return;
-  const lr = list.getBoundingClientRect(), rr = row.getBoundingClientRect(), line = coverLine();
+  const lr = listBox(), rr = row.getBoundingClientRect(), line = Math.max(coverLine(), 0);
   if (rr.top >= line - 0.5 && rr.bottom <= lr.bottom + 0.5) return;
+  if (least) {
+    // it showed whole a moment ago (the detail block has since shortened the list): the least move that shows it whole
+    list.scrollTop += rr.bottom > lr.bottom ? rr.bottom - lr.bottom : rr.top - line;
+    return;
+  }
   if (rr.bottom > line && rr.top < lr.bottom) {
     list.scrollTop += rr.top < line - 0.5 ? rr.top - line : rr.bottom - lr.bottom;
     const r2 = row.getBoundingClientRect(), l2 = coverLine();
@@ -634,11 +693,13 @@ function reveal(row) {
 // 1.5 px; the centre first, then a grid in a scattered order, so every part of the box is reached early): if no probe
 // finds it on top, it is hidden at this zoom, behind the item the probes found. Zoomed in, an instance with less than
 // half of its box in the view is 'partly out of view', not hidden (what shows of it may well be covered: that says
-// nothing about the rest). The browser can only probe what is in its window: an instance that the page has scrolled
-// out of the window keeps the result it had at this zoom (per view, viewBox and stage size); with none it is 'not
-// checked' until the drawing is on screen again (the page probes again on scroll).
+// nothing about the rest). One not found on top gets a denser second pass (a probe per 2 px, at most 400) before it is
+// called hidden. The browser can only probe what is in its window; a result probed in full is kept per view, viewBox
+// and stage size and reused (a page scroll or another selection does not change what covers what), so only instances
+// with no result are probed; one off the window with none is 'not checked' until the drawing is on screen again (the
+// page probes again on scroll).
 let hiddenTimer = 0;
-function scheduleHidden() { clearTimeout(hiddenTimer); hiddenTimer = setTimeout(checkHidden, 80); }
+function scheduleHidden() { hiddenRun++; clearTimeout(hiddenTimer); hiddenTimer = setTimeout(checkHidden, 80); }
 // per view, the results of the last few zooms and stage sizes (a view switch eases the stage height, so checks also run
 // at passing sizes; the settled one must keep what it had): key -> Map(id -> null (on top somewhere) | the cover)
 function probeCache() {
@@ -655,7 +716,13 @@ function probeCache() {
 const clipTo = (r, c) => ({ left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) });
 // a box's area with a pixel added each way (a level or upright line still has one); 0 when the box is empty
 const areaOf = (r) => (r.right >= r.left && r.bottom >= r.top ? (r.right - r.left + 1) * (r.bottom - r.top + 1) : 0);
-function checkHidden() {
+// The probing runs in slices of about 10 ms (a fresh check of many instances, CBL-3FT-SMSM+ in Fig 2, takes 1-2 s of
+// probes in all), so the page keeps answering; a newer check (another selection, a zoom or pan stop, a page scroll)
+// drops the one under way. The results are put in place when every instance has been probed. The test hook
+// (poc1Figure.checkHidden) runs it in one go.
+let hiddenRun = 0;
+function checkHidden({ sync = false } = {}) {
+  const run = ++hiddenRun;
   hidden = new Map();
   outside = new Map();
   unchecked = new Set();
@@ -664,43 +731,84 @@ function checkHidden() {
   if (!ids.length || V[view].el.hidden) return refreshWords();
   const idx = indexOf(view), sr = stage.getBoundingClientRect(), win = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   const cache = probeCache();
-  const boxes = [];
-  for (const id of ids) {
-    const gs = (idx.get(id) || []).map((g) => g.getBoundingClientRect()).filter((r) => r.width || r.height);
-    if (!gs.length) continue;
-    // the share of its box the view shows (all of it at 1x; zoomed in, part of it may be outside the view)
-    const share = gs.reduce((t, r) => t + areaOf(clipTo(r, sr)), 0) / gs.reduce((t, r) => t + areaOf(r), 0);
-    if (share <= 0) { outside.set(id, "out"); continue; }
-    if (share < 0.5) { outside.set(id, "part"); continue; }
-    let seen = false, probed = false, whole = true, cover = "", box = null;
-    // where it was clicked (any point where it is on top shows it is not hidden)
-    if (lastPick && lastPick.id === id) { const el = document.elementFromPoint(lastPick.x, lastPick.y); const g = el && el.closest ? el.closest(".it[data-id]") : null; if (g && g.dataset.id === id) seen = probed = true; }
-    const area = gs.reduce((t, r) => t + Math.max(1, r.width * r.height), 0);
-    for (const r of gs) {
-      box = box ? { left: Math.min(box.left, r.left), top: Math.min(box.top, r.top), right: Math.max(box.right, r.right), bottom: Math.max(box.bottom, r.bottom) } : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-      if (seen) continue;
-      const inView = clipTo(r, sr), vis = clipTo(inView, win);
-      // part of what the view shows of it is outside the browser window (the page is scrolled): not all probed
-      if (areaOf(inView) > 0 && areaOf(vis) < areaOf(inView) - 0.5) whole = false;
-      const x0 = vis.left, x1 = vis.right, y0 = vis.top, y1 = vis.bottom;
-      if (x1 <= x0 || y1 <= y0) continue;
-      probed = true;
-      const pts = probePoints(x0, y0, x1, y1, Math.max(4, Math.round((96 * Math.max(1, r.width * r.height)) / area)));
-      for (const [x, y] of pts) {
-        const el = document.elementFromPoint(x, y);
-        const g = el && el.closest ? el.closest(".it[data-id]") : null;
-        if (g && g.dataset.id === id) { seen = true; break; }
-        if (g && !cover) cover = g.dataset.id;
-      }
+  const got = { hidden: new Map(), outside: new Map(), unchecked: new Set(), boxes: [] };
+  let at = 0, cur = null;
+  const slice = () => {
+    if (run !== hiddenRun) return;
+    const now = stage.getBoundingClientRect();
+    if (Math.abs(now.top - sr.top) > 0.5 || Math.abs(now.left - sr.left) > 0.5) return scheduleHidden(); // moved meanwhile
+    const t0 = performance.now();
+    // probeOne yields after every probe, so a slice ends within about 10 ms even inside one instance
+    while (at < ids.length && (sync || performance.now() - t0 < 10)) {
+      if (!cur) cur = probeOne(ids[at], { idx, sr, win, cache, got });
+      if (cur.next().done) (cur = null), at++;
     }
-    if (seen) { cache.set(id, null); continue; }
-    if (probed && whole) { cache.set(id, cover); hidden.set(id, cover); boxes.push(box); continue; }
-    // off the window, in whole or in part, and not seen on top in the part that is in it: the last result at this zoom
-    if (cache.has(id)) { if (cache.get(id) !== null) { hidden.set(id, cache.get(id)); boxes.push(box); } }
-    else unchecked.add(id);
+    if (at < ids.length) { setTimeout(slice, 0); return; }
+    hidden = got.hidden;
+    outside = got.outside;
+    unchecked = got.unchecked;
+    marks.innerHTML = got.boxes.map((b) => '<rect class="pc-mark" x="' + (b.left - sr.left - 4).toFixed(1) + '" y="' + (b.top - sr.top - 4).toFixed(1) + '" width="' + (b.right - b.left + 8).toFixed(1) + '" height="' + (b.bottom - b.top + 8).toFixed(1) + '" rx="3"/>').join("");
+    refreshWords();
+  };
+  slice();
+}
+function* probeOne(id, { idx, sr, win, cache, got }) {
+  const gs = (idx.get(id) || []).map((g) => g.getBoundingClientRect()).filter((r) => r.width || r.height);
+  if (!gs.length) return;
+  // the share of its box the view shows (all of it at 1x; zoomed in, part of it may be outside the view)
+  const share = gs.reduce((t, r) => t + areaOf(clipTo(r, sr)), 0) / gs.reduce((t, r) => t + areaOf(r), 0);
+  if (share <= 0) { got.outside.set(id, "out"); return; }
+  if (share < 0.5) { got.outside.set(id, "part"); return; }
+  const boxOf = () => gs.reduce((b, r) => (b ? { left: Math.min(b.left, r.left), top: Math.min(b.top, r.top), right: Math.max(b.right, r.right), bottom: Math.max(b.bottom, r.bottom) } : { left: r.left, top: r.top, right: r.right, bottom: r.bottom }), null);
+  // what covers what does not change with a page scroll or another selection: a result probed in full at this view,
+  // zoom and stage size is reused as it is (only instances with no result are probed)
+  if (cache.has(id)) {
+    if (cache.get(id) !== null) {
+      got.hidden.set(id, cache.get(id));
+      got.boxes.push(boxOf());
+    }
+    return;
   }
-  marks.innerHTML = boxes.map((b) => '<rect class="pc-mark" x="' + (b.left - sr.left - 4).toFixed(1) + '" y="' + (b.top - sr.top - 4).toFixed(1) + '" width="' + (b.right - b.left + 8).toFixed(1) + '" height="' + (b.bottom - b.top + 8).toFixed(1) + '" rx="3"/>').join("");
-  refreshWords();
+  const onTop = (x, y) => { const el = document.elementFromPoint(x, y); const g = el && el.closest ? el.closest(".it[data-id]") : null; return g ? g.dataset.id : null; };
+  let seen = false, probed = false, whole = true, cover = "";
+  // where it was clicked (any point where it is on top shows it is not hidden)
+  if (lastPick && lastPick.id === id && onTop(lastPick.x, lastPick.y) === id) seen = probed = true;
+  const area = gs.reduce((t, r) => t + Math.max(1, r.width * r.height), 0);
+  for (const r of gs) {
+    if (seen) break;
+    const inView = clipTo(r, sr), vis = clipTo(inView, win);
+    // part of what the view shows of it is outside the browser window (the page is scrolled): not all probed
+    if (areaOf(inView) > 0 && areaOf(vis) < areaOf(inView) - 0.5) whole = false;
+    if (vis.right <= vis.left || vis.bottom <= vis.top) continue;
+    probed = true;
+    for (const [x, y] of probePoints(vis.left, vis.top, vis.right, vis.bottom, Math.max(4, Math.round((96 * Math.max(1, r.width * r.height)) / area)))) {
+      const g = onTop(x, y);
+      if (g === id) { seen = true; break; }
+      if (g && !cover) cover = g;
+      yield;
+    }
+  }
+  // not found on top by the first ~96 probes: a denser pass (one probe per 2 px, at most 400 for the instance, shared by
+  // its items by their area) before it is called hidden, so a small patch that shows (a PDU's outlets between the
+  // boxes in front of it) is found; it stops at the first hit
+  if (!seen && probed && whole) {
+    const visArea = gs.reduce((t, r) => { const v = clipTo(clipTo(r, sr), win); return t + Math.max(0, (v.right - v.left) * (v.bottom - v.top)); }, 0);
+    for (const r of gs) {
+      const vis = clipTo(clipTo(r, sr), win);
+      if (vis.right <= vis.left || vis.bottom <= vis.top) continue;
+      const a = (vis.right - vis.left) * (vis.bottom - vis.top);
+      const n = Math.max(4, Math.min(Math.ceil(a / 4), Math.round((400 * a) / Math.max(1, visArea))));
+      for (const [x, y] of probePoints(vis.left, vis.top, vis.right, vis.bottom, n)) {
+        if (onTop(x, y) === id) { seen = true; break; }
+        yield;
+      }
+      if (seen) break;
+    }
+  }
+  if (seen) { cache.set(id, null); return; }
+  if (probed && whole) { cache.set(id, cover); got.hidden.set(id, cover); got.boxes.push(boxOf()); return; }
+  // off the window, in whole or in part, and not seen on top in the part that is in it: not checked yet
+  got.unchecked.add(id);
 }
 // probe points over a box: its centre, then an nx x ny grid (nx * ny about n, the box's aspect, no closer than 1.5 px)
 // taken in a scattered order (a stride coprime with the count), so that a cap or an early hit never favours one side
@@ -717,22 +825,27 @@ function probePoints(x0, y0, x1, y1, n) {
   return pts;
 }
 function refreshWords() {
-  say(hoverId ? itemWords(hoverId) : resting());
+  say(hoverId ? readWords(hoverId) : resting());
   for (const c of $$(".pc-chip[data-id]", detail)) {
     const h = hidden.has(c.dataset.id);
+    const tagWord = isCut(c.dataset.id) ? "cut away" : h ? "hidden" : "";
     const tag = $(".pc-hid", c);
-    if (h && !tag) c.insertAdjacentHTML("beforeend", '<span class="pc-hid">hidden</span>');
-    if (!h && tag) tag.remove();
-    c.title = (items.get(c.dataset.id)?.n || "") + (items.get(c.dataset.id)?.r ? " (" + redWhy(items.get(c.dataset.id)) + ")" : "") + (h ? "; hidden in " + V[view].fig + (hidden.get(c.dataset.id) ? " behind " + hidden.get(c.dataset.id) : "") + ": marked with a dashed box" : "");
+    if (tagWord && !tag) c.insertAdjacentHTML("beforeend", '<span class="pc-hid">' + tagWord + "</span>");
+    else if (tagWord && tag.textContent !== tagWord) tag.textContent = tagWord;
+    if (!tagWord && tag) tag.remove();
+    const cw = cutWords(c.dataset.id);
+    c.title = (items.get(c.dataset.id)?.n || "") + (items.get(c.dataset.id)?.r ? " (" + redWhy(items.get(c.dataset.id)) + ")" : "") + (cw ? "; " + V[view].fig + ": " + cw + (h ? "; that foot is covered" + (hidden.get(c.dataset.id) ? " by " + hidden.get(c.dataset.id) : "") + ": marked with a dashed box" : "") : h ? "; hidden in " + V[view].fig + (hidden.get(c.dataset.id) ? " behind " + hidden.get(c.dataset.id) : "") + ": marked with a dashed box" : "");
   }
   const dl = $("[data-drawn]", detail);
   if (dl && sel) dl.textContent = drawnLine(parts.get(sel));
   const il = $("[data-incl]", detail);
   if (il && sel) il.textContent = inclLine(inclIds(view, sel));
   holdAnchor();
+  if (keep && (performance.now() > keep.until || narrowMq.matches || !sel || keep.row !== rowOf.get(sel))) keep = null;
+  if (keep) reveal(keep.row, true);
 }
 function inclLine(inc) {
-  const hi = inc.filter((id) => hidden.has(id)).length;
+  const hi = inc.filter((id) => hidden.has(id) && !isCut(id)).length;
   return plural(inc.length, "included item") + " (cables that are part of these parts: fitted cords, flange joints, attached leads), lit with them, not counted" + (hi ? "; " + hi + " of them hidden behind other parts (dashed box)" : "");
 }
 
@@ -741,10 +854,14 @@ function drawnLine(p) {
   if (p.so) return p.why; // a procurement-sheet row: how the figure shows it (in the flange joints, or not at all)
   if (p.nr) return "not drawn" + (p.why ? ": " + p.why : "");
   const pi = partIds(view, p.k);
-  const hid = pi.filter((id) => hidden.has(id)).length;
+  const hid = pi.filter((id) => hidden.has(id) && !isCut(id)).length;
+  const cut = pi.filter(isCut), cutHid = cut.filter((id) => hidden.has(id)).length;
   const unk = pi.filter((id) => unchecked.has(id)).length, part = pi.filter((id) => outside.has(id)).length;
-  return pi.length + " in " + V[view].fig + " · " + redFor(p.k, pi) + " red" + (p.u === "m" && p.dm != null ? " · " + num(p.dm) + " m of runs" : "") + (hid ? " · " + hid + " hidden behind other parts (dashed box)" : "") + (unk ? " · " + unk + " not yet checked for cover (outside the browser window: scroll the drawing into view)" : "") + (part ? " · " + part + " out of the zoomed view, in whole or in part" : "");
+  return pi.length + " in " + V[view].fig + " · " + redFor(p.k, pi) + " red" + (p.u === "m" && p.dm != null ? " · " + num(p.dm) + " m of runs" : "") + (hid ? " · " + hid + " hidden behind other parts (dashed box)" : "") + (cut.length ? " · " + withNote(cut.length === 1 ? cut[0] + " " + cutWords(cut[0]) : cut.length + " mostly cut away with the wall", cutHid ? (cut.length === 1 ? "that foot is covered: dashed box" : cutHid + " of those feet covered: dashed box") : "") : "") + (unk ? " · " + unk + " not yet checked for cover (outside the browser window: scroll the drawing into view)" : "") + (part ? " · " + part + " out of the zoomed view, in whole or in part" : "");
 }
+// a note added to a sentence: inside its closing parenthesis if it ends with one ('(see Fig 1; that foot is covered:
+// dashed box)'), else in its own
+const withNote = (text, note) => (!note ? text : /\)$/.test(text) ? text.replace(/\)$/, "; " + note + ")") : text + " (" + note + ")");
 function notDrawnLine(p) {
   if (p.nr) return "";
   // bulk sold by length: the metres bought that are not cut into the drawn runs
@@ -824,10 +941,19 @@ narrowMq.addEventListener("change", placeDetail);
 
 /* ---- views ---- */
 let sized = false;
+// Beside the list (two columns) the drawing is at most the window's height less the plate's top and the hint and
+// readout row under it (letterboxed: narrower, centred in the plate), so on a laptop screen a click in the drawing never
+// leaves the readout under the fold; never under 420 px high. In one column it takes the plate's width.
+const STAGE_ROOM = 180;
 function sizeStage() {
   const v = V[view];
-  const h = (stage.clientWidth * v.h) / v.w;
+  const cs = getComputedStyle(plate);
+  const avail = plate.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  let w = avail, h = (avail * v.h) / v.w;
+  const cap = narrowMq.matches ? Infinity : Math.max(420, innerHeight - STAGE_ROOM);
+  if (h > cap) (h = cap), (w = (cap * v.w) / v.h);
   if (!sized) { stage.style.transition = "none"; stage.style.aspectRatio = "auto"; }
+  stage.style.width = w < avail - 0.5 ? w.toFixed(1) + "px" : "";
   stage.style.height = h.toFixed(1) + "px";
   if (!sized) { sized = true; requestAnimationFrame(() => requestAnimationFrame(() => (stage.style.transition = ""))); }
 }
@@ -850,7 +976,10 @@ function setView(key, { quiet = false } = {}) {
   writeHash();
   if (!quiet) announce(V[key].fig + ", " + V[key].title + (inst && !V[key].drawn.has(inst) ? "; " + inst + awayWords(inst) : ""));
 }
-new ResizeObserver(() => { sizeStage(); measureHint(); scaleVar(); scheduleHidden(); }).observe(plate);
+new ResizeObserver(() => { sizeStage(); measureHint(); scaleVar(); scheduleHidden(); fitReadout(); }).observe(plate);
+// the window's height sets the drawing's cap (sizeStage); a plate of the same width does not see it change
+let lastInnerH = innerHeight;
+addEventListener("resize", () => { if (innerHeight !== lastInnerH) { lastInnerH = innerHeight; sizeStage(); scaleVar(); scheduleHidden(); } });
 function measureHint() { plate.style.setProperty("--pc-hint-w", Math.ceil(hint.getBoundingClientRect().width) + "px"); }
 
 /* ---- the URL hash: #view=rear&pn=CBL-3FT-SMSM%2B&id=W002 ---- */
@@ -902,11 +1031,13 @@ function rove(row) {
 function filter() {
   const q = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const only = missingOnly.checked;
-  let shown = 0;
+  let shown = 0, byFilter = 0;
   for (const r of rows) {
-    const ok = (!only || r.hasAttribute("data-short")) && q.every((w) => r.dataset.s.includes(w) || (keyIds.get(r.dataset.key) || []).some((id) => id.toLowerCase().includes(w)));
+    const match = q.every((w) => r.dataset.s.includes(w) || (keyIds.get(r.dataset.key) || []).some((id) => id.toLowerCase().includes(w)));
+    const ok = match && (!only || r.hasAttribute("data-short"));
     r.hidden = !ok;
     if (ok) shown++;
+    else if (match) byFilter++; // matches the search, left out only by 'missing only'
   }
   for (const g of groups) {
     const n = $$(".pc-row", g).filter((r) => !r.hidden).length;
@@ -914,8 +1045,9 @@ function filter() {
     $("[data-gn]", g).textContent = n;
   }
   emptyEl.hidden = shown > 0;
+  emptyEl.textContent = byFilter ? "No missing part number matches; " + plural(byFilter, "row") + " that match" + (byFilter === 1 ? "es" : "") + " (not short) " + (byFilter === 1 ? "is" : "are") + " hidden by \u2018missing only\u2019." : "No part number matches.";
   const pn = rows.filter((r) => !r.hasAttribute("data-so")), pnShown = pn.filter((r) => !r.hidden).length, soShown = shown - pnShown;
-  countEl.textContent = (pnShown === pn.length ? pn.length + " part numbers" : pnShown + " of " + pn.length + " part numbers shown") + (soShown ? " · " + plural(soShown, "procurement-sheet row") + " with no part number" : "");
+  countEl.textContent = (pnShown === pn.length ? pn.length + " part numbers" : pnShown + " of " + pn.length + " part numbers shown") + (soShown ? " · " + plural(soShown, "procurement-sheet row") + " with no part number" : "") + (byFilter && q.length ? " · " + byFilter + " more match" + (byFilter === 1 ? "es" : "") + " but " + (byFilter === 1 ? "is" : "are") + " not short (\u2018missing only\u2019)" : "");
   rove(document.activeElement && rows.includes(document.activeElement) && !document.activeElement.hidden ? document.activeElement : null);
 }
 search.addEventListener("input", filter);
@@ -957,16 +1089,24 @@ stage.addEventListener("pointermove", (e) => {
     const id = g ? g.dataset.id : null;
     if (id === hoverId) return;
     hoverId = id;
-    say(id ? itemWords(id) : resting());
+    say(id ? readWords(id) : resting());
   });
 });
 stage.addEventListener("pointerleave", () => { hoverId = null; say(resting()); });
-// A click picks the instance on top; a second click on the same spot (within 4 px) picks the next instance under it,
-// and so on round the stack, so an instance that others cover (a radio's optic behind the earth bar, a flange joint
-// inside its flanges) can still be picked in the drawing.
-function pick(target, x, y) {
+// A click picks the instance on top; a second click on the same spot (within 4 px for a mouse, 14 px or half the
+// contact for a touch) picks the next instance under it, and so on round the stack, so an instance that others cover
+// (a radio's optic behind the earth bar, a flange joint inside its flanges) can still be picked in the drawing. The
+// stack is the one under the first pick's point, so a second tap a few px off still walks the same stack. It is a
+// second pick only when the instance on top under the new point is the one that was on top under the first pick's
+// point: a tap on a neighbouring part within the same few px picks that part (the one under the finger), not the next
+// one in the old stack.
+function pick(target, x, y, tol = 4) {
   let g = itemAt(target);
-  if (g && x != null && lastPick && Math.hypot(x - lastPick.x, y - lastPick.y) <= 4 && inst === lastPick.id) {
+  const top = g ? g.dataset.id : null;
+  const again = g && x != null && lastPick && Math.hypot(x - lastPick.x, y - lastPick.y) <= Math.max(tol, lastPick.tol || 4) && inst === lastPick.id && top === lastPick.top;
+  if (again) {
+    x = lastPick.x;
+    y = lastPick.y;
     const stack = [];
     for (const el of document.elementsFromPoint(x, y)) {
       const h = itemAt(el);
@@ -978,7 +1118,7 @@ function pick(target, x, y) {
   if (!g) { lastPick = null; if (sel || inst) select(null); return; }
   const id = g.dataset.id, it = items.get(id);
   if (!it) return;
-  lastPick = x != null ? { x, y, id } : null;
+  lastPick = x != null ? { x, y, id, tol, top: again ? lastPick.top : top } : null;
   hoverId = null; // the readout names the pick (resting()), not the item on top under the pointer
   select(ownKey(it), id, { from: "figure" });
 }
@@ -1103,7 +1243,9 @@ let pan = null, pinch = null, downAt = null;
 stage.addEventListener("pointerdown", (e) => {
   if (e.button > 0) return;
   ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-  if (ptrs.size === 1) downAt = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target, moved: false, vb: cur().vb.slice() };
+  // a finger rarely lands twice within 4 px: the same-spot radius for click-through is wider for touch (14 px, or half
+  // the contact width) than for a mouse
+  if (ptrs.size === 1) downAt = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target, moved: false, vb: cur().vb.slice(), tol: e.pointerType === "mouse" ? 4 : Math.max(14, (e.width || 0) / 2) };
   if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
     pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 };
@@ -1148,7 +1290,7 @@ stage.addEventListener("pointermove", (e) => {
 function release(e) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
-  if (e.type === "pointerup" && downAt && e.pointerId === downAt.id && !downAt.moved && !pinch) pick(downAt.target, downAt.x, downAt.y);
+  if (e.type === "pointerup" && downAt && e.pointerId === downAt.id && !downAt.moved && !pinch) pick(downAt.target, downAt.x, downAt.y, downAt.tol);
   if (ptrs.size < 2) pinch = null;
   if (!ptrs.size) { pan = null; downAt = null; stage.classList.remove("is-panning"); }
 }
@@ -1214,7 +1356,7 @@ window.poc1Figure = {
   byPart: (key) => litIds(view, key),
   frame: (ids) => frame(ids),
   zoomTo: (vb) => { cur().vb = clampVb(cur(), vb); applyZoom(true); },
-  checkHidden: () => (checkHidden(), [...hidden.entries()]),
+  checkHidden: () => (checkHidden({ sync: true }), [...hidden.entries()]),
 };
 performance.mark("pc-ready");
 `;

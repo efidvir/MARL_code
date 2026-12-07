@@ -55,6 +55,13 @@
 //             it runs in and a cable manager it passes through.
 //   chunks    tube chunks break at loom stretches, at every bend's start and end, where a route passes a rack post's
 //             face plane or a shelf floor's edge plane, and where it gets onto or off a resting surface.
+//   order     the kit's settle, with the cable-chunk / solid pairs whose overlap is too thin for its raster (a cable
+//             along a panel's top edge or a shelf lip, in front of it) sampled by audit_run.mjs thinOverlaps and solved
+//             with the rest, and each parallel run's nearer chunks put after the farther ones.
+//   gaps      two cables of different looms 12 mm or more apart in depth that run together on screen, or cross where
+//             one of them bends at a device both end on (audit_run.mjs parallelRuns), read as one cable: where the
+//             farther one shows there (farShown), the nearer one's outline, widened, is masked out of the farther
+//             one's own chunks (an SVG mask: it takes nothing else), the routes stay as they are.
 // Crowding pairs whose two lines are 12 mm or more apart in depth where they meet on screen (separate lanes projected
 // within a pixel or two of each other at this scale) are listed as excused, not failed (audit_run.mjs CROWD_DEPTH_MM).
 
@@ -62,6 +69,7 @@ import * as k from "../../vendor/anatomy/kit/iso-kit.mjs";
 import * as G from "../../vendor/anatomy/kit/lathe.mjs";
 import { tubePieces, tubeSvg } from "../../vendor/anatomy/kit/tube.mjs";
 import * as A from "../../vendor/anatomy/kit/audit.mjs";
+import { thinOverlaps, parallelRuns, farShown } from "./audit_run.mjs";
 
 const { add3, sub3, mul3, dot3, len3, unit3, cross3 } = G;
 const f1 = (v) => Math.round(v * 10) / 10;
@@ -103,6 +111,10 @@ export const PLUGS = {
   WG: { shape: "round", r: 4, len: 6, note: "waveguide flange joint" },
 };
 const PLUG_MIN = 3;
+// the gap of a parallel run (see parallelRuns and the gap masks): the nearer tube plus 1.2 screen px plus, each side,
+// up to this much of world (the strip of the farther cable that would show beside the nearer one; it grows with the
+// zoom like the tubes)
+const PARALLEL_GAP_MM = 1.5;
 
 // Receptacle outlines drawn on a face at a port: [w, h] of the opening (mm), by port type.
 const SOCKETS = {
@@ -458,7 +470,8 @@ export function buildView(M, view) {
         if (cut) {
           cutLeads.set(c.id, { z: z0 + STUB / 2, thing: it.id });
           cutThings.add(it.id);
-          stats.wallCut = [...(stats.wallCut ?? []), { lead: c.id, kept_mm: spans.map((sp) => sp.map(f1)), lead_drawn_to_mm: f1(z0 + STUB / 2), cut_away: [it.id] }];
+          // heights above the floor (kit z = twin y), not lengths along the lead
+          stats.wallCut = [...(stats.wallCut ?? []), { lead: c.id, kept_height_mm: spans.map((sp) => sp.map(f1)), lead_drawn_to_height_mm: f1(z0 + STUB / 2), cut_away: [it.id] }];
         }
         put1(`stand.wall.riser.${c.id}`, wallBox(X0, 0, X1, z0));
         for (const [za, zb] of spans) {
@@ -2195,6 +2208,7 @@ export function buildView(M, view) {
     // their outline meeting the pad connectors.
     const padEnds = c.hints?.pad_ends ?? [];
     const arc = padEnds.length === 2 && padEnds.every((e) => { const d = devices.find((q) => q.id === e.pad); return d?.kind === "padstack" && d.hints?.group === "rack"; }) ? [0.2 * total, 0.8 * total] : null;
+    // (The gaps of parallel runs are not drawn here: they are masks on the farther cable's own chunks, after the cables.)
     const gapOf = (piece) => {
       if (!arc) return "";
       const s0 = Math.max(arc[0], piece.from), s1 = Math.min(arc[1], piece.to);
@@ -2203,7 +2217,7 @@ export function buildView(M, view) {
       // the band is the tube's width (viewBox px, times the page's screen px per viewBox px, --pc-s) plus 1.2 screen px
       // each side: strokes do not scale with the zoom (.iso-svg path: non-scaling-stroke), the tube does. Butt ends at
       // the chunk's own ends, so a chunk painted after its neighbour does not cut a notch into the neighbour's tube
-      return `<path class="iso-halo pc-gap" d="${k.pathOf(scr)}" style="stroke-width:calc(var(--pc-s,.7) * ${(2 * r * KS).toFixed(3)}px + 2.4px);stroke-linecap:butt"/>`;
+      return `<path class="iso-halo pc-gap pc-arc" d="${k.pathOf(scr)}" style="stroke-width:calc(var(--pc-s,.7) * ${(2 * r * KS).toFixed(3)}px + 2.4px);stroke-linecap:butt"/>`;
     };
     pieces.forEach((piece, index) => {
       stats.chunks++;
@@ -2287,6 +2301,18 @@ export function buildView(M, view) {
   const routes = prepareCables(cables);
   const looms = findLooms(routes);
   T("routes and looms");
+  // Parallel runs (audit_run.mjs parallelRuns): two cables of different looms whose outlines overlap on screen along a
+  // straight while 12 mm or more apart in depth read as one doubled cable (the SFP+ fibre and the DC lead along each
+  // upside-down A radio's face read as one cable looping from the optic into the DC connector). The routes stay on the
+  // twin polylines; where the farther cable shows at the run (farShown), the nearer cable's outline, widened, is cut
+  // out of the farther one (a mask on the farther cable's own chunks: gapMasks, after the cables are drawn), and the
+  // nearer one is ordered after the farther one (their overlap is too thin for the kit's raster to order), so it reads
+  // as passing in front and each reads as its own cable. The mask only takes pixels from the farther cable: it cannot
+  // cut a solid, a loom-mate or a third cable (audit_run.mjs gapProbe checks it).
+  const loomAtOf = (rc) => (s) => (rc.spans ?? []).find(([a, b]) => s >= a - 1e-6 && s <= b + 1e-6)?.[2] ?? null;
+  const meetLines = routes.filter((rc) => !rc.joint).map((rc) => ({ id: rc.c.id, points: rc.route, r: rc.r, loomAt: loomAtOf(rc), devices: (rc.ends ?? []).map((e) => e?.device).filter(Boolean) }));
+  const meets = parallelRuns(meetLines, P);
+  stats.parallel = meets;
   const harnessOf = new Map(routes.filter((rc) => rc.harness).map((rc) => [rc.c.id, rc.harness]));
   // a port part that is the cable's own connector (DC plug, DC connector, barrel adaptor) belongs to its cable end
   for (const rc of routes) for (const [i, ei] of (rc.endInfo ?? []).entries()) {
@@ -2303,12 +2329,151 @@ export function buildView(M, view) {
   for (const c of routes) drawCable(c);
   T("cables");
 
+  // the painter's item of a cable chunk at arc length s along its route
+  const chunkSpansOf = new Map();
+  for (const [name, [a, b]] of Object.entries(stats.chunkSpans)) {
+    const id = name.slice(0, name.lastIndexOf(":"));
+    if (!chunkSpansOf.has(id)) chunkSpansOf.set(id, []);
+    chunkSpansOf.get(id).push([a, b, name]);
+  }
+  const chunkAt = (id, s) => (chunkSpansOf.get(id) ?? []).find(([a, b]) => s >= a - 1e-6 && s <= b + 1e-6)?.[2] ?? null;
+
+  /* ---- the gaps of parallel runs: masks on the farther cable ---- */
+  // Each run whose farther cable shows there (farShown: not covered over the whole run by a solid or another cable)
+  // gets a gap: the nearer cable's centre line over the run, and on past each end by 2 px of screen, stroked as wide as
+  // the nearer tube plus a world part each side (see PARALLEL_GAP_MM) plus 1.2 screen px each side, black in a
+  // luminance mask on the farther cable's chunks there. So the farther cable stops visibly short of the nearer one's
+  // edge and comes out again past it, and nothing else is touched (the mask is the farther cable's own). One mask per
+  // farther cable (all its runs' strokes), shared by its chunks, so a chunk joint does not show in the cut.
+  // Where a data cable and a power lead run together from two ports of one device (each A radio's SFP+ fibre in front of
+  // its DC lead along the radio face, 75 mm apart in depth: the twin routes project together there), the world part is not
+  // capped: it takes in the farther cable's whole strip beside the nearer one, so the farther cable visibly goes
+  // behind the nearer one and its leg comes out of a gap instead of out of the nearer one's edge; that stroke runs on
+  // past the run's ends by the farther cable's width too, so the leg is cut across, not along.
+  farShown(meets, meetLines, R.items, P);
+  const gapRuns = new Map(); // '<near>|<far>' -> [[s0, s1]] along the nearer route: the stretch its stroke covers
+  const strokesOf = new Map(); // far id -> [{ near, d, w }]
+  const masked = new Map(); // far chunk name -> [near ids]
+  const maskId = (id) => `pcg-${view.key ?? "v"}-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  const f2 = (v) => (Math.round(v * 100) / 100).toString();
+  for (const m of meets) {
+    if (!(m.shown > 0)) continue;
+    const rc = routes.find((x) => x.c.id === m.near);
+    const far = routes.find((x) => x.c.id === m.far);
+    if (!rc || !far) continue;
+    const [s0, s1] = m.span[m.near];
+    // the two run together from two ports of one device: cables of two kinds (a data cable and a power lead), each
+    // one's run within 150 mm (along it) of its own end on that device, 50-150 mm apart in depth (each A radio's SFP+
+    // fibre and DC lead along the radio face; two cords from one power strip are not this)
+    const nearEnd = (x, i, span) => (i === 0 ? span[0] : x.total - span[1]);
+    const together = m.kind === "parallel" && rc.c.kind !== far.c.kind && m.depth >= 50 && m.depth < 150 && (rc.ends ?? []).some((e, i) => e?.device && nearEnd(rc, i, m.span[m.near]) < 150 && (far.ends ?? []).some((q, j) => q?.device === e.device && nearEnd(far, j, m.span[m.far]) < 150));
+    // px of screen past each end, as arc length along the nearer route there
+    const ext = (s, px) => {
+      const a0 = Math.max(0, s - 2);
+      const a1 = Math.min(rc.total, s + 2);
+      const seg = G.cut(rc.route, a0, a1);
+      const p = at(seg[0]);
+      const q = at(seg[seg.length - 1]);
+      const per = Math.hypot(q[0] - p[0], q[1] - p[1]) / Math.max(1e-6, a1 - a0); // viewBox px per mm along the route
+      return Math.min(40, px / Math.max(per, 0.05));
+    };
+    // the world part: along a parallel run, as wide as the strip of the farther cable that would still show beside the
+    // nearer one (so that strip goes behind it whole), at most PARALLEL_GAP_MM (uncapped where the two run together,
+    // above); at a bend crossing 1 mm
+    const strips = m.pairs.map((q) => (q[2] + far.r * KS - rc.r * KS) / KS);
+    const mean = strips.reduce((acc, v) => acc + v, 0) / Math.max(1, strips.length);
+    const wide = m.kind !== "parallel" ? 1 : together ? Math.max(0, Math.max(...strips) + 0.3) : Math.max(0, Math.min(PARALLEL_GAP_MM, mean + 0.3));
+    const px = 2 + (together ? 2 * far.r * KS + 1.2 : 0);
+    const a = Math.max(0, s0 - ext(s0, px));
+    const b = Math.min(rc.total, s1 + ext(s1, px));
+    const key = `${m.near}|${m.far}`;
+    gapRuns.set(key, [...(gapRuns.get(key) ?? []), [a, b]]);
+    m.gap = { wide: Math.round(wide * 100) / 100, together };
+    const d = "M" + G.cut(rc.route, a, b).map(at).map(([x, y]) => `${f2(x)} ${f2(y)}`).join("L");
+    const w = 2 * (rc.r + wide) * KS;
+    const list = strokesOf.get(m.far) ?? strokesOf.set(m.far, []).get(m.far);
+    if (!list.some((x) => x.d === d && x.w >= w - 1e-3)) list.push({ near: m.near, d, w });
+    // the farther cable's chunks at the run (and 40 mm either side, as the stroke runs on past the run)
+    const [f0, f1] = m.span[m.far];
+    for (const [ca, cb, name] of chunkSpansOf.get(m.far) ?? []) {
+      if (cb < f0 - 40 || ca > f1 + 40) continue;
+      const nears = masked.get(name) ?? masked.set(name, []).get(name);
+      if (!nears.includes(m.near)) nears.push(m.near);
+    }
+  }
+  // One mask per masked chunk, its region the chunk's own screen box (padded by 3 viewBox px, more than its outline
+  // stroke at 1x): a mask region as large as the view makes the browser composite a view-sized layer per masked
+  // chunk (Fig 2 at 4x: 0.2-0.5 s a frame). Every chunk of one cable gets the same strokes, so a chunk joint does not
+  // show in the cut.
+  const maskDefs = [];
+  const maskOf = new Map(); // chunk name -> mask id
+  for (const it of R.items) {
+    if (!masked.has(it.name)) continue;
+    const tube = it.shapes?.[0];
+    const q = (tube?.points ?? []).map(at);
+    if (!q.length) continue;
+    const rr = Math.max(...(tube.radii ?? [0])) * KS + 3;
+    const box = [Math.min(...q.map((v) => v[0])) - rr, Math.min(...q.map((v) => v[1])) - rr, Math.max(...q.map((v) => v[0])) + rr, Math.max(...q.map((v) => v[1])) + rr].map((v) => Math.round(v * 10) / 10);
+    const list = (strokesOf.get(it.route) ?? []).filter((x) => masked.get(it.name).includes(x.near));
+    // the stroke in viewBox units: the tube part scales with the zoom, the 2.4 screen px do not (--pc-s: screen px per
+    // viewBox px, set by the page); vector-effect none, as a mask's content is drawn in the masked element's space
+    const paths = list.map((x) => `<path d="${x.d}" style="fill:none;stroke:#000;stroke-width:calc(${x.w.toFixed(3)}px + 2.4px / var(--pc-s,.7));stroke-linecap:butt;stroke-linejoin:round;vector-effect:none"/>`).join("");
+    const id = maskId(it.name);
+    const [x0, y0, x1, y1] = box;
+    const wh = `x="${x0}" y="${y0}" width="${f2(x1 - x0)}" height="${f2(y1 - y0)}"`;
+    maskDefs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" ${wh}><rect ${wh} style="fill:#fff;stroke:none"/>${paths}</mask>`);
+    maskOf.set(it.name, id);
+    it.attrs += ` mask="url(#${id})"`;
+  }
+  stats.gapRuns = gapRuns;
+  stats.gapMasks = { cables: strokesOf.size, chunks: masked.size, strokes: [...strokesOf.values()].reduce((acc, l) => acc + l.length, 0) };
+
   /* ---- the order: measured, then the page markup ---- */
   const skip = (a, b) => A.sameRun(a, b) || (a.loom && a.loom === b.loom);
   const tSettle = Date.now();
   // --fast: a coarse order (the overlaps measured on a 2 px raster instead of 0.25 px), so what stands on the table top
   // or a shelf is still drawn after it; items that only touch may come out in the wrong order
-  const settled = A.settle(R, P, { skip, step: view.fast ? 2 : view.step ?? 0.25 });
+  // The kit's settle (A.settle: overlapsOf, then orderKeys), with one addition: the cable chunk / solid pairs whose
+  // overlap is too thin for the kit's raster (under about 0.75 px: a cable along a panel's top edge or a shelf lip, in
+  // front of it), sampled by thinOverlaps (audit_run.mjs), join the measured pairs before the solve, so they get their
+  // order rule like any other pair (and the audit's depth check covers them); audit_run's thinOrder probe checks the
+  // result
+  const settled = (() => {
+    const list = R.items.slice();
+    const overlaps = A.overlapsOf(list, P, { states: [0], skip, step: view.fast ? 2 : view.step ?? 0.25 });
+    const known = new Set(overlaps.pairs.map((p) => `${p.a}|${p.b}`));
+    const thin = thinOverlaps(list, P, { skip }).filter((p) => !known.has(`${p.a}|${p.b}`) && Math.max(p.front[0].area, p.front[1].area) >= overlaps.least);
+    overlaps.pairs.push(...thin);
+    stats.thinPairs = thin.length;
+    // a parallel run's nearer chunks in front of the farther ones where they meet (their outlines overlap by less than
+    // the raster sees, and the nearer one must be drawn over the gap cut out of the farther one): one pair per chunk
+    // pair met, its area the overlap of the two outlines plus the gap's reach (1 px), 0.5 px of run per sample
+    const index = new Map(list.map((item, i) => [item.name, i]));
+    const meetPairs = new Map();
+    for (const m of meets) {
+      const wN = (routes.find((x) => x.c.id === m.near)?.r ?? 0) * KS;
+      const wF = (routes.find((x) => x.c.id === m.far)?.r ?? 0) * KS;
+      for (const [sn, sf, dist] of m.pairs) {
+        const a = index.get(chunkAt(m.near, sn));
+        const b = index.get(chunkAt(m.far, sf));
+        if (a === undefined || b === undefined || skip(list[a], list[b])) continue;
+        const id = a < b ? `${a}|${b}` : `${b}|${a}`;
+        if (known.has(id)) continue;
+        const e = meetPairs.get(id) ?? { state: 0, a: Math.min(a, b), b: Math.max(a, b), meet: true, front: [{ all: 0, inner: 0, area: 0, depth: m.depth, at: m.at }, { all: 0, inner: 0, area: 0, depth: m.depth, at: m.at }] };
+        const side = e.a === a ? 0 : 1;
+        e.front[side].all++;
+        e.front[side].area += 0.5 * Math.max(0, wN + wF + 1 - dist);
+        meetPairs.set(id, e);
+      }
+    }
+    const meetList = [...meetPairs.values()].filter((p) => p.front[0].area + p.front[1].area >= overlaps.least);
+    overlaps.pairs.push(...meetList);
+    stats.meetPairs = meetList.length;
+    const solved = A.orderKeys(list, overlaps);
+    list.forEach((item, index) => (item.key = solved.keys[index]));
+    R.settled = { items: list, overlaps, solved, states: [0] };
+    return R.settled;
+  })();
   stats.settleSeconds = (Date.now() - tSettle) / 1000;
   R.items.sort((a, b) => a.key - b.key);
   // a missing item smaller on screen as a whole than two periods of the red hatch (8 viewBox px: the pads, the flange
@@ -2317,7 +2482,7 @@ export function buildView(M, view) {
   const tinyIds = new Set([...onScreen].filter(([, b]) => Math.max(b[2] - b[0], b[3] - b[1]) < 8).map(([id]) => id));
   for (const it of R.items) if (tinyIds.has(it.modelId) && !/ data-tiny\b/.test(it.attrs)) it.attrs += " data-tiny";
   stats.tiny = tinyIds.size;
-  const body = `<g class="pc-back">${back.join("")}</g>` + R.items.map((it) => `<g class="${it.cls}" data-n="${esc(it.name)}"${it.attrs}>${it.svg}</g>`).join("");
+  const body = (maskDefs.length ? `<defs class="pc-gaps">${maskDefs.join("")}</defs>` : "") + `<g class="pc-back">${back.join("")}</g>` + R.items.map((it) => `<g class="${it.cls}" data-n="${esc(it.name)}"${it.attrs}>${it.svg}</g>`).join("");
 
   stats.cables = routes.length;
   stats.looms = looms.list.map((L) => ({ id: L.id, cables: [...L.cables].sort(), stretches: L.spans.length, metres: f1(L.length / 1000) }));
@@ -2354,7 +2519,7 @@ export function buildView(M, view) {
       if (rc.route.some((q) => [0, 1, 2].every((kk) => q[kk] >= lo[kk] && q[kk] <= hi[kk]))) links.push([rc.c.id, cm.id]);
     }
   }
-  return { P, R, width, height, body, stats, drawn, settled, routes, looms, links, crowd: looms.pairs.map(([a, b]) => [a, b]) };
+  return { P, R, width, height, body, stats, drawn, settled, routes, looms, links, crowd: looms.pairs.map(([a, b]) => [a, b]), parallel: { lines: meetLines, gaps: gapRuns, masked, chunkAt } };
 
 }
 

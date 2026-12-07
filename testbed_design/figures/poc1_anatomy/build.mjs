@@ -13,7 +13,9 @@
 //             "audit failed: n problems" (exit 1)
 //   --fast    a coarse painter's-order settle (overlaps measured on a 2 px raster instead of 0.25 px): what stands on
 //             the table top or a shelf is still drawn after it, but items that only touch may overlap in the wrong
-//             order (a quick look, e.g. after a stock change; never for the audit)
+//             order: the pads and SMA cables on the Spider-box faces can come out behind the box fronts (a quick look
+//             at the drawing while working on it; to preview a stock change use the plain build, about a minute, as
+//             the pads are the largest red group; never for the audit). The build log says so.
 //   --cache f a development aid for page work: reuse the views an earlier run wrote to f when the inputs and the
 //             drawing modules are unchanged (by file time), with that run's audit results; an --audit run never reads
 //             the cache (it draws and audits again) but writes it
@@ -22,8 +24,9 @@
 // fails on it.
 // The page is checked with the skill's scripts (vendor/anatomy/scripts): lines.mjs on both theme pages, capture.mjs and
 // drive.mjs; page_check.json is a drive.mjs action list that exercises selection, hash, views, zoom, a mid-list row
-// click (the list must not move; a second click on the same spot clears it) and a click-through pick (the readout names
-// the picked instance):
+// click and a click on the lowest row that shows whole (neither row may move; a second click on the same spot clears
+// it), a click-through pick (the readout names the picked instance) and a touch tap on a part 10 px from the one tapped
+// before (it must pick that part, not the next one in the first tap's stack):
 //   export CHROME_PATH=/opt/pw-browsers/chromium
 //   node vendor/anatomy/scripts/lines.mjs out/poc1_anatomy.html            (and out/poc1_anatomy-light.html)
 //   node vendor/anatomy/scripts/lines.mjs "file://$PWD/out/poc1_anatomy.html#view=rear"   (a hash needs the file:// URL:
@@ -54,6 +57,7 @@ const fast = process.argv.includes("--fast");
 const cachePath = arg("--cache", null);
 
 const t0 = Date.now();
+if (fast) console.log("fast preview: depth order not settled (pads and cables on the Spider-box faces may be drawn behind the box fronts); preview a stock change with the plain build");
 const M = load(scenePath, partsPath, stockPath);
 // an In-stock value that could not be read is counted 0: say so (the page tags the row too)
 for (const p of M.parts.filter((q) => q.in_stock_bad)) console.warn(`warning: ${p.key}: In-stock not understood, counted 0 (${p.in_stock_how})`);
@@ -100,6 +104,8 @@ function summarize(view, V) {
     shelf_rear_brackets: V.stats.brackets ?? [],
     wall_cut_away: V.stats.wallCut ?? [],
     settle_s: V.stats.settleSeconds,
+    // the parallel-run gaps: masks on the farther cables' own chunks (cables masked, chunks masked, strokes)
+    gap_masks: V.stats.gapMasks ?? null,
     audit: V.audit ?? null,
   };
 }
@@ -131,8 +137,8 @@ for (const view of VIEWS) {
     console.log(`-- audit ${view.key} --`);
     const reviewFile = join(HERE, "crowd_review.json");
     const review = existsSync(reviewFile) ? JSON.parse(readFileSync(reviewFile, "utf8"))[view.key] ?? {} : {};
-    res = auditView(V.R, V.P, { crowd: V.crowd, links: V.links, review });
-    const chunks = res.result.depth.problems.flatMap((d) => [d.front, d.back]).filter((n) => V.stats.chunkSpans[n]);
+    res = auditView(V.R, V.P, { crowd: V.crowd, links: V.links, review, parallel: V.parallel });
+    const chunks = [...res.result.depth.problems.flatMap((d) => [d.front, d.back]), ...res.result.thin.flatMap((d) => [d.front, d.back]), ...res.parallel.flatMap((x) => x.wrong.flatMap((w) => w.split(" under ")))].filter((n) => V.stats.chunkSpans[n]);
     if (!res.count || !chunks.length || attempt === 2) break;
     for (const n of new Set(chunks)) {
       const id = n.slice(0, n.lastIndexOf(":"));
@@ -144,7 +150,7 @@ for (const view of VIEWS) {
   console.log(`${view.key}: az ${view.azimuth} el ${view.elevation} · ${V.width} x ${V.height} · ${(V.P.scale * Math.sqrt(1.6)).toFixed(3)} px/mm · ${V.R.items.length} painter's items · ${V.R.solids.length} solids · ${V.R.tubes.length} tube runs · ${V.stats.cables} cables · ${V.stats.looms.length} looms · settle ${V.stats.settleSeconds}s · ${((Date.now() - t) / 1000).toFixed(1)} s`);
   if (auditing) {
     failed += res.count;
-    V.audit = { failures: res.count, times: res.times, crowding_excused: res.excused.map((c) => ({ a: c.a, b: c.b, where: c.where, gap_px: Math.round(c.gap * 100) / 100, depth_mm: Math.round(c.depth * 10) / 10, screen: c.screen.map((v) => Math.round(v * 10) / 10), review: c.review })), crowding_not_reviewed: res.excused.filter((c) => !c.review).length };
+    V.audit = { failures: res.count, times: res.times, crowding_excused: res.excused.map((c) => ({ a: c.a, b: c.b, where: c.where, gap_px: Math.round(c.gap * 100) / 100, depth_mm: Math.round(c.depth * 10) / 10, screen: c.screen.map((v) => Math.round(v * 10) / 10), review: c.review })), crowding_not_reviewed: res.excused.filter((c) => !c.review).length + res.parallelNotReviewed, parallel_runs: res.parallel.map((x) => ({ kind: x.kind, near: x.near, far: x.far, px: Math.round(x.len * 10) / 10, depth_mm: Math.round(x.depth), far_shown: Math.round(x.shown * 100) / 100, hidden: x.hidden || undefined, gapped: x.gapped, review: x.review ?? undefined })), gap_probe_problems: res.result.gapProbe?.length ?? 0 };
     console.log(`${view.key}: ${res.count ? `audit failed: ${res.count} problems` : "audit passed"}`);
   }
   built.push(summarize(view, V));
@@ -185,9 +191,13 @@ const said = (ids) => ids.map((id) => byId.get(id)?.kind === "antenna" ? "the ro
 const rackG = byId.get("RACK")?.geom;
 const rearBars = rackG ? M.items.filter((i) => i.type === "device" && i.kind === "earthbar" && i.geom.min[0] >= rackG.min[0] - 1 && i.geom.max[0] <= rackG.max[0] + 1 && i.geom.min[1] >= rackG.min[1] - 1 && i.geom.max[1] < (rackG.min[1] + rackG.max[1]) / 2) : [];
 const barSide = (i) => ((i.geom.min[0] + i.geom.max[0]) / 2 < (rackG.min[0] + rackG.max[0]) / 2 ? "rear-left" : "rear-right");
+// the bench table is drawn whole and to scale (every drawn item stays in frame), so in both views its far end is bare
+// table and floor and the rack takes a small share of the card at 1:1: said, with how to get closer
+const table = M.items.find((i) => i.kind === "table" && i.geom?.size);
+const tableWords = (end) => (table ? ` The ${+(table.geom.size[0] / 1000).toFixed(1)} m bench table is drawn whole and to scale, as every item is, so its far end (${end}) is bare and the rack is small at 1:1: zoom in on the rack (wheel, + or pinch).` : "");
 const CAPTION = {
-  front: `The PoC 1 conducted bench (${M.meta.drawing}) from the front right: the ${units}U rack (${devicesIn("rack")} devices) and the bench table (${devicesIn("table")} devices), with every device, every pad of the ${nStacks} pad stacks (${nPads}), every part in a port (${nPortParts}) and every one of the ${nCables} cables of the digital twin drawn at its twin place. Devices sit at their twin position and size (within ${Math.max(0.5, Math.ceil(devMm * 10) / 10)} mm${platforms.size ? `; a shelf's twin slot also holds the clear space above it for what stands on it (${clearU.join(" or ")}U), so the ${platforms.size} such shelves are drawn as their ${platU.join(" or ")}U platform with ${platU.join(" or ")}U ears at the bottom of the slot` : ""}${brackets.size ? `; the ${brackets.size} four-post shelves also show their rear brackets out to the rear posts, which the twin does not model: their height is schematic, kept below the cables the twin runs across them` : ""}); each cable ends on its two twin ports with its twin diameter, its centre line within ${Math.ceil(axisMm)} mm of the twin route where short lane jogs are eased, and within ${Math.ceil(bentMm)} mm where its corners are bent to the drawing's bend radius.${rearBars.length ? ` The vertical earth bar${rearBars.length > 1 ? "s" : ""} on the rack's ${[...new Set(rearBars.map(barSide))].join(" and ")} post (${rearBars.map((i) => i.id).join(", ")}) stand${rearBars.length > 1 ? "" : "s"} behind the rack in this view: when ${rearBars.length > 1 ? "their" : "its"} part number is selected ${rearBars.length > 1 ? "each" : "it"} shows as a dashed box; Fig 2 shows ${rearBars.length > 1 ? "them" : "it"}.` : ""}`,
-  rear: `The same bench from the rear left: the rear of the rack with its power distribution and rear connectors (some sit behind the rear posts, the vertical earth bar or the shelves; when their part number is selected each shows as a dashed box), and the cabling between rack, wall and table. The lab wall is cut away: a section of it is kept behind its sockets, earth bar and arrestor, and ${rearCut.length ? `where the GNSS lead comes down inside it from the roof antenna, only its foot with the lead going up into it: the rest of that section, the lead's run inside it and ${said(cutThings)} on the ceiling (all drawn in Fig 1) are cut away here, since they would stand in front of the rack's rear-left post, its vertical earth bar and the radio bonds, and on screen on top of the rack` : "where the GNSS lead comes down inside it from the roof antenna"}; the skirting runs along the floor.${allTwice ? " Every item is drawn in both views." : oneView.length ? ` Every item but ${said(oneView.map((i) => i.id))} is drawn in both views.` : ""}`,
+  front: `The PoC 1 conducted bench (${M.meta.drawing}) from the front right: the ${units}U rack (${devicesIn("rack")} devices) and the bench table (${devicesIn("table")} devices), with every device, every pad of the ${nStacks} pad stacks (${nPads}), every part in a port (${nPortParts}) and every one of the ${nCables} cables of the digital twin drawn at its twin place. Devices sit at their twin position and size (within ${Math.max(0.5, Math.ceil(devMm * 10) / 10)} mm${platforms.size ? `; a shelf's twin slot also holds the clear space above it for what stands on it (${clearU.join(" or ")}U), so the ${platforms.size} such shelves are drawn as their ${platU.join(" or ")}U platform with ${platU.join(" or ")}U ears at the bottom of the slot` : ""}${brackets.size ? `; the ${brackets.size} four-post shelves also show their rear brackets out to the rear posts, which the twin does not model: their height is schematic, kept below the cables the twin runs across them` : ""}); each cable ends on its two twin ports with its twin diameter, its centre line within ${Math.ceil(axisMm)} mm of the twin route where short lane jogs are eased, and within ${Math.ceil(bentMm)} mm where its corners are bent to the drawing's bend radius.${tableWords("right")}${rearBars.length ? ` The vertical earth bar${rearBars.length > 1 ? "s" : ""} on the rack's ${[...new Set(rearBars.map(barSide))].join(" and ")} post (${rearBars.map((i) => i.id).join(", ")}) stand${rearBars.length > 1 ? "" : "s"} behind the rack in this view: when ${rearBars.length > 1 ? "their" : "its"} part number is selected ${rearBars.length > 1 ? "each" : "it"} shows as a dashed box; Fig 2 shows ${rearBars.length > 1 ? "them" : "it"}.` : ""}`,
+  rear: `The same bench from the rear left: the rear of the rack with its power distribution and rear connectors (some sit behind the rear posts, the vertical earth bar or the shelves; when their part number is selected each shows as a dashed box), and the cabling between rack, wall and table. The lab wall is cut away: a section of it is kept behind its sockets, earth bar and arrestor, and ${rearCut.length ? `where the GNSS lead comes down inside it from the roof antenna, only its foot with the lead going up into it: the rest of that section, the lead's run inside it and ${said(cutThings)} on the ceiling (all drawn in Fig 1) are cut away here, since they would stand in front of the rack's rear-left post, its vertical earth bar and the radio bonds, and on screen on top of the rack` : "where the GNSS lead comes down inside it from the roof antenna"}; the skirting runs along the floor.${tableWords("left")}${allTwice ? " Every item is drawn in both views." : oneView.length ? ` Every item but ${said(oneView.map((i) => i.id))} is drawn in both views.` : ""}`,
 };
 const nMissing = M.parts.filter((p) => p.short > 1e-9).length;
 const contained = M.parts.filter((p) => p.in_stock_source === "contained");
@@ -252,6 +262,7 @@ const manifest = {
     device_precision_mm: v.device_precision_mm,
     shelf_rear_brackets: v.shelf_rear_brackets,
     wall_cut_away: v.wall_cut_away,
+    gap_masks: v.gap_masks ?? null,
     audit: v.audit,
   })),
   items,
@@ -282,6 +293,13 @@ const pageViews = built.map((v) => {
     ids,
     // items another view draws that this one cuts away (the roof antenna with the wall section in Fig 2): the page says so
     gone: Object.fromEntries((v.wall_cut_away ?? []).flatMap((w) => (w.cut_away ?? []).filter((id) => !v.drawnMap.has(id)).map((id) => [id, "cut away here with the lab wall"]))),
+    // a lead cut away with the wall section (the GNSS lead): drawn here only as its foot where it leaves the wall, so
+    // the page says that (not 'hidden', as if the whole lead were behind something)
+    cut: Object.fromEntries((v.wall_cut_away ?? []).map((w) => {
+      const end = (byId.get(w.lead)?.ends ?? []).map((e) => e?.device).find((d) => d && !(w.cut_away ?? []).includes(d));
+      const other = built.filter((o) => o.key !== v.key && o.drawnMap.has(w.lead)).map((o) => o.fig);
+      return [w.lead, `mostly cut away here with the lab wall: only its foot, where it leaves the wall${end ? ` for ${end}` : ""}, is drawn${other.length ? ` (see ${other.join(", ")})` : ""}`];
+    })),
     label: `${v.fig}, ${v.title}: the PoC 1 conducted bench, ${ids.length} items of the digital twin drawn, ${red} of them red (missing).`,
   };
 });
@@ -295,7 +313,7 @@ for (const theme of ["dark", "light"]) {
   console.log("wrote", name, `${(Buffer.byteLength(page) / 1024 / 1024).toFixed(2)} MB`);
 }
 manifest.page = { ...pageInfo, part_numbers: M.parts.length, part_numbers_short: nMissing, caption: CAPTION, rule: RULE, data_line: DATE_LINE };
-manifest.precision = { device_mm: devMm, route_axis_mm: axisMm, route_bent_mm: bentMm, note: "device: each device's drawn body against its twin box (a shelf against the platform part of its twin slot: views[].device_precision_mm platform_mm / clear_above_mm); route_axis: the eased polyline before its bends against the twin polyline; route_bent: the drawn centre line with its bends; both against the twin's own polyline (consecutive duplicate points dropped, its back-and-forth spikes kept, though the drawing drops them: route_spikes_removed), two-sided (Hausdorff), per cable in views[].route_deviation_mm; a lead cut away with the wall in a view (views[].wall_cut_away) against the same part of its twin polyline" };
+manifest.precision = { device_mm: devMm, route_axis_mm: axisMm, route_bent_mm: bentMm, note: "device: each device's drawn body against its twin box (a shelf against the platform part of its twin slot: views[].device_precision_mm platform_mm / clear_above_mm); route_axis: the eased polyline before its bends against the twin polyline; route_bent: the drawn centre line with its bends; both against the twin's own polyline (consecutive duplicate points dropped, its back-and-forth spikes kept, though the drawing drops them: route_spikes_removed), two-sided (Hausdorff), per cable in views[].route_deviation_mm; a lead cut away with the wall in a view (views[].wall_cut_away: kept_height_mm is the height span of the wall section kept, lead_drawn_to_height_mm the height the lead is drawn up to, both heights above the floor, twin y, not lengths along the lead) against the same part of its twin polyline (its points below that height)" };
 writeFileSync(join(outDir, "poc1_anatomy_manifest.json"), JSON.stringify(manifest, null, 1));
 console.log(`wrote poc1_anatomy_manifest.json · ${items.length} drawn items · ${M.items.filter((i) => i.missing).length} red in the model · ${M.parts.length} part numbers, ${nMissing} short`);
 console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)} s`);

@@ -163,7 +163,7 @@ export function parseQty(raw, item = "", status = "") {
   if ((m = t.match(/^(\d+(?:\.\d+)?)\s*m$/i))) return out({ n: +m[1], unit: "m", how: `'${t}': ${+m[1]} m of bulk` });
   if ((m = t.match(/^(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*ft\s*spools?$/i))) {
     const per = +m[2] * 0.3048;
-    return out({ n: +m[1] * per, unit: "m", per, how: `'${t}': ${m[1]} spools of ${m[2]} ft (${per.toFixed(2)} m each) = ${(+m[1] * per).toFixed(2)} m` });
+    return out({ n: +m[1] * per, unit: "m", per, how: `'${t}': ${m[1]} spool${+m[1] === 1 ? "" : "s"} of ${m[2]} ft (${per.toFixed(2)} m each) = ${(+m[1] * per).toFixed(2)} m` });
   }
   if ((m = t.match(/^(\d+)\s*\+\s*(\d+)\s*spares?$/i)))
     return out({ n: +m[1] + +m[2], spares: +m[2], how: `'${t}': ${m[1]} in use + ${m[2]} spare = ${+m[1] + +m[2]}` });
@@ -195,6 +195,7 @@ export function parseQty(raw, item = "", status = "") {
 //   yes / all / on hand        everything needed (the share of the part this sheet row covers)
 //   no / none / -               0
 //   'N m'                       metres (a part sold by length)
+//   'N ft', 'N x M ft spool'    feet, for a part counted in metres (x 0.3048)
 //   'N pieces' / 'N pcs'        pieces, as written (also for a part counted in single things: ferrules, cartridges,
 //                               rolls; not in metres, pairs, packs or sets)
 //   'N <the part's unit>'       as written ('7 pairs' for rails counted in pairs)
@@ -205,6 +206,8 @@ export function parseQty(raw, item = "", status = "") {
 //                               the sheet row (its Amount or Description) or the part (its item or qty) names that
 //                               unit, or the row's Amount is 1 (the row is one unit: '1 set'): '1 box' on a row whose
 //                               Amount is a plain piece count (6) is a box of unknown size
+// A bare number on a row counted in packs, bags or spools that is more of them than the row's Amount (or the need)
+// is most likely pieces or metres, and is reported for its unit like anything else unclear.
 // Anything else is reported (bad: model_check fails, the build warns, the page tags the row) and counted 0.
 const PURCHASE = new Set(["pack", "bag", "spool", "set", "roll", "box", "kit", "lot"]);
 // units that are not one thing each: 'N pieces' cannot be read in them
@@ -224,6 +227,14 @@ export function parseStock(raw, part, row = null, share = null) {
   let m;
   if (/^(yes|y|all|ok|in stock|on hand|x|✓)$/i.test(t)) return { n: need, how: `'${t}': all ${+(+need).toFixed(3)}` };
   if (/^(no|none|n|-|0)$/i.test(t)) return { n: 0, how: `'${t}': none` };
+  // feet, for a part counted in metres whose need the parts list gives in feet ('1 x 100 ft spool'): '50 ft',
+  // '100 feet', and that same 'N x M ft spool' form
+  if ((m = t.match(/^(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|foot)\.?\s*spools?$/i)) || (m = t.match(/^(\d+(?:\.\d+)?)\s*(?:ft|feet|foot)\.?$/i))) {
+    if (part.unit !== "m") return { n: 0, bad: true, how: `'${t}': feet for a part counted in ${part.unit}, counted 0` };
+    const ft = m[2] ? +m[1] * +m[2] : +m[1];
+    const n = ft * 0.3048;
+    return { n, how: `'${t}': ${m[2] ? `${m[1]} spool${+m[1] === 1 ? "" : "s"} of ${m[2]} ft = ` : ""}${+ft.toFixed(2)} ft x 0.3048 = ${+n.toFixed(2)} m` };
+  }
   if (!(m = t.match(/^(\d+(?:\.\d+)?)\s*([a-z]+\.?)?$/i))) return { n: 0, bad: true, how: `'${t}': not understood, counted 0` };
   const v = +m[1];
   const w = m[2] ? unitWord(m[2]) : "";
@@ -244,6 +255,18 @@ export function parseStock(raw, part, row = null, share = null) {
   // purchase units: by the sheet row's amount, when it names a number in the same unit
   const am = row && String(row.amount || "").trim().match(/^(\d+(?:\.\d+)?)\s*([a-z]+\.?)?/i);
   const aw = am && am[2] ? unitWord(am[2]) : "";
+  // a bare number on a row counted in packs, bags or spools that comes to more of them than the row's Amount (or than
+  // the need): most likely pieces or metres ('20' on the 100 ft spool row would be 20 spools, 609.6 m for 29.4 m
+  // needed; '6' on the bag-of-10 row 60 adaptors), so it is not read: the unit is asked for
+  const packWord = (`${row?.amount ?? ""} ${row?.desc ?? ""} ${part.item ?? ""}`.match(/\b(pack|bag|spool)s?\b/i) || [])[1]?.toLowerCase() ?? ((part.per || 1) > 1 ? "purchase unit" : "");
+  if (!w && packWord && v > (am && +am[1] > 0 ? +am[1] : need / (part.per || 1)) + 1e-9) {
+    const each = am && +am[1] > 0 && need > 0 ? need / +am[1] : part.per || 1;
+    const unitEx = part.unit === "m" ? `${v} m` : `${v} pcs`;
+    // the part's unit for a count ('1352 pieces', '30.48 m')
+    const unitN = (n) => (part.unit === "m" ? "m" : /^(pcs?|pieces?)$/i.test(part.unit ?? "") ? (n === 1 ? "piece" : "pieces") : `${part.unit}${n !== 1 && !/s$/.test(part.unit) ? "s" : ""}`);
+    const got = +(v * each).toFixed(2), needN = +(+need).toFixed(2);
+    return { n: 0, bad: true, how: `'${t}': a bare number on a row counted in ${packWord}s (${am ? `Amount ${am[0].trim()}` : `${+(need / (part.per || 1)).toFixed(3)} needed`}): ${v} ${packWord}${v === 1 ? "" : "s"} would be ${got} ${unitN(got)} for ${needN} ${unitN(needN)} needed; write its unit ('${unitEx}' or '1 ${packWord}'), counted 0` };
+  }
   if (am && +am[1] > 0 && need > 0 && (!w || !aw || aw === w) && aw !== "m") {
     const n = (v * need) / +am[1];
     return { n, how: +am[1] === need ? `'${t}'` : `'${t}' of the sheet's ${am[0].trim()} (= ${+(+need).toFixed(3)} ${part.unit} needed) = ${+n.toFixed(3)}` };
@@ -1052,7 +1075,14 @@ export function load(scenePath, partsPath, stockPath) {
   const sheetOnly = sheet.unmatched.map((r) => {
     const n = amountOf(r);
     const st = r.stock ? parseStock(r.stock, { unit: "pcs", per: 1, needed: n, item: r.desc }, r) : null;
-    return { row: r.row, desc: r.desc, mpn: r.mpn, maker: r.maker, group: r.group, amount: r.amount, needed: n, in_stock_text: r.stock, in_stock: st ? +(+st.n).toFixed(3) : 0, in_stock_how: st ? `sheet row ${r.row} In-stock ${st.how}` : `sheet row ${r.row}: In-stock not filled: 0`, ...(st?.bad ? { in_stock_bad: true } : {}), drawn: SHEET_ONLY.find((q) => q.test(r)).why() };
+    const rule = SHEET_ONLY.find((q) => q.test(r));
+    let drawn = rule.why();
+    // a joint row (gaskets, flange screws) short on the sheet while the joints it is drawn in are drawn normal (they are
+    // coloured by their host): said, so the drawing is not read as saying this row is in stock
+    const have = st ? +st.n : 0;
+    const normal = joints.filter((j) => !j.missing).length;
+    if (rule !== SHEET_ONLY[SHEET_ONLY.length - 1] && n > 0 && have < n - 1e-9 && normal) drawn += `; this row is short (${+have.toFixed(3)} of ${n} in stock), yet ${normal} of the ${joints.length} joints are drawn normal, as ${jointHost} is in stock for them`;
+    return { row: r.row, desc: r.desc, mpn: r.mpn, maker: r.maker, group: r.group, amount: r.amount, needed: n, in_stock_text: r.stock, in_stock: st ? +(+st.n).toFixed(3) : 0, in_stock_how: st ? `sheet row ${r.row} In-stock ${st.how}` : `sheet row ${r.row}: In-stock not filled: 0`, ...(st?.bad ? { in_stock_bad: true } : {}), drawn };
   });
 
   /* ---- summary ---- */
