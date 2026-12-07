@@ -1268,7 +1268,7 @@ def rack_layout(b):
                       f"{ATT_SHELF_U}U space, 1U shelf, {len(grp)} programmable attenuator box{'es' if len(grp) > 1 else ''} "
                       "(4 ch, dial)"))
     units += [(("PA-SHELF", 1, f"PoE injectors, one per node ({len(b.inj)})",
-                f"{len(b.inj)} x Siklu {INJ_PN} (Ceragon VPSU102) on a 1U shelf: " + ", ".join(b.inj.values()))
+                f"{len(b.inj)} x Siklu {INJ_PN} (Ceragon VPSU102) on a 1U shelf")
                if not b.dc_nodes else
                ("PA-SHELF", 1, f"DC/PoE adaptors PA-01..PA-{b.n_adaptors:02d}" + "".join(f" + {v}" for v in b.inj.values()),
                "Siklu EH-PoE-DC-Adaptor-10" + (" + AC PoE injector" if b.inj else "") + " on a shelf")),

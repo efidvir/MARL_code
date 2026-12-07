@@ -232,7 +232,7 @@ class Bench:
 
     def fx_units(self):
         """the IP-50FX data switches of this bench (bench_spec 'data_sw'), in rack-row order."""
-        return [d for d in self.D.values() if d["kind"] == "sw_fx"]
+        return sorted((d for d in self.D.values() if d["kind"] == "sw_fx"), key=lambda d: d["id"])
 
     def optics(self):
         """True when any data run is fibre (SFP+ SR optics)."""

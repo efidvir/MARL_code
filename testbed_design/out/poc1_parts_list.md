@@ -109,9 +109,9 @@ Team = item number on the lab's kit list (1 = '6*4 sector nodes - GTSTU022\23', 
 | 103 | - | Tools | Torque wrench 2-25 N m with 10 and 13 mm sockets | part TBC | - | 1 | ring lugs on the bus links, the strap and the earth studs (M6 / M8, value marked on each stud) | to confirm |
 | 104 | - | Tools | Heat gun | part TBC | - | 1 | heat-shrink conductor markers on the DC runs | to confirm |
 | 105 | - | Tools | GMT fuse puller | part TBC | - | 1 | inserting and pulling the DC-DIST2 GMT fuses | to confirm |
-| 106 | - | Tools | Ferrule crimper 0.25-6 mm2 (square crimp) | CRIMPFOX 6 (1212034) | Phoenix Contact | 1 | 18 AWG ferrules on the DC runs | likely |
-| 107 | - | Tools | Insulated ring-lug ratchet crimper, 10 AWG (6 mm2) | part TBC | - | 1 | ring lugs on the bus links, the bus strap and the earth bonds (or order them pre-made) | to confirm |
-| 108 | - | Tools | Wire stripper for 18 and 10 AWG | part TBC | - | 1 | DC runs and bus links | to confirm |
+| 106 | - | Tools | Ferrule crimper 0.25-6 mm2 (square crimp) | CRIMPFOX 6 (1212034) | Phoenix Contact | 1 | 18 AWG ferrules on the DC runs and the 16 AWG ferrules of the IP-50FX feeds | likely |
+| 107 | - | Tools | Insulated ring-lug ratchet crimper, 10 AWG (6 mm2) | part TBC | - | 1 | ring lugs on the bus links, the bus strap and the earth bonds and the 1.5 mm2 lugs of the IP-50FX feeds (or order them pre-made) | to confirm |
+| 108 | - | Tools | Wire stripper for 18 and 10 AWG (and 16 AWG) | part TBC | - | 1 | DC runs and bus links | to confirm |
 | 109 | - | Tools | Digital multimeter, DC V and ohms with lead null (REL), CAT III | part TBC | - | 1 | DC polarity and voltage at every breaker / fuse output before any load is landed; earth-bond continuity (under 0.1 ohm) and the earth-referenced bus checks at power-up | to confirm |
 | 110 | - | Tools | Label printer for the ID labels | BMP21-PLUS (or on hand) | Brady | 1 | cable ID tags | likely |
 | 111 | - | Test | 18 GHz power sensor / spectrum analyser | NRP18S / FPL1026 | R&S | 1 / 1 | port checks, calibration | confirmed |

@@ -550,7 +550,8 @@ def sheet_rack(b, pdf, n, N, prefix):
     for u in range(total + 1, size + 1):
         y = y_top - (size - u + 1) * h
         s.rect(x0, y + 0.3, 70, h - 0.6, fc=PAPER, ec=GRID, lw=0.4, z=3)
-    s.text(x0 + 35, y_top - (size - total) * h / 2, f"U{total + 1}-U{size}: blanking panels", fs=4.4, color=DIM,
+    s.text(x0 + 35, y_top - (size - total) * h / 2, f"U{size}: blanking panel" if total + 1 == size else
+           f"U{total + 1}-U{size}: blanking panels", fs=4.4, color=DIM,
            ha="center", va="center")
     for r in rows:
         y = y_top - (size - r["top"] + r["n"]) * h
@@ -587,7 +588,8 @@ def sheet_rack(b, pdf, n, N, prefix):
         "), as in figures/bench_a7.mjs.",
         "IF cable lengths come from the twin routes through the side lanes (sheet 6, cable schedule).",
         "The rack earth bar (left rear post" + ("; here a vertical bar with a stud beside each IP-50 shelf for the radio "
-                                                "bonds, no bench-table earth bar" if b.mw_rack else "") +
+                                                "bonds" + (" and one per data switch" if b.data_sw else "") +
+                                                ", no bench-table earth bar" if b.mw_rack else "") +
         ") is bonded to the lab earth bar (" + b.cable(cls="PE", a="RACK-EARTH.E1")["id"] + ") before anything is powered.",
         f"Keep AC, DC, Ethernet/fibre and SMA bundles apart. Blank the {size - total} empty U (AR8136BLK).",
         "Rack depth, rail type and the Spider boxes' rear panels to confirm before ordering shelves.",
