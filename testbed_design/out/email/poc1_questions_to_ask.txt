@@ -31,8 +31,12 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
      is the same description but "Not to Use". Our parts list says N367.
    - The design's other three boxes (2 nodes x 2 sectors each) were labelled GTS003 x 2 and GTST003: GTS003 is not in
      PDM, and GTST003 = "1U, RPI, N366 (BU), 3RF, 4 ports & 1RF, 18 ports, Spider TESTER" is "Not to Use".
-   - The lab's earlier rack sheet lists GTST009 ("TG spiders - 4xcTU+4RF", 8 received), GTST022, GTST023, GTST001A/B,
-     GTST005B (T265 TU), GTST006B (N265 DN), GTST008 (T260 CTU): which of these are the three 2-node boxes?
+   - Searched in PDM (all Active): GTST009 = "1U, RPI, T260 (cTU), 4BB, 4RF, 4 ports" (4 client terminals: not a fit);
+     GTST022 = "1U, RPI, N8xx (BU), 4RF, 4 ports, (FALCON)" (one node, 4 RF: a Falcon hub box);
+     GTST023 = "1U, RPI, N8xx (BU)x2, 4RF, 4 ports, (FALCON)" (two nodes, 4 RF: fits the 2-node boxes).
+   - So either all N366 (hub GTST002B + 2-node N366 boxes, if they exist: GTST001A/B?) or all Falcon (hub GTST022 +
+     3 x GTST023). Can N366 and N8xx (Falcon) nodes run in one Terragraph network? The lab's earlier sheet had
+     2 x GTST022 delivered and GTST023 "not received".
 
 5. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
    67 GHz cables)? It decides every pad and cable on the Spider side.
