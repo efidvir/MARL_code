@@ -9,7 +9,9 @@
 // Defaults read the live out/ files (out/twin/poc1_scene.json, out/poc1_parts_list.csv,
 // out/email/poc1_procurement_sheet.csv). Writes out/poc1_anatomy.html (dark), out/poc1_anatomy-light.html (the same
 // page starting light; both pages also switch theme with a button) and out/poc1_anatomy_manifest.json.
-//   --audit   each view is checked by the kit's audit (audit_run.mjs); the run ends "audit passed" (exit 0) or
+//   --audit   each view is checked by the kit's audit (audit_run.mjs), then the written light page by the page probe
+//             (page_probe.mjs, headless Chromium: a farther cable seen on top of a nearer one, a chunk its gap mask
+//             cuts away answering hover, a click or the hidden check); the run ends "audit passed" (exit 0) or
 //             "audit failed: n problems" (exit 1)
 //   --fast    a coarse painter's-order settle (overlaps measured on a 2 px raster instead of 0.25 px): what stands on
 //             the table top or a shelf is still drawn after it, but items that only touch may overlap in the wrong
@@ -25,8 +27,9 @@
 // The page is checked with the skill's scripts (vendor/anatomy/scripts): lines.mjs on both theme pages, capture.mjs and
 // drive.mjs; page_check.json is a drive.mjs action list that exercises selection, hash, views, zoom, a mid-list row
 // click and a click on the lowest row that shows whole (neither row may move; a second click on the same spot clears
-// it), a click-through pick (the readout names the picked instance) and a touch tap on a part 10 px from the one tapped
-// before (it must pick that part, not the next one in the first tap's stack):
+// it), a click-through pick (the readout names the picked instance), a touch tap on a part 10 px from the one tapped
+// before (it must pick that part, not the next one in the first tap's stack) and a hover and a click inside the gap
+// mask of the E1-E2 radio's DC lead beside its fibre (they must name the radio or the fibre drawn there, not the lead):
 //   export CHROME_PATH=/opt/pw-browsers/chromium
 //   node vendor/anatomy/scripts/lines.mjs out/poc1_anatomy.html            (and out/poc1_anatomy-light.html)
 //   node vendor/anatomy/scripts/lines.mjs "file://$PWD/out/poc1_anatomy.html#view=rear"   (a hash needs the file:// URL:
@@ -41,6 +44,7 @@ import { buildView } from "./geometry.mjs";
 import { auditView, UNIT, CROWD_DEPTH_MM } from "./audit_run.mjs";
 import { pageOf } from "./page.mjs";
 import { pageProbe } from "./page_probe.mjs";
+import { cameraBasis } from "../../vendor/anatomy/kit/audit.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "..", "..", "out");
@@ -112,6 +116,28 @@ function summarize(view, V) {
     tubeWrong: V.tubeWrong ?? [],
   };
 }
+// the arc length along a cable's drawn route, within [a, b], whose screen point is nearest `at` (1 mm steps)
+function arcNear(V, id, a, b, at) {
+  const rc = V.routes.find((x) => x.c.id === id);
+  if (!rc) return null;
+  const cam = cameraBasis(V.P);
+  const flat = (p) => [cam.origin[0] + (p[0] * cam.R[0] + p[1] * cam.R[1] + p[2] * cam.R[2]) * cam.k, cam.origin[1] + (p[0] * cam.D[0] + p[1] * cam.D[1] + p[2] * cam.D[2]) * cam.k];
+  let s = 0, best = null, bd = Infinity;
+  for (let i = 0; i + 1 < rc.route.length; i++) {
+    const p = rc.route[i], q = rc.route[i + 1];
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    const n = Math.max(1, Math.ceil(L));
+    for (let j = 0; j <= n; j++) {
+      const t = j / n, at3 = s + L * t;
+      if (at3 < a || at3 > b) continue;
+      const f = flat([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]);
+      const d = Math.hypot(f[0] - at[0], f[1] - at[1]);
+      if (d < bd) (bd = d), (best = at3);
+    }
+    s += L;
+  }
+  return best;
+}
 let cached = null;
 if (cachePath && !auditing && existsSync(cachePath)) {
   const c = JSON.parse(readFileSync(cachePath, "utf8"));
@@ -141,12 +167,24 @@ for (const view of VIEWS) {
     const reviewFile = join(HERE, "crowd_review.json");
     const review = existsSync(reviewFile) ? JSON.parse(readFileSync(reviewFile, "utf8"))[view.key] ?? {} : {};
     res = auditView(V.R, V.P, { crowd: V.crowd, links: V.links, review, parallel: V.parallel });
-    const chunks = [...res.result.depth.problems.flatMap((d) => [d.front, d.back]), ...res.result.thin.flatMap((d) => [d.front, d.back]), ...res.parallel.flatMap((x) => x.wrong.flatMap((w) => w.split(" under ")))].filter((n) => V.stats.chunkSpans[n]);
-    if (!res.count || !chunks.length || attempt === 2) break;
-    for (const n of new Set(chunks)) {
+    // (and a cable/cable pair drawn the wrong way round where they overlap by more than the kit's least region, which
+    // the solve could not order: its chunks are broken too, so the order can flip along them)
+    const tubeChunks = (res.result.tube ?? []).flatMap((d) => [d.front, d.back]).filter((n) => V.stats.chunkSpans[n]);
+    // each chunk with the screen point of its problem (null: none known)
+    const chunks = [...[...res.result.depth.problems, ...res.result.thin, ...(res.result.tube ?? [])].flatMap((d) => [[d.front, d.at], [d.back, d.at]]), ...res.parallel.flatMap((x) => x.wrong.flatMap((w) => w.split(" under ").map((n) => [n, null])))].filter(([n]) => V.stats.chunkSpans[n]);
+    if ((!res.count && !tubeChunks.length) || !chunks.length || attempt === 2) break;
+    // Where the problem's point is known, the chunk is broken 12 mm either side of it (the stretch there gets its own
+    // order: a long chunk that passes behind a panel at one end and in front of another cable at the other cannot be
+    // ordered whole, and a break in its middle may not fall between the two); else in the middle.
+    const done = new Set();
+    for (const [n, at] of chunks) {
+      if (done.has(n + "|" + at)) continue;
+      done.add(n + "|" + at);
       const id = n.slice(0, n.lastIndexOf(":"));
       const [a, b] = V.stats.chunkSpans[n];
-      extraBreaks.set(id, [...(extraBreaks.get(id) ?? []), (a + b) / 2]);
+      const s = at ? arcNear(V, id, a, b, at) : null;
+      const cuts = s === null ? [(a + b) / 2] : [s - 12, s + 12].filter((x) => x > a + 2 && x < b - 2);
+      extraBreaks.set(id, [...(extraBreaks.get(id) ?? []), ...(cuts.length ? cuts : [(a + b) / 2])]);
     }
   }
   V.stats.depthBreaks = Object.fromEntries([...extraBreaks].map(([id, list]) => [id, list.map((x) => Math.round(x * 10) / 10)]));
@@ -154,7 +192,7 @@ for (const view of VIEWS) {
   if (auditing) {
     failed += res.count;
     V.tubeWrong = res.tubeWrong;
-    V.audit = { failures: res.count, times: res.times, crowding_excused: res.excused.map((c) => ({ a: c.a, b: c.b, where: c.where, gap_px: Math.round(c.gap * 100) / 100, depth_mm: Math.round(c.depth * 10) / 10, screen: c.screen.map((v) => Math.round(v * 10) / 10), review: c.review })), crowding_not_reviewed: res.excused.filter((c) => !c.review).length + res.parallelNotReviewed, parallel_runs: res.parallel.map((x) => ({ kind: x.kind, near: x.near, far: x.far, px: Math.round(x.len * 10) / 10, depth_mm: Math.round(x.depth), far_shown: Math.round(x.shown * 100) / 100, hidden: x.hidden || undefined, treat: x.hidden ? undefined : x.treat, gapped: x.gapped, ordered: x.ordered || undefined, review: x.review ?? undefined })), gap_probe_problems: res.result.gapProbe?.length ?? 0 };
+    V.audit = { failures: res.count, times: res.times, crowding_excused: res.excused.map((c) => ({ a: c.a, b: c.b, where: c.where, gap_px: Math.round(c.gap * 100) / 100, depth_mm: Math.round(c.depth * 10) / 10, screen: c.screen.map((v) => Math.round(v * 10) / 10), review: c.review })), crowding_not_reviewed: res.excused.filter((c) => !c.review).length + res.parallelNotReviewed, parallel_runs: res.parallel.map((x) => ({ kind: x.kind, near: x.near, far: x.far, px: Math.round(x.len * 10) / 10, at: x.at.map((v) => Math.round(v * 10) / 10), depth_mm: Math.round(x.depth), far_shown: Math.round(x.shown * 100) / 100, hidden: x.hidden || undefined, treat: x.hidden ? undefined : x.treat, gapped: x.gapped, ordered: x.ordered || undefined, review: x.review ?? undefined })), gap_probe_problems: res.result.gapProbe?.length ?? 0 };
     console.log(`${view.key}: ${res.count ? `audit failed: ${res.count} problems` : "audit passed"}`);
   }
   built.push(summarize(view, V));

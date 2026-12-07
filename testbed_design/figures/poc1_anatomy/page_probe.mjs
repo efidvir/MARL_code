@@ -87,6 +87,18 @@ export async function pageProbe(file, views, { log = console.log } = {}) {
       const [W, H] = svg.getAttribute("viewBox").split(" ").slice(2).map(Number);
       const sr = document.querySelector(".pc-stage").getBoundingClientRect();
       const masked = [...root.querySelectorAll(".it[mask]")];
+      // the probe's own test (not the page's): the point lies in one of the chunk's mask strokes, mapped into the
+      // stroke's user space
+      const hole = (g, x, y) => {
+        const m = g && g.getAttribute("mask");
+        if (!m) return false;
+        const mk = document.getElementById(m.slice(m.indexOf("#") + 1, m.lastIndexOf(")")));
+        const pt = svg.createSVGPoint();
+        pt.x = x;
+        pt.y = y;
+        return [...mk.querySelectorAll("path")].some((q) => q.isPointInStroke(pt.matrixTransform(q.getScreenCTM().inverse())));
+      };
+      const byN = (n) => root.querySelector('.it[data-n="' + CSS.escape(n) + '"]');
       const cables = [...new Set(masked.map((g) => g.dataset.id))];
       let scanned = 0, hits = 0;
       const examples = [], samples = [];
@@ -101,13 +113,21 @@ export async function pageProbe(file, views, { log = console.log } = {}) {
               seen.add(k);
               const el = document.elementFromPoint(x + 0.5, y + 0.5);
               const h = el && el.closest && el.closest(".it[data-n]");
-              if (!h || !h.hasAttribute("mask") || !F.maskHole(h.dataset.n, x + 0.5, y + 0.5)) continue;
+              if (!h || !h.hasAttribute("mask") || !hole(h, x + 0.5, y + 0.5)) continue;
               scanned++;
               const top = F.stackAt(x + 0.5, y + 0.5)[0];
-              if (top && (top.n === h.dataset.n || F.maskHole(top.n, x + 0.5, y + 0.5))) {
+              if (top && (top.n === h.dataset.n || hole(byN(top.n), x + 0.5, y + 0.5))) {
                 hits++;
                 if (examples.length < 5) examples.push({ at: [x + 0.5, y + 0.5], picked: top.n });
-              } else if (samples.length < 6 && (!samples.length || Math.hypot(samples[samples.length - 1].x - x, samples[samples.length - 1].y - y) > 40)) samples.push({ x: x + 0.5, y: y + 0.5, hidden: h.dataset.id, see: top ? top.id : null });
+              } else if (samples.length < 24 && (!samples.length || samples.every((q) => Math.hypot(q.x - x, q.y - y) > 25))) {
+                // (what the eye sees there, by the probe's own walk down the stack)
+                let see = null;
+                for (const el of document.elementsFromPoint(x + 0.5, y + 0.5)) {
+                  const g = el.closest && el.closest(".it[data-id]");
+                  if (g && root.contains(g) && !hole(g, x + 0.5, y + 0.5)) { see = g.dataset.id; break; }
+                }
+                samples.push({ x: x + 0.5, y: y + 0.5, hidden: h.dataset.id, see });
+              }
             }
         }
       };

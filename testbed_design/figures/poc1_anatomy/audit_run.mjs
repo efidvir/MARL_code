@@ -749,7 +749,8 @@ export function auditView(R, P, { crowd = [], cover = [], allow = [], links: ext
   // own gap mask?)
   const tubePairs = time("tube", () => tubeOverlaps(items, P, { skip: skipOf, keep: 40 }), []);
   const tube = thinOrder(items, P, { pairs: tubePairs });
-  const tubeWrong = thinOrder(items, P, { least: 0, pairs: tubePairs });
+  // (any wrong sample: a pair whose wrong side has an area at all; least 0 would list every pair)
+  const tubeWrong = thinOrder(items, P, { least: 1e-9, pairs: tubePairs });
   result.tube = tube;
   log(`thin cable/cable order (chunks of different cables, both ray-cast, sampled every 0.2 px; ${overlaps.pairs.filter((p) => p.tube).length} such pairs in the solve, ${tubePairs.length} overlapping pairs sampled): ${tube.length} over 0.25 px², ${tubeWrong.length} with any wrong sample (each looked at in the page probe)`);
   for (const t of tube.slice(0, 20)) log(`  ${t.back} drawn over ${t.front}: ${t.area.toFixed(2)} px² where ${t.front} is ${t.depth.toFixed(1)} mm nearer, at screen ${t.at.map((v) => v.toFixed(1)).join(",")}`);

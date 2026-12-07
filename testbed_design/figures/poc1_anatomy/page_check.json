@@ -179,7 +179,7 @@
  ],
  [
   "eval",
-  "(() => { document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); const sr = document.querySelector('.pc-stage').getBoundingClientRect(); for (let j = 1; j < 40; j++) for (let i = 1; i < 40; i++) { const x = sr.left + (sr.width * i) / 40, y = sr.top + (sr.height * j) / 40; const ids = []; for (const el of document.elementsFromPoint(x, y)) { const h = el.closest && el.closest('.it[data-id]'); if (h && !ids.includes(h.dataset.id)) ids.push(h.dataset.id); } if (ids.length >= 2 && window.poc1Figure.state().view === 'front') { window.__stack = { x, y, ids }; const t = document.elementFromPoint(x, y); const o = { pointerId: 9, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true, button: 0, buttons: 0, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointermove', o)); return 'stack at ' + Math.round(x) + ',' + Math.round(y) + ': ' + ids.slice(0, 3).join(' > '); } } return 'no stack'; })()"
+  "(() => { document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); const sr = document.querySelector('.pc-stage').getBoundingClientRect(); for (let j = 1; j < 40; j++) for (let i = 1; i < 40; i++) { const x = sr.left + (sr.width * i) / 40, y = sr.top + (sr.height * j) / 40; const ids = [...new Set(window.poc1Figure.stackAt(x, y).map((q) => q.id))]; if (ids.length >= 2 && window.poc1Figure.state().view === 'front') { window.__stack = { x, y, ids }; const t = document.elementFromPoint(x, y); const o = { pointerId: 9, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true, button: 0, buttons: 0, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointermove', o)); return 'stack at ' + Math.round(x) + ',' + Math.round(y) + ': ' + ids.slice(0, 3).join(' > '); } } return 'no stack'; })()"
  ],
  [
   "until",
@@ -211,7 +211,7 @@
  ],
  [
   "eval",
-  "(() => { window.poc1Figure.select(null); document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); const sr = document.querySelector('.pc-stage').getBoundingClientRect(); const top = (x, y) => { const e = document.elementFromPoint(x, y); const h = e && e.closest && e.closest('.it[data-id]'); return h ? h.dataset.id : null; }; const stack = (x, y) => { const ids = []; for (const el of document.elementsFromPoint(x, y)) { const h = el.closest && el.closest('.it[data-id]'); if (h && !ids.includes(h.dataset.id)) ids.push(h.dataset.id); } return ids; }; for (let j = 2; j < 60; j++) for (let i = 2; i < 58; i++) { const x = sr.left + (sr.width * i) / 60, y = sr.top + (sr.height * j) / 60; const a = top(x, y), b = top(x + 10, y); if (!a || !b || a === b) continue; if ([[-2, 0], [2, 0], [0, -2], [0, 2]].some(([dx, dy]) => top(x + dx, y + dy) !== a || top(x + 10 + dx, y + dy) !== b)) continue; const s = stack(x, y); if (s[1] === b) continue; window.__nb = { x, y, a, b, under: s.slice(0, 3) }; return 'neighbours 10 px apart: ' + a + ' at ' + Math.round(x) + ',' + Math.round(y) + ' (stack ' + s.slice(0, 3).join(' > ') + '), ' + b + ' 10 px to the right'; } return 'no neighbour pair found'; })()"
+  "(() => { window.poc1Figure.select(null); document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); const sr = document.querySelector('.pc-stage').getBoundingClientRect(); const top = (x, y) => { const q = window.poc1Figure.stackAt(x, y)[0]; return q ? q.id : null; }; const stack = (x, y) => [...new Set(window.poc1Figure.stackAt(x, y).map((q) => q.id))]; for (let j = 2; j < 60; j++) for (let i = 2; i < 58; i++) { const x = sr.left + (sr.width * i) / 60, y = sr.top + (sr.height * j) / 60; const a = top(x, y), b = top(x + 10, y); if (!a || !b || a === b) continue; if ([[-2, 0], [2, 0], [0, -2], [0, 2]].some(([dx, dy]) => top(x + dx, y + dy) !== a || top(x + 10 + dx, y + dy) !== b)) continue; const s = stack(x, y); if (s[1] === b) continue; window.__nb = { x, y, a, b, under: s.slice(0, 3) }; return 'neighbours 10 px apart: ' + a + ' at ' + Math.round(x) + ',' + Math.round(y) + ' (stack ' + s.slice(0, 3).join(' > ') + '), ' + b + ' 10 px to the right'; } return 'no neighbour pair found'; })()"
  ],
  [
   "until",
@@ -241,6 +241,56 @@
  [
   "key",
   "Escape"
+ ],
+ [
+  "until",
+  "location.hash === '' && document.querySelector('[data-readout]').textContent.includes('items drawn')"
+ ],
+ [
+  "eval",
+  "(() => { window.poc1Figure.select(null); document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); window.poc1Figure.frame(['IP50-E1-E2@E1']); return 'framed IP50-E1-E2@E1 (Fig 1)'; })()"
+ ],
+ [
+  "wait",
+  1000
+ ],
+ [
+  "eval",
+  "(() => { const hole = (g, x, y) => { const m = g.getAttribute('mask'); if (!m) return false; const mk = document.getElementById(m.slice(m.indexOf('#') + 1, m.lastIndexOf(')'))); const pt = g.ownerSVGElement.createSVGPoint(); pt.x = x; pt.y = y; return [...mk.querySelectorAll('path')].some((p) => p.isPointInStroke(pt.matrixTransform(p.getScreenCTM().inverse()))); }; const sr = document.querySelector('.pc-stage').getBoundingClientRect(); for (const g of document.querySelectorAll('.pc-view:not([hidden]) .it[data-id=\"D015\"][mask]')) { const r = g.getBoundingClientRect(); for (let y = Math.ceil(Math.max(r.top, sr.top)) + 0.5; y < Math.min(r.bottom, sr.bottom, innerHeight); y += 1) for (let x = Math.ceil(Math.max(r.left, sr.left)) + 0.5; x < Math.min(r.right, sr.right); x += 1) { const e = document.elementFromPoint(x, y); if (!e || !e.closest || e.closest('.it[data-id]') !== g || !hole(g, x, y)) continue; let see = null; for (const el of document.elementsFromPoint(x, y)) { const h = el.closest && el.closest('.it[data-id]'); if (h && !hole(h, x, y)) { see = h.dataset.id; break; } } if (!see || see === 'D015' || !/^(IP50-[A-Z0-9-]+@[A-Z0-9]+|F020)$/.test(see)) continue; window.__mh = { x, y, see, under: g.dataset.n }; e.dispatchEvent(new PointerEvent('pointermove', { pointerId: 33, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true, button: 0, buttons: 0, isPrimary: true })); return 'inside D015\\'s gap mask beside F020 at ' + Math.round(x) + ',' + Math.round(y) + ': the browser hit-tests ' + g.dataset.n + ' (cut away there); the eye sees ' + see; } } window.__mh = null; return 'no point inside D015\\'s gap mask beside F020'; })()"
+ ],
+ [
+  "until",
+  "Boolean(window.__mh)"
+ ],
+ [
+  "until",
+  "document.querySelector('[data-readout]').textContent.startsWith(window.__mh.see + ' ')",
+  3000
+ ],
+ [
+  "eval",
+  "'hover inside the cut: ' + document.querySelector('[data-readout]').textContent"
+ ],
+ [
+  "eval",
+  "(() => { const { x, y } = window.__mh; const t = document.elementFromPoint(x, y); const o = { pointerId: 33, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true, button: 0, buttons: 1, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); return 'clicked there (event target in ' + t.closest('.it[data-id]').dataset.n + ')'; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().id === window.__mh.see && window.poc1Figure.state().id !== 'D015' && !location.hash.includes('id=D015') && document.querySelector('[data-readout]').textContent.startsWith(window.__mh.see + ' ')",
+  3000
+ ],
+ [
+  "eval",
+  "'a click inside D015\\'s cut picks what is drawn there: ' + window.poc1Figure.state().id + ' (readout: ' + document.querySelector('[data-readout]').textContent + ')'"
+ ],
+ [
+  "key",
+  "Escape"
+ ],
+ [
+  "key",
+  "0"
  ],
  [
   "until",

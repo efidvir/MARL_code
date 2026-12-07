@@ -600,11 +600,18 @@ const sayRest = () => say(restSegs);
 // ends with an ellipsis where it must.
 const overflows = () => readout.scrollHeight > readout.clientHeight + 1 || readout.scrollWidth > readout.clientWidth + 1;
 function fitReadout() {
-  const segs = (readSegs ? readSegs(narrowPlate()) : []).map((x) => x.slice());
+  let segs = (readSegs ? readSegs(narrowPlate()) : []).map((x) => x.slice());
   const full = joinSegs(segs);
   readout.dataset.full = full;
   if (readout.textContent !== full) readout.textContent = full;
-  if (!narrowPlate() || !overflows()) return;
+  if (!overflows()) return;
+  // a wide plate whose long words do not fit beside the hint (a long part number): the short words instead (the
+  // counts and the status first, the name last), cut the same way, so the row's end never cuts a count from its word
+  if (!narrowPlate() && readSegs) {
+    segs = readSegs(true).map((x) => x.slice());
+    readout.textContent = joinSegs(segs);
+    if (!overflows()) return;
+  }
   while (segs.length > 1 || (segs.length === 1 && segs[0][1] && segs[0][0].includes(" "))) {
     const last = segs[segs.length - 1];
     const words = last[0].split(" ");

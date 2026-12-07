@@ -55,13 +55,19 @@
 //             it runs in and a cable manager it passes through.
 //   chunks    tube chunks break at loom stretches, at every bend's start and end, where a route passes a rack post's
 //             face plane or a shelf floor's edge plane, and where it gets onto or off a resting surface.
-//   order     the kit's settle, with the cable-chunk / solid pairs whose overlap is too thin for its raster (a cable
-//             along a panel's top edge or a shelf lip, in front of it) sampled by audit_run.mjs thinOverlaps and solved
-//             with the rest, and each parallel run's nearer chunks put after the farther ones.
+//   order     the kit's settle, with the pairs whose overlap is too thin for its raster sampled exactly and solved with
+//             the rest: cable chunk / solid (audit_run.mjs thinOverlaps: a cable along a panel's top edge or a shelf
+//             lip, in front of it) and cable chunk / cable chunk of different cables (tubeOverlaps: both tubes ray-cast;
+//             a one-sided pair gets its rule however thin), each parallel run's nearer chunks put after the farther
+//             ones, and equal keys (items pushed in front of one solid) ordered by their own depth, nearer after farther.
+//             A chunk the audit still finds drawn the wrong way round is broken 12 mm either side of the spot (build.mjs)
+//             and the view drawn again.
 //   gaps      two cables of different looms 12 mm or more apart in depth that run together on screen, or cross where
 //             one of them bends at a device both end on (audit_run.mjs parallelRuns), read as one cable: where the
-//             farther one shows there (farShown), the nearer one's outline, widened, is masked out of the farther
-//             one's own chunks (an SVG mask: it takes nothing else), the routes stay as they are.
+//             farther one shows there (farShown), it is treated by what the run is (treatOf: side by side, no cut;
+//             a crossing, cut across; an A radio's fibre corner on its DC lead, the lead cut round the corner), a cut
+//             being a mask on the farther one's own chunks (an SVG mask: it takes nothing else) with its edges drawn;
+//             the routes stay as they are.
 // Crowding pairs whose two lines are 12 mm or more apart in depth where they meet on screen (separate lanes projected
 // within a pixel or two of each other at this scale) are listed as excused, not failed (audit_run.mjs CROWD_DEPTH_MM).
 
@@ -2383,7 +2389,21 @@ export function buildView(M, view) {
       const close = (rc.ends ?? []).some((e, i) => e?.device && nearEnd(rc, i, m.span[m.near]) < 150 && (far.ends ?? []).some((q, j) => q?.device === e.device && nearEnd(far, j, m.span[m.far]) < 150));
       return one && close ? "together" : "order";
     }
-    return one ? "corner" : "cross";
+    if (one) return "corner";
+    // a bend the two take side by side (a riser's leads turning together at its foot): their screen directions over
+    // 8 px either side of the run within 25 degrees of each other. Ordered like a parallel run, not cut: a cut along
+    // the nearer one's centre line there would slice the farther one lengthwise.
+    const mid = (x, id) => (m.span[id][0] + m.span[id][1]) / 2;
+    const dirOn = (x, s) => {
+      const r = 8 / perAt(x, s);
+      const q = G.cut(x.route, Math.max(0, s - r), Math.min(x.total, s + r)).map(at);
+      const d = [q[q.length - 1][0] - q[0][0], q[q.length - 1][1] - q[0][1]];
+      const L = Math.hypot(d[0], d[1]) || 1;
+      return [d[0] / L, d[1] / L];
+    };
+    const a = dirOn(rc, mid(rc, m.near));
+    const b = dirOn(far, mid(far, m.far));
+    return Math.abs(a[0] * b[0] + a[1] * b[1]) > Math.cos((25 * Math.PI) / 180) ? "order" : "cross";
   };
   // the bend arc of a route nearest arc length s (its fillet's vertices, within 60 mm): [a, b], or a short stretch
   const bendAround = (route, s) => {
@@ -2634,7 +2654,18 @@ export function buildView(M, view) {
     // less than the raster sees (tubeOverlaps: both tubes ray-cast exactly where both silhouettes cover a point): without
     // a rule of their own, two chunks pushed in front of one solid tie and are drawn in item order, the farther one over
     // the nearer one where they cross
-    const tubes = tubeOverlaps(list, P, { skip }).filter((p) => !known.has(`${p.a}|${p.b}`) && Math.max(p.front[0].area, p.front[1].area) >= overlaps.least);
+    // A pair that is one-sided (one chunk in front wherever they overlap) gets its rule however thin the overlap: at
+    // 16x a 0.05 px² sliver is 13 px² of one cable drawn over the other. (A pair in front on both sides by less than the
+    // least region each is left to the starting keys; the page probe looks at what shows.)
+    const tubes = tubeOverlaps(list, P, { skip })
+      .filter((p) => !known.has(`${p.a}|${p.b}`))
+      .map((p) => {
+        const [f0, f1] = p.front;
+        if (f0.area > 0 && !(f1.area > 0)) f0.area = Math.max(f0.area, overlaps.least);
+        else if (f1.area > 0 && !(f0.area > 0)) f1.area = Math.max(f1.area, overlaps.least);
+        return p;
+      })
+      .filter((p) => Math.max(p.front[0].area, p.front[1].area) >= overlaps.least);
     overlaps.pairs.push(...tubes);
     for (const p of tubes) known.add(`${p.a}|${p.b}`);
     stats.tubePairs = tubes.length;
@@ -2662,9 +2693,18 @@ export function buildView(M, view) {
     const meetList = [...meetPairs.values()].filter((p) => p.front[0].area + p.front[1].area >= overlaps.least);
     overlaps.pairs.push(...meetList);
     stats.meetPairs = meetList.length;
+    // Ties. The solve puts an item in front of the one it must cover by setting its key to that one's key plus a step,
+    // so every item pushed in front of one solid gets one key (two cables lying in front of a server body, two DC leads
+    // in front of a rack post), and the page drew equal keys in item order: where two such chunks cross with no rule of
+    // their own, the one later in the list was drawn on top, nearer or not (F006 over F001 by 32 mm at the W1-CORE
+    // optic; D016 over D012 at the left riser's foot). Equal keys are now ordered by the items' own depth (the solve's
+    // starting key: the depth of a chunk's middle), nearer after farther: a nudge far below the solve's step (0.02), so
+    // no rule's order changes.
+    const start = list.map((item) => item.key);
     const solved = A.orderKeys(list, overlaps);
-    list.forEach((item, index) => (item.key = solved.keys[index]));
-    R.settled = { items: list, overlaps, solved, states: [0] };
+    const lo = Math.min(...start), span = Math.max(1e-9, Math.max(...start) - lo);
+    list.forEach((item, index) => (item.key = solved.keys[index] + 1e-6 * ((start[index] - lo) / span)));
+    R.settled = { items: list, overlaps, solved, states: [0], start };
     return R.settled;
   })();
   stats.settleSeconds = (Date.now() - tSettle) / 1000;
