@@ -29,14 +29,11 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
 4. Spider boxes: none. The 4 boxes are provided and on hand (GTS003 x 2, GTST002B, GTST003). Only a note: PDM
    describes their nodes as N366, the parts list says N367; it matters only if firmware or PoE differs.
 
-5. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
-   67 GHz cables)? It decides every pad and cable on the Spider side.
+5. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
 
-6. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
-
-7. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
+6. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
    those parts in normal colour instead of red).
 
-8. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
+7. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
 
-9. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
+8. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
