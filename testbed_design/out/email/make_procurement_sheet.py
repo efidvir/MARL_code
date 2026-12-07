@@ -41,11 +41,20 @@ CANDIDATE = {
                                "is a 60 W 10G injector",
 }
 # notes for rows without a manufacturer part number, keyed by the item text
-ITEM_NOTE = {
-    "IP-50 DC power cable / connector": "not in the radio's kits: accessories kit 03-7092-1 is packing, labels, 2 x M28 "
-                                        "IP68 cable glands and the install guide. Order the DC connector separately: "
-                                        "marketing model 'IP-20C_DC_Conn' in the IP-50CX installation guide Rev B01 "
-                                        "(search it in PDM); the cable is the 2 x 18 AWG Belden 8461 listed elsewhere",
+ITEM_NOTE = {}
+# Ceragon part numbers found for rows without a manufacturer part number, keyed by the item text
+KNOWN_BY_ITEM = {
+    "IP-50 DC power cable / connector": ("NM-0084-0", "PDM: NM-0084-0 = IP-20C_DC_Conn, 'CONN, FOR CABLE, TB, 1X2, 5mm, "
+                                         "screw thread M3, GREEN' (A00 Active, off-the-shelf accessory): one per radio. "
+                                         "Not in the radio's kits (accessories kit 03-7092-1 is packing, labels, 2 x M28 "
+                                         "IP68 glands, install guide); the cable is the 2 x 18 AWG Belden 8461 listed "
+                                         "elsewhere, as the IP-50CX installation guide specifies"),
+}
+# what each finished database search returned (shown in the 'Search in Ceragon DB' column)
+SEARCH_RESULT = {
+    1: "searched: IP-50CX-E-18w-H-L / -F-18w-H / -E-23w-H found; band TBC",
+    2: "searched: found NM-0084-0 (IP-20C_DC_Conn)",
+    3: "searched PEWCA1003: not in PDM, buy from the maker",
 }
 # the database searches, in the order we run them: (what to type, what it covers); a row joins the first search whose
 # test matches its item text or manufacturer part number
@@ -90,18 +99,21 @@ for sec, _, rows in bom.SECTIONS:
         if r["csv_only"]:
             continue
         pn = r["pn"] if r["pn"] != "-" else ""
-        ceragon, remark = KNOWN.get(pn, ("", ""))
+        ceragon, remark = KNOWN.get(pn) or KNOWN_BY_ITEM.get(r["item"]) or ("", "")
         if not remark and pn in CANDIDATE:
             remark = CANDIDATE[pn]
         if not remark:
             remark = ITEM_NOTE.get(r["item"], "")
         hit = next((k for k, (_, _, test) in enumerate(SEARCHES, 1) if test(r["item"], pn)), None)
         origin = "Ceragon Property" if r["mk"] in CERAGON_MAKERS or ceragon else ("Lab" if on_hand else "Local vendor")
-        status = "on hand" if on_hand else ("to confirm" if "TBC" in r["note"] else "to order")
+        status = "on hand" if on_hand else ("to confirm" if "TBC" in r["note"] and r["item"] not in KNOWN_BY_ITEM
+                                            else "to order")
+        if hit == 3 and not remark:
+            remark = "not in Ceragon PDM (searched 'PEWCA1003'): buy from Pasternack or a distributor; band TBC"
         need = "0" if on_hand else r["q"]
         out.append([ceragon, status, r["item"], r["mk"] if r["mk"] != "-" else "", pn, r["q"], need,
                     length(r["item"]), bom.ref(r["note"]), origin, category(sec, r), sec,
-                    f"{hit}: {SEARCHES[hit - 1][0]}" if hit else
+                    f"{hit}: {SEARCHES[hit - 1][0]}" + (f" ({SEARCH_RESULT[hit]})" if hit in SEARCH_RESULT else "") if hit else
                     ("no (local vendor, by description)" if origin == "Local vendor" else "no"), "", remark])
 
 HEAD = ["Part Number", "status", "Description", "Manufacturer", "Manufacturer P/N", "Amount for PoC 1",
