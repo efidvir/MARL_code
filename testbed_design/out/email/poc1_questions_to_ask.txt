@@ -26,9 +26,13 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
    - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
      routed sideways.
 
-4. Spider node: N366 or N367?
-   - PDM: GTST002B = "1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER" (rev A16 Active). GTST002 (no B) is the
-     same description but "Not to Use". Our parts list says N367.
+4. Spider boxes: which boxes does the lab have, and N366 or N367 nodes?
+   - PDM: GTST002B = "1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER" (rev A16 Active): the hub box. GTST002 (no B)
+     is the same description but "Not to Use". Our parts list says N367.
+   - The design's other three boxes (2 nodes x 2 sectors each) were labelled GTS003 x 2 and GTST003: GTS003 is not in
+     PDM, and GTST003 = "1U, RPI, N366 (BU), 3RF, 4 ports & 1RF, 18 ports, Spider TESTER" is "Not to Use".
+   - The lab's earlier rack sheet lists GTST009 ("TG spiders - 4xcTU+4RF", 8 received), GTST022, GTST023, GTST001A/B,
+     GTST005B (T265 TU), GTST006B (N265 DN), GTST008 (T260 CTU): which of these are the three 2-node boxes?
 
 5. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
    67 GHz cables)? It decides every pad and cable on the Spider side.

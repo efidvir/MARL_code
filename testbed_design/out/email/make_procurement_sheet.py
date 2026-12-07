@@ -28,6 +28,10 @@ KNOWN = {
 }
 # candidates to confirm in the database
 CANDIDATE = {
+    "GTS003 (lab label)": "no item 'GTS003' in Ceragon PDM: which box is this? The lab's earlier rack sheet lists GTST009 "
+                          "('TG spiders - 4xcTU+4RF'), GTST022, GTST023, GTST001A/B, GTST005B, GTST006B, GTST008",
+    "GTST003 (lab label)": "PDM: GTST003 = '1U, RPI, N366 (BU), 3RF, 4 ports & 1RF, 18 ports, Spider TESTER', rev A03, "
+                           "Not to Use (a different layout from the assumed 2 nodes x 2 sectors): confirm the box",
     "IP-50CX": "Ceragon PDM (searched by exact model): 50-R003L-0 = IP-50CX-E-18w-H-L (18 GHz ETSI, K4L Active); "
                "50-R018H-0 = IP-50CX-F-18w-H (18 GHz FCC, H29 Active); 50-R010H-0 = IP-50CX-E-23w-H (23 GHz ETSI, J3K "
                "Active). Choose the band first: the bench RF chain (PEWCA1003 WR-62 12.4-18 GHz; SA18S10W-30, BW-S10W2+, "
@@ -56,6 +60,7 @@ SEARCH_RESULT = {
     2: "searched: found NM-0084-0 (IP-20C_DC_Conn)",
     3: "searched PEWCA1003: not in PDM, buy from the maker",
     4: "searched SA18S10W-30: not in PDM, buy from the maker",
+    9: "searched GTS003: not found; GTST003: Not to Use; GTST002B: Active",
     5: "searched BW-S10W2+: not in PDM; keyword 'attenuator': only obsolete records (e.g. 87R142-xA = Huber+Suhner "
        "66xx.19.AC SMA 2 W, 87R52-xx Weinschel / Narda / JFW); buy from the maker",
 }
