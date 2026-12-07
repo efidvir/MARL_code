@@ -1677,7 +1677,7 @@ class Scene:
                "Velcro only.",
         "ETH": "Management runs up the RIGHT side as seen from the front. SW-OOB and the PDUs sit on the rear posts, so "
                "their runs stay at the rear; {att_lan}BENCH-CTL{mwatt} and "
-               "the analyser come from the table's data lane through {bridge_data} and up the right side. {agents}Cat6A bend radius 4 x diameter; Velcro every 300 mm; slack on the lacing "
+               "the analyser come from the table's data lane through {bridge_data} and up the right side. {agents}{fx_mgmt}Cat6A bend radius 4 x diameter; Velcro every 300 mm; slack on the lacing "
                "bars.",
         "GNSS": "{arrestor}Jumpers down the RIGHT side of the rack, just outside the rails about {gz} mm behind the front "
                 "rail (not the rear post), then in behind each Spider box to its node's GNSS SMA. {spare}RG-316 bend "
@@ -1731,6 +1731,10 @@ class Scene:
             load_ends=(f"{dcin_end}, radio DC plug" + (", IP-50FX input A" if fxf else "") if b.node_poe else
                        f"adaptor DC terminal, {dcin_end}, radio DC plug"),
             fx_us=", ".join(f"{k} {self.dev[k]['u']}" for k in b.data_sw),
+            fx_mgmt=("The IP-50FX MGMT ports (" + ", ".join(f"{c['id']} {c['a'].split('.')[0]}" for c in getattr(self, "cables", [])
+                                                          if c["cls"] == "ETH" and c["a"].split(".")[0] in b.data_sw) +
+                     ") are on the switches' fronts: along the front to the right side, back along it to SW-OOB at the rear. "
+                     if b.data_sw else ""),
             xt=(f"The XT cables ({', '.join(c['id'] for c in xt)}: the switches' 10G RJ-45 ports, which can source PoE) "
                 "are landed at the injector end only: their switch end stays unplugged, tagged, until PoE is set OFF on "
                 "XT1-XT2 at power-up. " if xt else ""),
@@ -2140,7 +2144,7 @@ class Scene:
         fx_top = [k for k, v in b.data_sw.items() if v.get("at") == "top"]
         sw_txt = (f"{' and '.join(fx_in)} at {', '.join(u(k) for k in fx_in)} on the front posts (ears on 4 cage nuts + "
                   f"screws; {BS.FX_MODEL}, 250 mm deep, 4 kg: no rails), every port to the front (the IP-50FX that goes "
-                  f"above the IP-50 shelves, {', '.join(fx_top)}, has its own step after them)" if b.data_sw else
+                  f"above the IP-50 shelves, {', '.join(fx_top)}, goes in after them, with the blanking panels)" if b.data_sw else
                   f"SW-DATA at {u('SW-DATA')} on the front posts, ports to the front, on a pair of UNIRAILS1U rails (front "
                   "and rear posts, kit M5 hardware; Netgear's RBS1830 fits 18-30 in rails only)")
         step("Switches, cable manager" + (", agent shelf" if ag else ""), f"Cable manager at {u('CM')} (front posts), "

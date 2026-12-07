@@ -24,8 +24,12 @@ KNOWN = {
                                            "(100-240 VAC), IL cable' (A00 Active), 18 x 9 x 7 cm, 0.42 kg: the 60 W 10G "
                                            "injector, with an Israeli mains cord (confirm the plug suits the lab). The "
                                            "lab's earlier rack sheet had 37 in stock: maybe on hand"),
-    "AX-SFP+10G-MM": ("VSFP020", "PDM: VSFP020 = AX-SFP+10G-MM-cert (A00 Active), as in the earlier rack sheet; also "
-                                 "VSFP018 = AX-SFP+10G-MM-cert-FIN (Active); VSFP014 = AX-SFP+10G-MM is Not to Use"),
+    "IP-50FX-64-2DC": ("36-0001-0", "PDM: 36-0001-0 = IP-50FX-64-2DC, FibeAir IP-50FX200 aggregator (rev G6R Active, on "
+                                    "the price list); packed 60 x 35 x 15 cm, 4.7 kg; the unit is 1RU, about 431.5 x 44 x 250 mm, "
+                                    "4 kg, -48 V DC dual feed (-40.5 to -60 V), about 100 W typical without PoE (datasheet Rev "
+                                    "A.07 / A.03). Two units, split by site, no link between them; PoE OFF on the 10G RJ-45 ports"),
+    "SFP-GE-ELC": ("ER-8003-0", "PDM: ER-8003-0 = SFP-GE-ELC, 'SFP 1000BASE-T 3.3V STAND ALONE' (Active): the copper SFP on "
+                                "the IP-50FX approved list; 1 used (AGENT-N on SW-DATA-B SFP1) + 1 spare"),
     "GTST002B (lab label)": ("GTST002B", "provided, on hand (serial SF06000001): nothing to order. PDM: '1U, RPI, N366 "
                                          "(BU), 4RF, 4 ports, Spider TESTER', rev A16 Active"),
 }
@@ -65,6 +69,9 @@ SEARCH_RESULT = {
     4: "searched SA18S10W-30: not in PDM, buy from the maker",
     9: "not needed: the 4 Spider boxes are provided and on hand",
     10: "searched VPSU102: AX-IN-10G-60W-AC-PoE-IL, Active",
+    11: "not needed: no optics (Ethernet only since 2026-12-07; the copper SFP is search 13)",
+    13: "searched: IP-50FX-64-2DC = 36-0001-0 (rev G6R Active, price list yes); SFP-GE-ELC = ER-8003-0 (Active); the FX "
+        "licence item and the DC input plug still to find",
     5: "searched BW-S10W2+: not in PDM; keyword 'attenuator': only obsolete records (e.g. 87R142-xA = Huber+Suhner "
        "66xx.19.AC SMA 2 W, 87R52-xx Weinschel / Narda / JFW); buy from the maker",
 }
@@ -83,11 +90,12 @@ SEARCHES = [
     ("splitter / power divider 2-way", "2-way splitter", lambda i, pn: pn == "ZN2PD-02183-S+"),
     ("adapter N to SMA; load 50 ohm SMA", "N-SMA adapter and 50-ohm loads", lambda i, pn: pn in ("NF-SF50+", "ANNE-50+")),
     ("GTST", "Spider boxes (confirm GTS003 / GTST003 / GTST002B)", lambda i, pn: i.startswith("Spider box")),
-    ("VPSU / PoE", "PoE injector (VPSU102?) and passive DC/PoE adaptors",
-     lambda i, pn: pn.startswith(("AX-IN-10G", "EH-PoE-DC"))),
-    ("VSFP / SFP", "copper SFP and SFP+ SR optics", lambda i, pn: i.startswith(("1000BASE-T copper SFP", "SFP+ SR optic")) and pn != "AX-SFP+10G-MM"),
+    ("VPSU / PoE", "PoE injectors (VPSU102), one per node", lambda i, pn: pn.startswith("AX-IN-10G")),
+    ("VSFP / SFP", "SFP+ SR optics (none any more: no optics)", lambda i, pn: i.startswith("SFP+ SR optic")),
     ("GPS / GNSS antenna, GPS splitter", "GNSS antenna and splitter", lambda i, pn: i.startswith(("GNSS antenna", "GNSS 1 x 8"))
      and "lead" not in i),
+    ("IP-50FX / SFP-GE-ELC", "data switches IP-50FX-64-2DC, their licence and DC plug, the copper SFP",
+     lambda i, pn: pn in ("IP-50FX-64-2DC", "SFP-GE-ELC") or i.startswith(("IP-50FX software licence", "IP-50FX DC input"))),
 ]
 CERAGON_MAKERS = ("Siklu", "Ceragon")
 IT_WORDS = ("switch", "SFP", "fibre", "DAC", "Video cable", "PC", "server", "Traffic host")

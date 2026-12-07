@@ -30,14 +30,26 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
    - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
      routed sideways.
 
-5. Spider boxes: none. The 4 boxes are provided and on hand (GTS003 x 2, GTST002B, GTST003). Only a note: PDM
+5. IP-50FX data switches (2 x IP-50FX-64-2DC, 36-0001-0): do their 10G SFP+ ports accept the Netgear-coded AXC763
+   DACs (8 hosts and servers)? If not, which Ceragon-approved DACs?
+
+6. IP-50FX: can PoE be turned off per port on the two 10G RJ-45 ports (XT1-XT2)? They feed the PoE injectors'
+   data-in, which must not see PoE.
+
+7. IP-50FX licence: which PDM item is the FX licence, and do plain VLAN access ports (one site VLAN per port, no
+   routing) work without extra licences?
+
+8. PoE injectors (VPSU102 = AX-IN-10G-60W-AC-PoE-IL, one per node): do they pass 10GBASE-T and 2.5GBASE-T data from
+   data-in to the node's ETH1?
+
+9. Spider boxes: none. The 4 boxes are provided and on hand (GTS003 x 2, GTST002B, GTST003). Only a note: PDM
    describes their nodes as N366, the parts list says N367; it matters only if firmware or PoE differs.
 
-6. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
+10. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
 
-7. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
+11. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
    those parts in normal colour instead of red).
 
-8. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
+12. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
 
-9. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
+13. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).

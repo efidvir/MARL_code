@@ -6,6 +6,8 @@ Below is the peripheral equipment needed for PoC 1, the conducted bench where th
 
 Key point: the scenario only needs links to go down, and that happens because whole devices are switched off at t0 (switched PDU outlets cut the hub node, the two CORE radios and the two servers). No link has to be faded, so the bench needs NO programmable attenuators. Fixed SMA pads set the path loss on every link, and the three MARL bridges are held down in Terragraph and enabled when MARL engages them. This removes the 9 attenuator boxes and the Keysight J7204B, frees 10U of rack space, 10 power outlets and 10 switch ports, and cuts the SMA cables from 88 to 48.
 
+The data network is Ethernet only, with no SFP optics anywhere (decided 2026-12-07): two Ceragon IP-50FX200 data switches replace the Netgear M4350, split by site so they need no link between them (SW-DATA-A for W1, W2 and CORE; SW-DATA-B for E1, E2, S and N), both on the -48 V supply; every run is Cat6A, except the traffic hosts and the two CORE servers on DACs. Every node is now powered over Ethernet: each has its own Siklu PoE injector that also carries its data on ETH1, so the passive DC/PoE adaptors leave the list. The green DC header on each Spider box feeds only the box fans and the Raspberry Pi (confirmed) and stays on the +48 V drawer.
+
 The IP-50 radio links are in the rack, not on the bench table: each hop has its own 3U slot (U29-U40) with a 1U 4-post vented shelf, the hop's two radios lying flat on it front and back and the conducted chain beside them. The bench table now carries only the bench PC, its monitor, keyboard and mouse, the analyser and the mains strip.
 
 The quantities come from the bench's digital twin, regenerated with the pads in place. Cable lengths are the routed paths plus 5 % for the SMA cables (rounded up to stock lengths) and 10 % for the other cables. Please mark what we already have, and I will turn the rest into an order.
@@ -35,38 +37,37 @@ Attached:
 - If the radios are 23 GHz: PEWCA1018 transitions, FMAT4009-30 pads and a 2.92 mm 10 dB pad instead
 
 3. AC power
-- 3 x 1U switched PDU, 16 A, 12 x C13, switching per outlet: Raritan PX3-5260R class, each on an IEC 60309 16 A cord (23 outlets used; the t0 cuts are 5 outlets on the third PDU)
+- 3 x 1U switched PDU, 16 A, 12 x C13, switching per outlet: Raritan PX3-5260R class, each on an IEC 60309 16 A cord (28 outlets used; the t0 cuts are 5 outlets on the third PDU, O2-O6, as before)
 - 1 x bench-table mains strip, 6 x C13, C20 inlet
 - 1 x IEC 60309 16 A -> C19 cord, 3 m, for the strip
-- C14 -> C13 leads (Eaton Tripp Lite P004-xxx): 7 x 1.83 m, 12 x 3.05 m
-- C14 -> C5 leads (Eaton Tripp Lite P014-xxx): 2 x 1.83 m, 5 x 3.05 m
+- C14 -> C13 leads (Eaton Tripp Lite P004-xxx): 6 x 1.83 m, 12 x 3.05 m
+- C14 -> C5 leads (Eaton Tripp Lite P014-xxx): 5 x 1.83 m, 8 x 3.05 m
 - 1 x floor cable protector, about 1.5 m (for the strip cord, the only cable on the floor)
 
 4. DC power
-- +48 V for the nodes: 1 x Mean Well RCP-1UI shelf + 2 x RCP-1000-48 modules, and 1 x Eaton DCD1M distribution (10 breakers, 5 A or less)
-- -48 V for the radios: 1 x RCP-1UI + 1 x RCP-1000-48 (wired -48 V), 1 x Westell N250110-N-0803 fuse panel, and 8 x GMT 3 A fuses
-- 1 bag of 10 x Siklu EH-PoE-DC-Adaptor (6 used)
-- 1 x Siklu AX-IN-10G-60W-AC-PoE injector (hub node, switched off at t0)
+- +48 V for the Spider-box DC headers (fans and Raspberry Pi; the nodes are on PoE injectors): 1 x Mean Well RCP-1UI shelf + 2 x RCP-1000-48 modules, and 1 x Eaton DCD1M distribution (10 breakers, 5 A or less; 4 used)
+- -48 V for the radios and the two data switches: 1 x RCP-1UI + 1 x RCP-1000-48 (wired -48 V), 1 x Westell N250110-N-0803 fuse panel, 8 x GMT 3 A fuses (radios, 6 + 2 spare) and 2 + 1 spare x GMT 7.5 A fuses (data switches, input A only)
+- 7 x Siklu AX-IN-10G-60W-AC-PoE injector (Ceragon VPSU102), one per node: power and data on the node's ETH1 (the hub's is power only and is switched off at t0); the lab had 37 VPSU102 in stock
 - 2 x isolated 48 V supply, 100 W or more, floating output, plus 2 x barrel-to-terminal adaptor (for the two CORE radios that are switched off at t0; each sits on its radio's rack shelf)
 - 8 x IP-50 DC connector / cable, if not supplied with the radios
 - 4 + 1 spare x 4-pole pluggable screw-terminal plug with screw flange (Phoenix MSTB 2.5/4-STF class) for the green DC header on the back of each Spider box: the photo shows the headers bare. Skip if the lab has the plugs (see question 3)
-- 1 x 100 ft spool of Belden 8461 (2 x 18 AWG, 18 runs, 29.4 m with waste; a second spool if the runs come out longer at the dry fit) and 80 x ferrule (Phoenix 3200519)
+- 1 x 100 ft spool of Belden 8461 (2 x 18 AWG, 12 runs, 24.8 m with waste; a second spool if the runs come out longer at the dry fit) and 56 x ferrule (Phoenix 3200519)
+- For the two data-switch feeds: 5 m of 2 x 16 AWG DC cable, 8 x 1.5 mm2 ferrules, 6 x 1.5 mm2 ring lugs and 2 x IP-50FX DC input plugs (if not supplied with the switches)
 - 2 x 10 AWG bus link (2.5 m in all) + 1 x bus A-B strap, with ring lugs
 
 5. Earthing
 - 1 x rack grounding kit (earth bar, lugs, star washers)
-- 1 x vertical rack earth bar, about 1.8 m (1.72 m fitted), 12 or more M6 studs, on the left rear post (the kit's small bar has too few studs): each IP-50 radio bonds to a stud beside its shelf; no bench-table earth bar, and no earth bond crosses the floor
-- 8 m of green/yellow 6 mm2 cable and 13 m of 2.5 mm2 cable
-- 20 x 6 mm2 ring lugs and 18 x 2.5 mm2 ring lugs
+- 1 x vertical rack earth bar, about 1.8 m (1.72 m fitted), 14 or more M6 studs, on the left rear post (the kit's small bar has too few studs): each IP-50 radio bonds to a stud beside its shelf, each data switch to a stud of its own; no bench-table earth bar, and no earth bond crosses the floor
+- 11 m of green/yellow 6 mm2 cable and 13 m of 2.5 mm2 cable
+- 25 x 6 mm2 ring lugs and 18 x 2.5 mm2 ring lugs
 
 6. Network
-- 1 x data switch: Netgear M4350-24F4V (all 28 ports used)
-- 1 x management switch: Netgear GSM4230PX (M4250-26G4XF-PoE+), 19 of its 26 RJ-45 ports used
-- SR optics: 6 x Siklu AX-SFP+10G-MM (node side), 8 x SR optic for the IP-50CX radios' SFP+ ports (compatible part TBC; the traffic hosts use DACs), 14 x Netgear AXM761-10000S (switch side)
-- 6 x 1000BASE-T SFP: Netgear AGM734-10000S
-- OM4 LC-LC duplex (Panduit FZ2ERLNLNSNM00x): 5 x 2 m, 9 x 3 m
-- 8 x SFP+ DAC 3 m: Netgear AXC763-10000S
-- Cat6A S/FTP patch cords (Panduit STP6XxMBU): 3 x 1 m, 18 x 2 m, 10 x 3 m, 1 x 5 m
+- 2 x data switch: Ceragon FibeAir IP-50FX200, IP-50FX-64-2DC (Ceragon 36-0001-0), 1RU, -48 V DC: SW-DATA-A (W1, W2, CORE; 13 of 28 ports) and SW-DATA-B (E1, E2, S, N; 15 of 28 ports), no link between them, PoE off on their 10G RJ-45 ports; plus 2 x IP-50FX licence (item TBC)
+- 2 x copper SFP 1000BASE-T: Ceragon SFP-GE-ELC (ER-8003-0), 1 used (one agent PC on an SFP port) + 1 spare
+- 1 x management switch: Netgear GSM4230PX (M4250-26G4XF-PoE+), 21 of its 26 RJ-45 ports used (the two data switches' management ports added)
+- 8 x SFP+ DAC 3 m: Netgear AXC763-10000S (the six traffic hosts and the two CORE servers; that the IP-50FX accepts them is TBC)
+- Cat6A S/FTP patch cords (Panduit STP6XxMBU): 2 x 1 m, 22 x 2 m, 20 x 3 m, 4 x 5 m
+- No SFP optics and no fibre: the M4350, the 6 AGM734, the 14 AXM761, the 6 AX-SFP+10G-MM, the 8 IP-50CX-side optics and every OM4 cord are off the list
 - 1 x DisplayPort / HDMI cable, 1.8 m (bench PC to monitor)
 
 7. GNSS timing (only if the nodes need an external antenna; see question 4)
@@ -77,23 +78,22 @@ Attached:
 - 7 x RG-316 SMA jumpers: 3 x 2 m, 4 x 2.5 m
 
 8. Rack and mechanical
-- 1 x 42U 4-post rack: StarTech 4POSTRACK42 (40U used)
+- 1 x 42U 4-post rack: StarTech 4POSTRACK42 (41U used: SW-DATA-B takes U41, above the IP-50 shelves)
 - 1 x stabiliser feet or floor anchor kit, only if the rack ships without one: mandatory here, the IP-50 shelves put about 70 kg at the top of the rack
-- 3 x 1U vented shelf: StarTech CABSHELFV1U (the splitter tray, the adaptor shelf, the agent PCs)
+- 3 x 1U vented shelf: StarTech CABSHELFV1U (the splitter tray, the PoE injector shelf, the agent PCs)
 - 4 x 1U 4-post adjustable-depth vented shelf, heavy duty: StarTech ADJSHELFHDV (700 mm platform, 113 kg; one per IP-50 hop, each in a 3U slot; part number and figures to confirm)
 - 20 x hook-and-loop strap with buckle, 25 x about 600 mm: 2 per IP-50 radio and 1 per switched supply, through the shelf vents (18 + 2 spare)
-- 7 pairs of 1U adjustable rails: StarTech UNIRAILS1U
-- 3 packs of M6 cage nut / screw sets (50 per pack): StarTech CABSCREWM6 (114 fitted)
+- 6 pairs of 1U adjustable rails: StarTech UNIRAILS1U
+- 3 packs of M6 cage nut / screw sets (50 per pack): StarTech CABSCREWM6 (120 fitted)
 - 1 x cable manager (Panduit NCMHF1) + 1 pack of blanking panels (APC AR8136BLK)
-- 5 x 19-inch lacing bars
+- 6 x 19-inch lacing bars
 - 1 x rack-to-table cable bridge (wire-basket tray, about 300 mm; it carries only the bench PC's and the analyser's management cables)
 
 9. Consumables
-- About 200 x hook-and-loop cable straps (no zip ties on coax or fibre)
-- 366 x cable ID labels (183 cables, 2 x Brady M21-750-427 cartridges)
-- 52 x red / blue heat-shrink conductor markers and 1 roll of PVC tape
-- 18 x "48 V PoE - NOT ETHERNET" flag labels
-- 1 x LC fibre end-face cleaner
+- About 250 x hook-and-loop cable straps (no zip ties on coax)
+- 376 x cable ID labels (188 cables, 2 x Brady M21-750-427 cartridges)
+- 44 x red / blue heat-shrink conductor markers and 1 roll of PVC tape
+- 18 x "PoE 55 V - NODE ETH1 ONLY" flag labels
 
 10. Tools
 - 2 x SMA torque wrench, 8 in-lb (Fairview ST-SMA3), and 2 x 5/16 in backing wrench (it holds the pad bodies: do the BW-S and SA18S10W-30 have 5/16 in flats? If not, they are held by hand)
@@ -110,12 +110,13 @@ Attached:
 Open questions (the answers change the list)
 1. MARL bridges: is it acceptable to emulate MARL engaging a bridge by bringing that link up in Terragraph (the link sits behind fixed pads, held down until then)? The E2E controller is one of the devices switched off at t0, so after t0 the bridge cannot be enabled through it. My plan: before t0 the three bridges are ignition-disabled on the controller; after t0 the MARL agent of the bridge's A-end node associates the link directly at node level (Terragraph minion command, tg2 minion assoc). Does the N367 firmware accept that with no controller running? If not, the fallback needs no new parts: leave the E2E server's PDU outlet (PDU-C.O2) on at t0, so the controller stays up and MARL enables the bridge's ignition through it; the scenario then loses only its controller-down part. If we want the change to happen at RF level instead, we need 3 programmable attenuators (one 4-channel box per bridge).
 2. IP-50 hops: the bench has no Keysight J7204B. Each hop is a fixed 70 dB chain and goes down only when CORE's radios lose power at t0 (W1-W2 and E1-E2 never change). Please confirm DPIR does not need to see an IP-50 hop degrade (slow fades) before it fails; if it does, a 4-channel programmable attenuator goes back in for those hops.
-3. Spider box DC header: the rear photo shows a green 4-pole pluggable header with a screw flange on each box, no plug fitted. What does it feed (the nodes, or only the fans and the Raspberry Pi), at what voltage, and which pin is which? What is its pitch (5.08 or 7.62 mm)? If it powers the nodes, the 6 DC/PoE adaptors, their PoE cords and the hub's PoE injector go away, and the hub box gets its own switched 48 V supply instead. Also: which of the two RJ-45 ports in each node window is ETH1?
+3. Spider box DC header: it feeds only the fans and the Raspberry Pi (confirmed), so it stays on the +48 V drawer. At what voltage (48 V assumed), which pin is which, and what is its pitch (5.08 or 7.62 mm)? Also: which of the two RJ-45 ports in each node window is ETH1 (power and data now arrive there from the node's PoE injector)?
 4. GNSS: do the N367 nodes need an external antenna, or is their internal GPS enough? If it is enough, section 7 is dropped. The hub box shows no SMA next to its node window in the photo: does the hub node take GNSS at all? If not, 6 jumpers instead of 7.
 5. IP-50CX band: if the radios are 23 GHz, the WR-62 transitions and the 18 GHz pads do not fit, and the 18-26.5 GHz parts are needed. Does a DC connector ship with each radio, and what is the waveguide / antenna interface? And its outer size and where the flange sits: the rack slots assume about 322 x 86 x 270 mm lying flat, 3U per hop; a radio under about 80 mm thick could fit a 2U slot. It is an outdoor unit (about 58 W): may it run indoors lying flat, one of each pair upside down, with about 43 mm of air above it (about 5 mm in a 2U slot), and what clearance does it need?
 6. The 10 "RF cables" on hand: what type and length are they? They could cover part of the 48 SMA cables.
 7. The Raspberry Pi inside each Spider box: does it need a LAN connection? The management switch has room for the 4 extra ports.
 8. Room layout: where does the bench table stand relative to the rack, and which wall sockets are there? I assumed 4 x IEC 60309 16 A sockets (3 PDUs + the table strip) and a lab earth bar near the rack.
 9. Switched PDUs: does the lab already have PDUs that can switch each outlet remotely? The t0 event cuts power at 5 outlets, so this is required.
+10. Data switches and injectors: do the IP-50FX's 10G SFP+ ports take the Netgear AXC763 DACs (else Ceragon-approved DACs)? Can PoE be turned off per port on its two 10G RJ-45 ports? Which item is the FX licence, and do plain VLAN access ports need no extra licence? Does the VPSU102 injector pass 10G and 2.5G data to the node?
 
 Thanks,

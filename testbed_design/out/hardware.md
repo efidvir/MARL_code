@@ -16,17 +16,17 @@ the validator's bridge candidates.
 | 9 | 60 GHz | V-band splitter / combiner | 6 | 6 | 8 | 9 | 4 | one per sector port that reaches more than one peer |
 | 10 | 60 GHz | V-band fixed pad (one per used sector port) | 12 | 12 (PoC 1: 72 BW-S pads in 36 stacks) | 13 | 14 | 7 |  |
 | 11 | 60 GHz | V-band waveguide / mm-wave cable jumpers | 24 | 24 (PoC 1: 44 SMA, one per tile path + 8 splitter S) | 36 | 39 | 16 | two per path + one per splitter |
-| 12 | Power | PoE injector for TG unit (rating per datasheet) | 8 | 7 | 6 | 6 | 4 |  |
+| 12 | Power | PoE injector for TG unit (rating per datasheet) | 8 | 7 (PoC 1: 7, one per node, PoE + data on ETH1) | 6 | 6 | 4 |  |
 | 13 | Power | Switched, metered PDU (per-outlet, network-controlled) | 8 | 8 | 7 | 7 | 5 | switches CORE and HUB off at t0; energy per site |
-| 14 | Network | Site router / L3 switch, per-flow policy routing, SFP+ | 7 | 7 | 6 | 6 | 4 | every site with wired kit (not the TG-only hub); pins DPIR paths |
+| 14 | Network | Site router / L3 switch, per-flow policy routing, SFP+ | 7 | 7 (PoC 1: 2 Ceragon IP-50FX200, L2 VLANs) | 6 | 6 | 4 | every site with wired kit (not the TG-only hub); pins DPIR paths |
 | 15 | Compute | Edge agent PC per surviving TG site | 6 | 6 | 5 | 5 | 3 | frozen MARL actor, local TG control, logs |
 | 16 | Compute | Traffic generator / sink host (iperf3, TRex) | 6 | 6 | 5 | 5 | 3 | at every flow and service endpoint |
 | 17 | Compute | Servers: DPIR controller + predictor (GPU); TG E2E controller + NMS | 2 | 2 | 2 | 2 | 2 | the TG controller sits at CORE and is lost with it |
 | 18 | Network | Out-of-band switch (logging only) | 1 | 1 | 1 | 1 | 1 | never a control path for the radios during the event; on PoC 1 it also carries BENCH-CTL's PDU outlet commands at t0 |
 | 19 | Network | PTP / GNSS time server | 1 | 1 | 1 | 1 | 1 |  |
 | 20 | Power | -48 VDC supply + distribution for IP-50 | 1 | 1 | 1 | 1 | 1 | lab bench supply |
-| 21 | Cabling | SFP+ 10G modules / LC fibre patch cords | 16 / 8 | 14 / 7 | 12 / 6 | 12 / 6 | 8 / 4 | TG data uplinks |
-| 22 | Cabling | Cat6A cables (PoE + data), approx. | 41 | 40 | 33 | 31 | 21 |  |
+| 21 | Cabling | SFP+ 10G modules / LC fibre patch cords | 16 / 8 | 14 / 7 (PoC 1: 0 / 0, no optics) | 12 / 6 | 12 / 6 | 8 / 4 | TG data uplinks |
+| 22 | Cabling | Cat6A cables (PoE + data), approx. | 41 | 40 (PoC 1: 48) | 33 | 31 | 21 |  |
 | 23 | Test | Microwave + V-band power meters (calibration) | 1 | 1 | 1 | 1 | 1 | one set |
 
 A7 is built as PoC 1 (bench_spec.py, out/poc1_parts_list.md), which supersedes its column here: no
@@ -35,7 +35,10 @@ programmable attenuators (rows 4 and 8 are 0 for PoC 1, row 5 is one SMA cable p
 tile path has a fixed BW-S pad stack, and each IP-50 hop is a fixed 70 dB chain (2 x SA18S10W-30 + BW-S10W2+,
 one SMA cable). PoC 1 puts the IP-50 hops in the rack, one 3U slot per hop (a 1U StarTech ADJSHELFHDV 4-post
 vented shelf with the hop's two radios and its chain), and row 20 is its -48 V rectifier and fuse panel in the
-rack (DC-RECT2, DC-DIST2), not a bench supply.
+rack (DC-RECT2, DC-DIST2), not a bench supply. Its data network is Ethernet only (owner, 2026-12-07): two
+Ceragon IP-50FX200 aggregators split by site (no link between them, L2 VLANs, the agent PCs route) on that -48 V
+supply instead of row 14's routers; no SFP optics or fibre (row 21), Cat6A and DACs only; every node on its own
+PoE injector carrying its data on ETH1 (row 12).
 
 ## V-band RF mesh per option
 

@@ -128,6 +128,11 @@ def table():
         poc1 = {4: 0, 5: cs["A7"]["n_mw"], 8: 0,      # row 5: one SMA cable per hop between the two pad stacks
                 10: f"{sum(len(v['parts']) for v in st)} BW-S pads in {len(st)} stacks",
                 11: f"{b1.count('RF')} SMA, one per tile path + {n_spl} splitter S"}
+        if b1.data_sw:                                 # PoC 1 data network (owner, 2026-12-07): Ethernet only, 2 x IP-50FX
+            cat6 = sum(1 for c in b1.cables if c["pn"].startswith("STP6X"))
+            poc1.update({12: f"{len(b1.inj)}, one per node, PoE + data on ETH1",
+                         14: f"{len(b1.data_sw)} Ceragon IP-50FX200, L2 VLANs",
+                         21: "0 / 0, no optics", 22: f"{cat6}"})
         rows = [(n, g, it, [f"{v} (PoC 1: {poc1[n]})" if j == i and n in poc1 else v for j, v in enumerate(q)], nt)
                 for n, g, it, q, nt in rows]
     return keys, cs, rows
@@ -148,7 +153,10 @@ def main():
               "tile path has a fixed BW-S pad stack, and each IP-50 hop is a fixed 70 dB chain (2 x SA18S10W-30 + BW-S10W2+,",
               "one SMA cable). PoC 1 puts the IP-50 hops in the rack, one 3U slot per hop (a 1U StarTech ADJSHELFHDV 4-post",
               "vented shelf with the hop's two radios and its chain), and row 20 is its -48 V rectifier and fuse panel in the",
-              "rack (DC-RECT2, DC-DIST2), not a bench supply."]
+              "rack (DC-RECT2, DC-DIST2), not a bench supply. Its data network is Ethernet only (owner, 2026-12-07): two",
+              "Ceragon IP-50FX200 aggregators split by site (no link between them, L2 VLANs, the agent PCs route) on that -48 V",
+              "supply instead of row 14's routers; no SFP optics or fibre (row 21), Cat6A and DACs only; every node on its own",
+              "PoE injector carrying its data on ETH1 (row 12)."]
     lines += ["", "## V-band RF mesh per option", ""]
     for k in keys:
         fo = CONFIGS[k].get("bench_final_only", False)
