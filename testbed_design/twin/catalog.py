@@ -62,6 +62,8 @@ KIND = {
     "pdu":      dict(d=183, color="#2e3440", conf="estimate", note="1U switched PDU, 12 x C13, 16 A (Raritan PX3-5260R class, 183 mm); mounted on the REAR posts with the outlets and network port facing the rack rear (assumed)"),
     "sw_data":  dict(d=400, color="#4f6f52", conf="likely", note="Netgear M4350-24F4V 440 x 43.2 x 400 mm; ports on the front"),
     "sw_oob":   dict(d=400, color="#4f6f52", conf="likely", note="Netgear GSM4230PX 440 x 43.2 x 400 mm; all ports on Netgear's 'back' face, mounted on the REAR posts with the ports flush with the rack rear"),
+    # PoC 1 data switches (bench_spec 'data_sw'; owner, 2026-12-07)
+    "sw_fx":    dict(d=250, color="#3f5f7a", conf="likely", note="Ceragon FibeAir IP-50FX200 (IP-50FX-64-2DC, Ceragon PDM 36-0001-0) 1RU, 431.5 x 44 x 250 mm, 4 kg, -48 V DC dual feed (datasheet Rev A.07): front-access assumed (every traffic port, the RJ-45 management port, the -48 V inputs A / B and the ground stud on the FRONT; port and connector positions TBC on the unit)"),
     "gnss":     dict(d=216, color="#8fbcbb", conf="likely", note="RMALDCBS1X8 1U, 216 mm, 5.4 kg; connectors at the rear assumed"),
     "cm":       dict(d=95, color="#2e3440", conf="likely", note="Panduit NCMHF1 1U horizontal cable manager"),
     "blank":    dict(d=28, color="#20242c", conf="likely", note="APC AR8136BLK toolless blanking panel"),
@@ -112,6 +114,10 @@ TABLE_DEV = {
 SMALL = {
     "adaptor":  dict(size=(30, 25, 95), color="#ebcb8b", note="Siklu EH-PoE-DC-Adaptor (size estimate)"),
     "injector": dict(size=(62.5, 35.3, 138.5), color="#bf616a", note="Siklu AX-IN-10G-60W-AC-PoE 138.5 x 62.5 x 35.3 mm, C6 inlet"),
+    # node_poe (PoC 1): the injector also carries the node's data (data-in from the switch, PoE + data out to ETH1)
+    "injector_data": dict(size=(62.5, 35.3, 138.5), color="#d08770", note="Siklu AX-IN-10G-60W-AC-PoE (Ceragon VPSU102 = -IL "
+                          "mains cord) 138.5 x 62.5 x 35.3 mm: data-in RJ-45, PoE-out RJ-45 (PoE + data to the node ETH1) "
+                          "and the AC inlet assumed on its rear end (layout and inlet TBC)"),
     # tray parts lie flat with their long axis along x: input end to the LEFT, output end to the RIGHT (seen from the front)
     "splitter": dict(size=(51.9, 10.4, 25.4), color="#3b6ea5", note="Mini-Circuits ZN2PD-02183-S+ 51.9 x 25.4 x 10.4 mm (blue), lying flat: S on the left end face, ports 1 and 2 on the right end face, label up"),
     "coupler":  dict(size=(90, 14, 19), color="#b0b7c3", note="10 dB directional coupler KRYTAR 1821 (~90 x 19 x 14 mm, size estimate), lying flat: IN on the left end, THRU on the right end, CPL on the top face"),
@@ -215,6 +221,7 @@ MOUNT = {
     "sw_data":    ("front posts (ears), ports facing the front + rails front and rear", 4, 0,
                    RAILS + " (400 mm, 6.25 kg; Netgear RBS1830 fits 18-30 in rails only, not 900 mm)"),
     "sw_oob":     ("rear posts, ports facing the rear", 0, 4, ""),
+    "sw_fx":      ("front posts (ears), every port facing the front", 4, 0, ""),
     "gnss":       ("front posts, connectors facing the rear", 4, 0, ""),
     "cm":         ("front posts", 4, 0, ""),
     "blank":      ("front posts, toolless", 0, 0, ""),

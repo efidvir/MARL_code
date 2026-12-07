@@ -111,7 +111,7 @@ CAL_KIT_TEXT_SHORT = (f"one kit pad adds its value to a path, or the outer pad i
                       f"{PAD_MAX_FIX} pads on a path; a larger offset means re-sized pads)")
 BELDEN_SPOOL_M = 30.48          # Belden 8461, 100 ft spool
 DC_WASTE = 0.10                 # stripping, dressing and offcuts on bulk DC cable
-DC_CUT = ("Belden 8461", "bus link", "bus strap", "PE 6 mm2", "PE 2.5 mm2")   # cut from bulk to the twin route + 10 %
+DC_CUT = ("Belden 8461", "bus link", "bus strap", "PE 6 mm2", "PE 2.5 mm2", "DC 2x16AWG")   # cut from bulk: route + 10 %
 BREAKER_A = 5                   # DCD1M breaker rating for the 18 AWG adaptor feeds (5 A or less)
 SPACER_MM = 25.0                # spacer bars between stacked IP-50 radios (convection gap)
 LACE_EVERY_U = 8                # one rear lacing bar per 8 U used
@@ -120,7 +120,7 @@ RADIO_STRAPS, PSU_STRAPS = 2, 1          # mw_rack: buckle straps holding each I
 LABELS_PER_CART = 250           # TENTATIVE: labels per M21-750-427 cartridge
 BOM_SKIP = ("flange",)          # schedule rows that are not ordered parts
 CABLE_USE = {"POE": "PoE to node ETH1", "ETH": "management", "FIB": "data"}
-RACK_KINDS = {"SW-DATA": "sw_data", "SW-OOB": "sw_oob", "GNSS-SPL": "gnss", "CM": "cm", "AGENTS": "shelf",
+RACK_KINDS = {"SW-DATA": "sw_data", "SW-DATA-A": "sw_fx", "SW-DATA-B": "sw_fx", "SW-OOB": "sw_oob", "GNSS-SPL": "gnss", "CM": "cm", "AGENTS": "shelf",
               "SPL-TRAY": "tray", "CPL-TRAY": "tray", "PA-SHELF": "shelf", "DC-DIST": "dcdist", "DC-DIST2": "fuse",
               "DC-RECT": "rect", "DC-RECT2": "rect"}
 
@@ -143,6 +143,27 @@ OOB_RJ45, OOB_SFP = 26, 4       # GSM4230PX: 24 PoE+ + 2 RJ-45, 4 SFP+ cages (AG
 AGM734 = "Netgear AGM734 1000BASE-T SFP"
 OM4 = "SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m"
 DAC = "Netgear AXC763-10000S SFP+ DAC 3 m"
+# PoC 1 data switches (design 'data_sw'; owner, 2026-12-07): two Ceragon FibeAir IP-50FX200 aggregators, split by site with
+# no link between them (the sites meet only over the radio / TG links), Ethernet only (no SFP optics). Port families per
+# unit (labels XT / MG / GE / SFP / XS are ours; the front-panel names are TBC): (family, count, medium, speed text)
+FX_MODEL = "Ceragon FibeAir IP-50FX200"
+FX_PN = "IP-50FX-64-2DC"
+FX_PDM = "36-0001-0"
+FX_PORTS = (("XT", 2, "RJ45", "10G RJ-45 (PoE-capable: PoE OFF)"), ("MG", 4, "RJ45", "1/2.5G RJ-45"),
+            ("GE", 4, "RJ45", "1G RJ-45"), ("SFP", 14, "SFP", "1/2.5G SFP"), ("XS", 4, "SFP", "10G SFP+"))
+FX_TRAFFIC = sum(n for _, n, _, _ in FX_PORTS)                  # 28 traffic ports per unit
+FX_W = 100                      # IP-50FX200 typical draw, W at -48 V, PoE off (datasheet: ~100 W typical, 264 W max with PoE)
+FX_MAX_A = 5.5                  # max input current at 48 V (datasheet Rev A.03)
+FX_FUSE = "GMT 7.5 A"           # GMT fuse per FX feed: above the 5.5 A maximum (rating per the FX installation guide TBC)
+FX_FEED = "2 x 16 AWG (1.5 mm2) DC cable"
+CU_SFP = "Ceragon SFP-GE-ELC copper SFP 1000BASE-T (ER-8003-0)"
+INJ_PN = "AX-IN-10G-60W-AC-PoE"
+
+
+def fx_port_type(port):
+    """'RJ45' / 'SFP' for an IP-50FX port name (XT1, MG3, GE2, SFP1, XS4)."""
+    fam = re.match(r"^[A-Z]+", port).group(0)
+    return next(t for f, _, t, _ in FX_PORTS if f == fam)
 
 
 def bus_protection(rect):
@@ -356,6 +377,28 @@ def poc1_design():
         dcin_word="green 4-pole DC header",
         dcin_plug="4-pole pluggable screw-terminal plug, Phoenix MSTB 2.5/4-STF class, pitch TBC",
         event_off=["SRV-E2E", "SRV-DPIR", "HUB", "IP50-W1-CORE@CORE", "IP50-CORE-E1@CORE"],
+        # owner, 2026-12-07: the Spider DCIN runs only the box fans and the onboard Raspberry Pi (confirmed; its voltage,
+        # 48 V assumed, is read off the box label); every node is powered over Ethernet on ETH1 through its own AC PoE
+        # injector, which also carries the node's data; the DCIN feeds keep CB7-CB10, CB1-CB6 (the old adaptor feeds) spare
+        dcin_confirmed=True, node_poe=True, dcin_cb0=7,
+        # the t0 cuts stay on their outlets (the event script switches these): PDU-C O2-O6
+        pin_outlets=OrderedDict([("SRV-E2E", ("PDU-C", 2)), ("SRV-DPIR", ("PDU-C", 3)), ("INJ-HUB", ("PDU-C", 4)),
+                                 ("PSU-W1-CORE@CORE", ("PDU-C", 5)), ("PSU-CORE-E1@CORE", ("PDU-C", 6))]),
+        # owner, 2026-12-07: no SFP optics on the data network; two Ceragon IP-50FX200 split by site, no link between them.
+        # Per unit: the sites it serves, where it sits ('SW-DATA': the old SW-DATA row; 'top': the free U above the IP-50
+        # shelves, so U1-U40 keep their places) and its port plan (port: endpoint device; the endpoint's data port follows)
+        data_sw=OrderedDict([
+            ("SW-DATA-A", dict(sites=["W1", "W2", "CORE"], at="SW-DATA", ports=OrderedDict([
+                ("XT1", "INJ-W1"), ("XT2", "INJ-W2"), ("MG1", "AGENT-W1"), ("MG2", "AGENT-W2"),
+                ("MG3", "IP50-CORE-E1@CORE"), ("GE1", "IP50-W1-CORE@W1"), ("GE2", "IP50-W1-W2@W1"),
+                ("GE3", "IP50-W1-W2@W2"), ("GE4", "IP50-W1-CORE@CORE"),
+                ("XS1", "HOST-W1"), ("XS2", "HOST-W2"), ("XS3", "SRV-E2E"), ("XS4", "SRV-DPIR")]))),
+            ("SW-DATA-B", dict(sites=["E1", "E2", "S", "N"], at="top", ports=OrderedDict([
+                ("XT1", "INJ-E1"), ("XT2", "INJ-E2"), ("MG1", "INJ-S"), ("MG2", "INJ-N"), ("MG3", "AGENT-E1"),
+                ("MG4", "AGENT-E2"), ("GE1", "IP50-CORE-E1@E1"), ("GE2", "IP50-E1-E2@E1"), ("GE3", "IP50-E1-E2@E2"),
+                ("GE4", "AGENT-S"), ("SFP1", "AGENT-N"),
+                ("XS1", "HOST-E1"), ("XS2", "HOST-E2"), ("XS3", "HOST-S"), ("XS4", "HOST-N")]))),
+        ]),
     )
 
 
@@ -502,8 +545,8 @@ class Bench:
         base = ld.split(":")[0]
         if base == "DC-RECT":                                # nodes + Spider-box fans / Pi (DCIN)
             return (len(self.dc_nodes) * CAT.NODE_W + self.n_dcin * CAT.BOX_AUX_W) / CAT.RECT_EFF
-        if base == "DC-RECT2":
-            return sum(1 for k in self.ip50 if k not in self.psu) * CAT.IP50_W / CAT.RECT_EFF
+        if base == "DC-RECT2":                               # surviving radios (+ the IP-50FX data switches, data_sw)
+            return (sum(1 for k in self.ip50 if k not in self.psu) * CAT.IP50_W + len(self.data_sw) * FX_W) / CAT.RECT_EFF
         for pre in ("ATT", "AGENT", "HOST", "INJ", "PSU"):
             if base.startswith(pre):
                 return CAT.LOAD_W[pre]
@@ -516,6 +559,9 @@ class Bench:
         are spread evenly over one PDU more at a time until every PDU fits."""
         extra = [ld for ld in rack_loads if ":" in ld]
         base = [ld for ld in rack_loads if ld not in extra]
+        pins = OrderedDict((k, v) for k, v in (self.d.get("pin_outlets") or {}).items() if k in base)
+        if pins:
+            return self._pdu_plan_pinned(rack_loads, base, extra, pins)
 
         def plan(n, per):
             pdus = [f"PDU-{'ABCDEF'[i]}" for i in range(n)]
@@ -545,6 +591,39 @@ class Bench:
                     f"spread over {n} PDUs, about {per} loads each")
                 break
             n += 1
+        return pdus, out
+
+    def _pdu_plan_pinned(self, rack_loads, base, extra, pins):
+        """design 'pin_outlets' (PoC 1): the event loads keep their outlets (the event script switches those); every other
+        load is spread evenly, in load order, over the free outlets of PDU-A, -B, ... (about the same number of loads per
+        PDU, the pinned ones counted); a rectifier's 2nd module goes on another PDU's first free outlet, as above."""
+        n = max(math.ceil(len(rack_loads) / PDU_OUT), max("ABCDEF".index(p[-1]) + 1 for p, _ in pins.values()))
+        pdus = [f"PDU-{'ABCDEF'[i]}" for i in range(n)]
+        per = math.ceil(len(base) / n)
+        out = OrderedDict(pins)
+        rest = [ld for ld in base if ld not in pins]
+        for p in pdus:
+            room = per - sum(1 for pp, _ in pins.values() if pp == p)
+            free = [o for o in range(1, PDU_OUT + 1) if (p, o) not in set(out.values())]
+            for o in free[:max(0, room)]:
+                if rest:
+                    out[rest.pop(0)] = (p, o)
+        assert not rest, rest
+
+        def load(p):
+            return sum(self.load_w(ld) for ld, (pp, _) in out.items() if pp == p)
+        for ld in extra:
+            home = out[ld.split(":")[0]][0]
+            k = pdus.index(home)
+            order = pdus[k + 1:] + pdus[:k] + [home]
+            free = [(p, o) for p in order for o in range(1, PDU_OUT + 1) if (p, o) not in set(out.values())]
+            fits = [(p, o) for p, o in free if load(p) + self.load_w(ld) <= CAT.CIRCUIT_W]
+            out[ld] = (fits or free)[0]
+        assert all(load(p) <= CAT.CIRCUIT_W for p in pdus), [(p, load(p)) for p in pdus]
+        self.assumptions.append(
+            f"PDU outlets: the t0 loads keep their outlets ({', '.join(f'{k} {p}.O{o}' for k, (p, o) in pins.items())}: "
+            f"the event script switches those); the other {len(base) - len(pins)} loads are spread in load "
+            f"order over the free outlets, about {per} loads per PDU")
         return pdus, out
 
     def cable(self, **match):
@@ -595,23 +674,33 @@ class Bench:
         off = d.get("event_off", [])
         # devices that go down at t0 are switched at the PDU: nodes through an AC PoE injector, radios through
         # their own supply; every other node keeps its passive DC/PoE adaptor on the 48 V drawer
-        self.inj = OrderedDict((n, f"INJ-{n}") for n in nodes if n in off)
+        # node_poe (PoC 1, owner 2026-12-07): EVERY node is on its own AC PoE injector, which also carries its data on ETH1
+        # (data-in from its SW-DATA port); only the injectors of nodes in event_off sit on switched outlets
+        self.node_poe = bool(d.get("node_poe"))
+        self.inj = OrderedDict((n, f"INJ-{n}") for n in nodes if n in off or self.node_poe)
         self.psu = OrderedDict((k, f"PSU-{k.replace('IP50-', '')}") for k in self.ip50 if k in off)
-        self.dc_nodes = [n for n in nodes if n not in off]
+        self.dc_nodes = [n for n in nodes if n not in self.inj]
         self.adaptor = {n: f"PA-{i + 1:02d}" for i, n in enumerate(self.dc_nodes)}
-        self.n_adaptors = max(10, len(self.dc_nodes))
-        self.switched = [s[0] for s in d["servers"] if s[0] in off] + list(self.inj.values()) + list(self.psu.values())
+        self.n_adaptors = max(10, len(self.dc_nodes)) if self.dc_nodes else 0
+        self.switched = [s[0] for s in d["servers"] if s[0] in off] + [v for n, v in self.inj.items() if n in off] + \
+            list(self.psu.values())
+        self.inj_data = {n: v for n, v in self.inj.items() if self.node_poe and n not in d.get("no_data", [])}
+        # data switches (data_sw, PoC 1): two IP-50FX200 split by site; their -48 V feeds and earth bonds are below
+        self.data_sw = d.get("data_sw") or OrderedDict()
+        self.dcin_confirmed = bool(d.get("dcin_confirmed"))
         # AC -----------------------------------------------------------------------------------
         # one load per rectifier MODULE (RCP-1UI: one C14 inlet per module slot); 'DC-RECT:2' = module 2's inlet
         self.load_port = {f"{r}:{k}": f"{r}.ac{k}" for r, n in RECT_MODULES.items() for k in range(2, n + 1)}
         rects = [f"DC-RECT:{k}" if k > 1 else "DC-RECT" for k in range(1, RECT_MODULES["DC-RECT"] + 1)]
-        rack_loads = rects + ["SW-DATA", "SW-OOB", "GNSS-SPL"] + list(self.atts)
+        # (the IP-50FX data switches are -48 V DC units on DC-DIST2: no mains outlet)
+        rack_loads = rects + ([] if self.data_sw else ["SW-DATA"]) + ["SW-OOB", "GNSS-SPL"] + list(self.atts)
         if self.ip50:
             rack_loads[len(rects):len(rects)] = [f"DC-RECT2:{k}" if k > 1 else "DC-RECT2"
                                                  for k in range(1, RECT_MODULES["DC-RECT2"] + 1)]
         rack_loads += [f"AGENT-{s}" for s in d.get("agents", [])]
         self.rack_servers = [s[0] for s in d["servers"] if s[0] not in TABLE_SERVERS]
         rack_loads += [x for x in self.rack_servers if x not in self.switched] + [f"HOST-{h}" for h in d["hosts"]]
+        rack_loads += [v for v in self.inj.values() if v not in self.switched]    # node_poe: injectors on all through t0
         rack_loads += self.switched                         # event loads go on switched rack-PDU outlets
         # the Spider-box DCIN feeds (box fans + Pi) load DC-RECT: every box is fed while a DC-DIST breaker is spare
         self.n_dcin = len(d["boxes"]) if len(self.dc_nodes) < 10 else 0
@@ -626,8 +715,10 @@ class Bench:
                 self.add("AC", f"{pdu}.O{o}", f"{ld}.ac", "Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead", "1.8 m",
                          "agent PC power brick", pn="P014-006")
             elif ld in self.inj.values():
+                nd = next(n for n, v in self.inj.items() if v == ld)
                 self.add("AC", f"{pdu}.O{o}", f"{ld}.ac", "Eaton Tripp Lite P014-006 C14-C5 lead (injector inlet TBC)",
-                         "1.8 m", "switched off at t0 (outlet switching): the node loses power", pn="P014-006")
+                         "1.8 m", "switched off at t0 (outlet switching): the node loses power" if ld in self.switched else
+                         f"node {nd}'s PoE injector: stays ON through t0", pn="P014-006")
             elif ld in self.switched:
                 srv = ld.startswith("SRV-")
                 self.add("AC", f"{pdu}.O{o}", f"{ld}.ac", "Eaton Tripp Lite P004-010 C14-C13 lead", "3.05 m",
@@ -699,7 +790,7 @@ class Bench:
         # Spider-box DC terminal blocks (DCIN: box fans + Raspberry Pi, 48 V assumed, TBC at the step 'Spider boxes' hold
         # point): one spare DC-DIST breaker per box; with fewer spare breakers than boxes, the last boxes share the last
         # breaker (two runs in one breaker output terminal, twin ferrule). After the strap, so earlier DC IDs keep theirs
-        spare = list(range(len(self.dc_nodes) + 1, 11))
+        spare = list(range(d.get("dcin_cb0") or len(self.dc_nodes) + 1, 11))
         self.dcin = OrderedDict()
         for i, x in enumerate(d["boxes"]):
             if not spare:
@@ -714,10 +805,24 @@ class Bench:
                      f"{bx} box fans + Raspberry Pi: CB{cb} output (+48 V, red sleeve) to the DCIN + terminal, return to "
                      "its - terminal" + (f"; CB{cb} is shared with {', '.join(mates)} (both supply conductors in one twin "
                                          "ferrule)" if mates else "") +
-                     "; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi "
-                     "input; any other voltage or function: STOP, design change", pn="Belden 8461", metres=1.0,
+                     ("; DCIN feeds only the box fans and the Raspberry Pi (owner-confirmed): read the input voltage off "
+                      "the box label before landing (48 V assumed); any other voltage: STOP" if self.dcin_confirmed else
+                      "; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi "
+                      "input; any other voltage or function: STOP, design change"), pn="Belden 8461", metres=1.0,
                      dcin=bx, twin=bool(mates))
-        self.spare_breakers = [cb for cb in spare if cb not in {v[0] for v in self.dcin.values()}]
+        self.spare_breakers = [cb for cb in (range(1, 11) if self.node_poe else spare)
+                               if cb not in {v[0] for v in self.dcin.values()} and cb > len(self.dc_nodes)]
+        # data_sw (PoC 1): each IP-50FX takes -48 V on its A input from its own DC-DIST2 fuse (F7, F8 on bus B, after the
+        # radios); the B input stays unwired (single feed: both inputs would hang on the same rectifier and bus). The
+        # floating +48 V DC-DIST is not used: an earthed FX return would ground its + bus, which feeds the Spider DCIN
+        self.fx_fuse = OrderedDict()
+        for k in self.data_sw:
+            self.fx_fuse[k] = len(self.fuse) + len(self.fx_fuse) + 1
+            self.add("DC", f"DC-DIST2.F{self.fx_fuse[k]}", f"{k}.dcA", f"{FX_FEED}, ferrules at the fuse panel, ring lugs "
+                     "at the FX (FX DC input connector TBC)", "3 m",
+                     f"-48 V through a {FX_FUSE} fuse to {k}'s input A: fuse output (-48 V, blue sleeve) to the A input's "
+                     "-48 V terminal, RTN to its RTN terminal; input B not wired (single feed)", pn="DC 2x16AWG", metres=3.0,
+                     fx=k)
         # earth bonding: the rack frame to the lab earth bar, the -48 V return to the rack earth (positive ground), the
         # GNSS arrestor to the lab earth bar, and (IP-50 radios) every radio chassis: on the bench table to the table earth
         # bar, which is bonded to the rack earth; in the rack (mw_rack) straight to a stud of the rack earth bar beside its
@@ -745,8 +850,18 @@ class Bench:
             for i, k in enumerate(self.ip50):
                 self.add("PE", f"{k}.gnd", f"TABLE-EARTH.R{i + 1}", "green/yellow earth cable 2.5 mm2 (14 AWG) with ring "
                          "lugs", "1 m", "radio chassis ground screw to the table earth bar", pn="PE 2.5 mm2", metres=1.0)
+        for i, k in enumerate(self.data_sw):                # the IP-50FX frames (after the radios: their IDs stay)
+            self.add("PE", f"{k}.gnd", f"RACK-EARTH.D{i + 1}", "green/yellow earth cable 6 mm2 (10 AWG) with ring lugs",
+                     "1 m", f"{k} ground stud to its stud D{i + 1} on the rack earth bar (left rear post): the -48 V "
+                     "unit's frame bond", pn="PE 6 mm2", metres=1.0)
+        fx_of = {ep: (k, p) for k, v in self.data_sw.items() for p, ep in v["ports"].items()}
         for n in nodes:
-            if n in self.inj:
+            if n in self.inj_data:
+                k, p = fx_of[self.inj[n]]
+                self.add("POE", f"{self.inj[n]}.poe", f"{d['nodes'][n]['box']}.{n}.ETH1", "Panduit STP6X1MBU Cat6A S/FTP 1 m",
+                         "1 m", f"PoE + data from {self.inj[n]} (its data-in from {k}.{p}) to node {n} ETH1 (RJ-45 "
+                         "1/2.5/5/10G, PoE in); on through t0", pn="STP6X1MBU")
+            elif n in self.inj:
                 self.add("POE", f"{self.inj[n]}.poe", f"{d['nodes'][n]['box']}.{n}.ETH1", "Panduit STP6X1MBU Cat6A S/FTP 1 m",
                          "1 m", "PoE from the AC injector (power only); switched off at t0", pn="STP6X1MBU")
             else:
@@ -777,14 +892,18 @@ class Bench:
             if len(sts) > 1:
                 eps.append(("trunk", "10G", f"HOST-{h}.nic10g", DAC, "AXC763-10000S", "3 m",
                             "traffic host, one sub-interface per VLAN", "trunk " + ",".join(str(self.vlan(x)) for x in sts)))
-        one = [e for e in eps if e[1] == "1G"]
-        ten = [e for e in eps if e[1] == "10G"]
-        assert len(one) <= DATA_1G and len(one) + len(ten) <= DATA_PORTS, (len(one), len(ten))
         self.sw_port = OrderedDict()
-        for p, (site, speed, src, part, pn, length, note, v) in enumerate(one + ten, start=1):
-            self.sw_port[src] = (p, v, site, speed)
-            self.add("FIB", src, f"SW-DATA.P{p}", part, length, note, pn=pn, vlan=v, site=site, speed=speed)
-        self.n_agm_data = len(one)
+        self.fx_port = OrderedDict()                       # data_sw: {unit: {port: (endpoint port, vlan, site, speed)}}
+        if self.data_sw:
+            self._fx_data(eps)
+        else:
+            one = [e for e in eps if e[1] == "1G"]
+            ten = [e for e in eps if e[1] == "10G"]
+            assert len(one) <= DATA_1G and len(one) + len(ten) <= DATA_PORTS, (len(one), len(ten))
+            for p, (site, speed, src, part, pn, length, note, v) in enumerate(one + ten, start=1):
+                self.sw_port[src] = (p, v, site, speed)
+                self.add("FIB", src, f"SW-DATA.P{p}", part, length, note, pn=pn, vlan=v, site=site, speed=speed)
+            self.n_agm_data = len(one)
         # management: SW-OOB (lab equipment and the PCs' second NICs only; no node ports) ------------
         oob = []
         for site in d["sites"]:
@@ -807,6 +926,8 @@ class Bench:
         for pdu in self.pdus:
             oob.append((f"{pdu}.net", "PDU management, outlet switching", "STP6X2MBU", "2 m", "rack"))
         oob.append(("SPECAN.lan", "analyser", "STP6X3MBU", "3 m", "rack"))
+        for k in self.data_sw:                              # after the others, so every earlier E ID keeps its port
+            oob.append((f"{k}.mgmt", f"{k} management port (OcNOS, IP-50FX)", "STP6X2MBU", "2 m", "rack"))
         assert len(oob) <= OOB_RJ45 + OOB_SFP, len(oob)
         self.oob_port = OrderedDict()
         for q, (src, note, pn, length, grp) in enumerate(oob, start=1):
@@ -889,6 +1010,61 @@ class Bench:
                      f"hop {k}", pn="PEWCA1003")
         self.size, self.rows, self.total = rack_layout(self)
         self._size_rf()
+
+    def _fx_data(self, eps):
+        """data_sw (PoC 1, owner 2026-12-07): the data runs to the two IP-50FX200 per the design's port plans, Ethernet
+        only: Cat6A S/FTP to the RJ-45 ports (XT / MG / GE) and to a copper SFP (SFP cages), Netgear DACs on the 10G SFP+
+        (XS) ports. A node's data goes to its PoE injector's data-in (the injector puts PoE + data on its Q cable to ETH1);
+        an IP-50CX's from its P2 (Eth 1, RJ-45 1GbE). One cable per port, unit by unit in port order."""
+        d = self.d
+        fam = [f for f, _, _, _ in FX_PORTS]
+        site_of = {}
+        for site, speed, src, *_ in eps:
+            site_of[src] = site
+        for n, inj in self.inj_data.items():
+            site_of[f"{inj}.data"] = n
+        role = {sid: r for sid, r, st in d["servers"]}
+        want = {src for src in site_of if not src.endswith(".SFP+")}
+        got = set()
+        self.n_agm_data = 0
+        self.n_cu_sfp = 0
+        for unit, u in self.data_sw.items():
+            self.fx_port[unit] = OrderedDict()
+            plan = sorted(u["ports"].items(), key=lambda kv: (fam.index(re.match(r"^[A-Z]+", kv[0]).group(0)),
+                                                              int(re.sub(r"^[A-Z]+", "", kv[0]))))
+            for port, dev in plan:
+                f = re.match(r"^[A-Z]+", port).group(0)
+                src = f"{dev}.nic10g" if dev.startswith("HOST-") else f"{dev}.data"
+                assert src in site_of and src not in got, (unit, port, src)
+                got.add(src)
+                site = site_of[src]
+                assert site in u["sites"], (unit, port, site)
+                v = str(self.vlan(site))
+                node = next((n for n, x in self.inj_data.items() if x == dev), None)
+                speed = "10G" if f in ("XT", "XS") else ("2.5G" if node else "1G")
+                if f == "XS":
+                    part, pn, length = DAC, "AXC763-10000S", "3 m"
+                else:
+                    part = "Panduit STP6X2MBU Cat6A S/FTP 2 m" + (f" + {CU_SFP} in the FX SFP cage" if f == "SFP" else "")
+                    pn, length = "STP6X2MBU", "2 m"
+                    self.n_cu_sfp += f == "SFP"
+                if node:
+                    note = (f"node {node} data + in-band management, {'10GBASE-T' if speed == '10G' else '2.5GBASE-T'}: "
+                            f"{unit}.{port}" + (" (PoE OFF)" if f == "XT" else "") + f" to {dev} data-in; {dev} puts PoE "
+                            f"+ data on its Q cable to {node} ETH1")
+                elif dev in self.ip50:
+                    note = f"hop {self.ip50[dev][0]}: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management"
+                elif dev.startswith("AGENT-"):
+                    note = "MARL agent + site routing" + (" (copper SFP in the FX SFP cage)" if f == "SFP" else "")
+                elif dev.startswith("HOST-"):
+                    note = "traffic host (DAC: acceptance on the FX SFP+ TBC)"
+                else:
+                    note = f"{role.get(dev, dev)} (DAC: acceptance on the FX SFP+ TBC)"
+                self.fx_port[unit][port] = (src, v, site, speed)
+                self.sw_port[src] = (f"{unit}.{port}", v, site, speed)
+                self.add("FIB", src, f"{unit}.{port}", part, length, note, pn=pn, vlan=v, site=site, speed=speed, unit=unit,
+                         port=port)
+        assert got == want, (sorted(want - got), sorted(got - want))
 
     def _pad_links(self, T, tray):
         """if_pads: one cable per tile path and one fixed pad stack per tile path, screwed straight onto a Spider tile.
@@ -1043,6 +1219,14 @@ def rack_layout(b):
     units += [("GNSS-SPL", 1, "GNSS splitter 1x8 (if the boxes take GNSS)", "RMALDCBS1X8"),
              ("SW-DATA", 1, "Data switch, VLAN per site", "Netgear M4350-24F4V"),
              ("SW-OOB", 1, "Management switch (lab equipment)", "Netgear " + b.oob_model[0])]
+    if b.data_sw:
+        # two IP-50FX200 (data_sw): one in the old SW-DATA row, one in the free U above the IP-50 shelves ('top'), so every
+        # unit below keeps its U
+        fx = [(k, 1, f"Data switch {k[-1]} ({', '.join(v['sites'])}), VLAN per site",
+               f"{FX_MODEL} ({FX_PN}, Ceragon {FX_PDM}), -48 V") for k, v in b.data_sw.items()]
+        i = next(j for j, x in enumerate(units) if x[0] == "SW-DATA")
+        units[i:i + 1] = [x for x, (k, v) in zip(fx, b.data_sw.items()) if v.get("at") != "top"]
+        units[0:0] = [x for x, (k, v) in zip(fx, b.data_sw.items()) if v.get("at") == "top"]
     for sid in b.rack_servers:
         role = next(s[1] for s in d["servers"] if s[0] == sid)
         units.append((sid, SERVER_U.get(sid, 1), f"{sid}  ·  {role[:40]}", f"{SERVER_U.get(sid, 1)}U rack server (lab)"))
@@ -1072,8 +1256,11 @@ def rack_layout(b):
         units.append((sid, ATT_SHELF_U, "Attenuators " + " + ".join(f"{a} ({v[1]})" for a, v in grp),
                       f"{ATT_SHELF_U}U space, 1U shelf, {len(grp)} programmable attenuator box{'es' if len(grp) > 1 else ''} "
                       "(4 ch, dial)"))
-    units += [("PA-SHELF", 1, f"DC/PoE adaptors PA-01..PA-{b.n_adaptors:02d}" + "".join(f" + {v}" for v in b.inj.values()),
-               "Siklu EH-PoE-DC-Adaptor-10" + (" + AC PoE injector" if b.inj else "") + " on a shelf"),
+    units += [(("PA-SHELF", 1, f"PoE injectors, one per node ({len(b.inj)})",
+                f"{len(b.inj)} x Siklu {INJ_PN} (Ceragon VPSU102) on a 1U shelf: " + ", ".join(b.inj.values()))
+               if not b.dc_nodes else
+               ("PA-SHELF", 1, f"DC/PoE adaptors PA-01..PA-{b.n_adaptors:02d}" + "".join(f" + {v}" for v in b.inj.values()),
+               "Siklu EH-PoE-DC-Adaptor-10" + (" + AC PoE injector" if b.inj else "") + " on a shelf")),
               ("DC-DIST", 1, "DC distribution 48 V, 10 breakers", "Eaton DCD1M"),
               ("DC-RECT", 1, "DC rectifier shelf 48 V", "Mean Well RCP-1UI + 2 x RCP-1000-48")]
     if b.ip50:
@@ -1122,30 +1309,45 @@ def parts(b):
     add("Radios", "1", "'6*4 sector nodes - GTSTU022\\23'", "GTSTU022 / GTSTU023", "Siklu", "?",
         "not identified (TU boxes?); not used here", "to confirm with the lab")
     add("Radios", "-", "N367 node (inside the Spider boxes)", "MultiHaul TG N367 (MH-N367-CCP-PoE-MWB class)", "Siklu",
-        nn, "ETH1 power in, SFP+ 10G data; managed in-band; 48 W with PoE-Out off", "datasheet")
+        nn, ("ETH1 (RJ-45 1/2.5/5/10G, PoE in) carries power and data from the node's PoE injector; ETH2 and the SFP+ cage "
+             "unused; managed in-band; 48 W with PoE-Out off" if b.node_poe else
+             "ETH1 power in, SFP+ 10G data; managed in-band; 48 W with PoE-Out off"), "datasheet")
     if hops:
         add("Radios", "-", "IP-50CX compact dual-carrier radio (1/10/25GbE ports)", "Ceragon IP-50CX (band TBC)", "Ceragon",
-            2 * hops, f"{hops} conducted hops, -48 V; data on a 10GbE port" +
+            2 * hops, f"{hops} conducted hops, -48 V; data on " +
+            ("P2 (Eth 1, RJ-45 1GbE) on Cat6A" if b.data_sw else "a 10GbE port") +
             ("; the two radios of a hop lie flat on its rack shelf (IP50-SHELF-<hop>), about 6 kg each (estimate)"
              if b.mw_rack else ""), "on hand (8); band to confirm")
-    add("Power", "2", "DC/PoE adaptor, passive, bag of 10 ('DC\\POE for falcon')", "EH-PoE-DC-Adaptor-10", "Siklu",
-        f"1 bag ({ndc} wired, {b.n_adaptors - ndc} spare unwired)", "36-57 V DC in, RJ-45 to node ETH1 (power only)",
-        "likely")
+    if ndc:
+        add("Power", "2", "DC/PoE adaptor, passive, bag of 10 ('DC\\POE for falcon')", "EH-PoE-DC-Adaptor-10", "Siklu",
+            f"1 bag ({ndc} wired, {b.n_adaptors - ndc} spare unwired)", "36-57 V DC in, RJ-45 to node ETH1 (power only)",
+            "likely")
     add("Power", "5", "DC drawer: rectifier shelf 1U + 2 x 1 kW 48 V modules", "RCP-1UI + 2 x RCP-1000-48", "Mean Well", 1,
-        f"48 V bus, {48 * ndc} W for {ndc} nodes; one C14 inlet and cord per module ({RECT_MODULES['DC-RECT']} cords)",
+        (f"48 V bus, {48 * ndc} W for {ndc} nodes; " if ndc else
+         f"48 V bus for the {len(b.dcin)} Spider-box DCIN feeds only (box fans + Pi, about {len(b.dcin) * CAT.BOX_AUX_W} W; the "
+         "nodes are on PoE injectors); ") +
+        f"one C14 inlet and cord per module ({RECT_MODULES['DC-RECT']} cords)",
         "likely (shelf) / confirmed (modules)")
     dcin_cb = sorted({v[0] for v in b.dcin.values()})
     shared = [cb for cb in dcin_cb if sum(1 for v in b.dcin.values() if v[0] == cb) > 1]
     add("Power", "5", f"DC drawer: distribution, 10 breakers {BREAKER_A} A or less (18 AWG feeds)",
         f"DCD1M (suffix TBC; breakers {BREAKER_A} A max)", "Eaton", 1,
-        f"CB1-CB{ndc} one per adaptor" +
+        (f"CB1-CB{ndc} one per adaptor" if ndc else "no node feeds (the nodes are on PoE injectors)") +
         (f"; CB{dcin_cb[0]}-CB{dcin_cb[-1]} the Spider-box DCIN feeds (box fans / Pi)" +
          "".join(f"; {' and '.join(k for k, v in b.dcin.items() if v[0] == cb)} share CB{cb}" for cb in shared)
          if dcin_cb else "") +
         (f"; CB{b.spare_breakers[0]}-{b.spare_breakers[-1]} spare, OFF" if b.spare_breakers else "") +
-        f"; {BREAKER_A} A protects each 18 AWG run (node about 1 A); the 10 AWG bus link relies on the rectifier current "
-        "limit only (no main breaker counted on)", "likely")
-    if b.inj:
+        f"; {BREAKER_A} A protects each 18 AWG run (" + ("node about 1 A" if ndc else "a DCIN feed well under 1 A") +
+        "); the 10 AWG bus link relies on the rectifier current limit only (no main breaker counted on)", "likely")
+    if b.inj and b.node_poe:
+        sw_on = [v for v in b.inj.values() if v not in b.switched]
+        add("Power", "-", "AC PoE injector 60 W, 10G: PoE + data on node ETH1", f"{INJ_PN}-xx (plug per region; Ceragon "
+            "VPSU102 = -IL)", "Siklu", len(b.inj),
+            f"one per node: {', '.join(sw_on)} (data-in from its SW-DATA port, PoE + data out to ETH1; on PDU outlets that "
+            "stay ON through t0) and " + ", ".join(v for v in b.inj.values() if v in b.switched) +
+            " (power only, on a switched PDU outlet); 52 W to the node; 10GBASE-T / 2.5GBASE-T pass-through and the AC "
+            f"inlet TBC; {len(sw_on)} new for PoC 1 (the lab had 37 VPSU102 in stock)", "likely")
+    elif b.inj:
         add("Power", "-", "AC PoE injector 60 W, 10G (powers a node that is switched off at t0)",
             "AX-IN-10G-60W-AC-PoE-xx (plug per region)", "Siklu", len(b.inj),
             ", ".join(b.inj) + " on a switched PDU outlet; 52 W to the node, AC inlet TBC", "likely")
