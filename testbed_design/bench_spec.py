@@ -537,7 +537,7 @@ class Bench:
         def on(xs):
             return ", ".join(f"{x} ({self.outlet_of(x)})" for x in xs)
         e2e = [x for x in sw if x == "SRV-E2E"]
-        hub = list(self.inj.values()) + list(self.psu.values())
+        hub = [v for v in self.inj.values() if v in sw] + list(self.psu.values())
         rest = [x for x in sw if x not in e2e + hub]
         return ((f"switch {on(e2e)} ON first and wait for the E2E controller to come up; " if e2e else "") +
                 "disable ignition for the bridges again (" + ", ".join(v["tg"] for v in br.values()) + ") and read it "
@@ -774,11 +774,15 @@ class Bench:
                      "1 m", f"feeds node {nd}: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to "
                      "its - terminal", pn="Belden 8461", metres=1.0)
         self.fuse = OrderedDict()
+        # node_poe: the node feeds above are gone; the twin keeps every later DC run in the side lane it had with them
+        # (cable field 'lane_skip'), so the radio feeds and the DCIN runs keep their routes and cut lengths
+        skip = sum(1 for n in nodes if n not in off) if self.node_poe else 0
         if self.ip50:
             self.add("DC", "DC-RECT2.out", "DC-DIST2.bus", "DC bus link 2 x 10 AWG with ring lugs: RECT2 -V to DC-DIST2 "
                      "BAT A (-48 V), RECT2 +V to RTN", "0.3 m",
                      "-48 V bus; positive grounded by the green/yellow bond from the RTN bus to the rack earth bar; "
-                     "DC-DIST2 has no main breaker: " + bus_protection("DC-RECT2"), pn="bus link")
+                     "DC-DIST2 has no main breaker: " + bus_protection("DC-RECT2"), pn="bus link",
+                     **({"lane_skip": skip} if skip else {}))
             for k in self.ip50:
                 if k in self.psu:
                     self.add("DC", f"{self.psu[k]}.out", f"{k}.dc", "Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor "

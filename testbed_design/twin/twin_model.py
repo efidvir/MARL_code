@@ -207,8 +207,10 @@ class Scene:
             out.append(f"Servers that die at t0 ({', '.join(srv)}) run on ONE PSU: a second PSU is removed before the "
                        "server goes in the rack, so cutting its one switched outlet takes it down")
         dc = [r for r in ("DC-RECT", "DC-RECT2") if r == "DC-RECT" or b.ip50]
-        out.append(f"DCD1M breakers {BS.BREAKER_A} A or less (they protect the 18 AWG adaptor and DCIN runs; a node draws "
-                   "about 1 A); the 10 AWG bus links are protected by the rectifier current limit only: " +
+        out.append(f"DCD1M breakers {BS.BREAKER_A} A or less (" +
+                   ("they protect the 18 AWG DCIN runs; DC-DIST feeds no node" if b.node_poe else
+                    "they protect the 18 AWG adaptor and DCIN runs; a node draws about 1 A") +
+                   "); the 10 AWG bus links are protected by the rectifier current limit only: " +
                    "; ".join(f"{r} {BS.RECT_MODULES.get(r, 1)} x RCP-1000-48, about "
                              f"{BS.RECT_MODULES.get(r, 1) * C.RCP_MODULE_A:.0f} A" for r in dc) +
                    " (above 30 A: confirm the RCP shuts down on sustained overload, or fit a 30 A DC fuse at that "
@@ -216,17 +218,75 @@ class Scene:
         nb = len(d["boxes"])
         cbs = sorted({v[0] for v in b.dcin.values()})
         shared = [cb for cb in cbs if sum(1 for v in b.dcin.values() if v[0] == cb) > 1]
-        out.append(f"Spider box {self.dcin_word} (DCIN, rear) powers only the box fans and the Raspberry Pi, assumed 48 V "
-                   f"DC (TBC); the nodes are powered only through ETH1. The {nb} DCIN inputs are fed from DC-DIST "
-                   f"CB{cbs[0]}-CB{cbs[-1]}" + "".join(f" ({' and '.join(k for k, v in b.dcin.items() if v[0] == cb)} "
-                                                        f"share CB{cb}, twin ferrule)" for cb in shared) +
-                   " and closed first at power-up so the fans run before the nodes boot. Hold point in step "
-                   "{step:Spider boxes} (Spider boxes): confirm DCIN's voltage and function before any DCIN run is "
-                   "landed; any other voltage or function: STOP, design change")
+        if b.dcin_confirmed:
+            out.append(f"Spider box {self.dcin_word} (DCIN, rear) powers only the box fans and the Raspberry Pi (owner-"
+                       "confirmed, 2026-12-07); 48 V DC assumed, read off each box label at the DCIN check in step "
+                       "{step:Spider boxes} before any DCIN run is landed (any other voltage: STOP). The nodes are powered "
+                       f"only through ETH1, each from its own PoE injector. The {nb} DCIN inputs are fed from DC-DIST "
+                       f"CB{cbs[0]}-CB{cbs[-1]}" + "".join(f" ({' and '.join(k for k, v in b.dcin.items() if v[0] == cb)} "
+                                                            f"share CB{cb}, twin ferrule)" for cb in shared) +
+                       " and closed first at power-up so the fans run before the nodes boot")
+        else:
+            out.append(f"Spider box {self.dcin_word} (DCIN, rear) powers only the box fans and the Raspberry Pi, assumed 48 V "
+                       f"DC (TBC); the nodes are powered only through ETH1. The {nb} DCIN inputs are fed from DC-DIST "
+                       f"CB{cbs[0]}-CB{cbs[-1]}" + "".join(f" ({' and '.join(k for k, v in b.dcin.items() if v[0] == cb)} "
+                                                            f"share CB{cb}, twin ferrule)" for cb in shared) +
+                       " and closed first at power-up so the fans run before the nodes boot. Hold point in step "
+                       "{step:Spider boxes} (Spider boxes): confirm DCIN's voltage and function before any DCIN run is "
+                       "landed; any other voltage or function: STOP, design change")
+        if b.node_poe:
+            data_inj = [v for n, v in b.inj.items() if n in b.inj_data]
+            sp = {}
+            for c in b.cables:
+                if c["cls"] == "FIB" and c["a"].split(".")[0] in data_inj:
+                    sp.setdefault(c["speed"], []).append(c["a"].split(".")[0].replace("INJ-", ""))
+            out.append(f"Node power and data (owner, 2026-12-07): every node on its own Siklu {BS.INJ_PN} (Ceragon VPSU102, "
+                       "60 W, 10G) on PA-SHELF: data-in from the node's switch port (" +
+                       "; ".join(f"{k} for {', '.join(v)}" for k, v in sp.items()) + "), PoE + data on the Cat6A Q cable "
+                       "to ETH1 (N367 ETH1: RJ-45 1/2.5/5/10G, PoE in); the injector passing 10GBASE-T and 2.5GBASE-T is "
+                       "TBC. " + ", ".join(v for v in b.inj.values() if v in b.switched) + " stays power only on its "
+                       "switched outlet; the others sit on outlets that stay ON through t0. The passive EH-PoE-DC adaptors "
+                       f"and their DC feeds are not used (DC-DIST CB{b.spare_breakers[0]}-CB{b.spare_breakers[-1]} spare). "
+                       "Injector layout assumed: data-in, PoE-out and the AC inlet on one end (TBC); seven do not fit "
+                       "across the 254 mm shelf in one row (62.5 mm each), so the six data injectors lie in a rear row, "
+                       "ports to the rear, and the power-only one lies across in front, ports to the left. ETH2 and the "
+                       "node SFP+ cage stay empty (PoE-Out off)")
+        if b.data_sw:
+            us = {r["id"]: f"U{r['top']}" for r in b.rows if r["id"] in b.data_sw}
+            out.append(f"Data switches (owner, 2026-12-07): two {BS.FX_MODEL} ({BS.FX_PN}, Ceragon PDM {BS.FX_PDM}) "
+                       "instead of the Netgear M4350: " + "; ".join(f"{k} ({', '.join(v['sites'])}) at {us[k]}"
+                                                                    for k, v in b.data_sw.items()) +
+                       " (the free U above the IP-50 shelves, so every unit at U1-U40 keeps its place), split by site "
+                       "with no link between them (the sites meet only over the radio and TG links). Ethernet only: Cat6A "
+                       "S/FTP to the RJ-45 ports, one Ceragon SFP-GE-ELC copper SFP (ER-8003-0) for the endpoint on an SFP "
+                       "cage, Netgear AXC763 DACs on the 10G SFP+ ports (FX acceptance of Netgear-coded DACs TBC: else "
+                       "Ceragon-approved DACs). OcNOS L2, one access port per endpoint in its site VLAN, no IP interface on a "
+                       "site VLAN (inter-VLAN routing off: the agent PCs route); plain VLAN access ports without extra "
+                       "licences TBC. Port labels XT / MG / GE / SFP / XS are ours, front-panel names and positions TBC; "
+                       "front access assumed (every port, the -48 V inputs A / B and the ground stud on the front); 431.5 x "
+                       "44 x 250 mm, 4 kg: ears on the front posts, no rails; airflow direction TBC (SW-DATA-B sits "
+                       "directly over the top IP-50 shelf)")
+            fx_amp = BS.FX_MAX_A
+            nr = sum(1 for k in b.ip50 if k not in b.psu)
+            tw = nr * C.IP50_W + len(b.data_sw) * BS.FX_W
+            mw = nr * C.IP50_W + len(b.data_sw) * fx_amp * 48
+            out.append(f"IP-50FX power: -48 V DC on input A only, each from its own DC-DIST2 fuse (" +
+                       ", ".join(f"F{i} {k}" for k, i in b.fx_fuse.items()) + f"; {BS.FX_FUSE}, above the {fx_amp:g} A "
+                       f"datasheet maximum; the FX installation guide's value TBC) over {BS.FX_FEED}; input B unwired: "
+                       "both inputs would hang on the same rectifier module and bus, so a second feed adds only a fuse "
+                       "(mask the FX's feed-B alarm if it raises one, TBC). Not on the floating +48 V DC-DIST: if the FX "
+                       "ties its -48 V return to its frame, it would earth the + bus that also feeds the Spider DCIN "
+                       f"inputs, and DC-DIST's {BS.BREAKER_A} A breakers are under the FX maximum. On DC-DIST2 (positive "
+                       "ground) an FX return tied to its frame is harmless. DC-RECT2 load: "
+                       f"{nr} radios x {C.IP50_W} W + {len(b.data_sw)} x about {BS.FX_W} W (PoE off) = {tw} W of its "
+                       f"1000 W module ({tw / 10:.0f} %); {mw:.0f} W ({mw / 10:.0f} %) at the FX datasheet maximum (PoE "
+                       "on). PoE OFF on XT1-XT2: the XT cables go into the switch only after PoE is set OFF at power-up")
         out.append("Earthing: the rack frame is bonded to the lab earth bar (B001, 6 mm2 green/yellow)" +
                    ("; the -48 V system is positive grounded by bonding the DC-DIST2 RTN bus (= DC-RECT2 +V) to the rack "
-                    "earth bar; the +48 V node system (DC-RECT) stays floating" +
+                    "earth bar; the +48 V " + ("DCIN" if b.node_poe else "node") + " system (DC-RECT) stays floating" +
                     (f"; the switched supplies ({', '.join(b.psu.values())}) are isolated and float" if b.psu else "") +
+                    (f"; each IP-50FX frame is bonded (6 mm2) to its stud on RACK-EARTH (" +
+                     ", ".join(f"D{i + 1} {k}" for i, k in enumerate(b.data_sw)) + ")" if b.data_sw else "") +
                     "; the GNSS arrestor is bonded to the lab earth bar; every IP-50 chassis ground screw is bonded (2.5 mm2) "
                     "to its stud on the rack earth bar RACK-EARTH beside its shelf (no bench-table earth bar: the radios are "
                     "in the rack). RACK-EARTH is a vertical bar on the left rear post from U1 to the top IP-50 shelf (part "
@@ -261,6 +321,9 @@ class Scene:
                    "rack on the cable bridge (CABLE-BRIDGE, data only); the strip cord crosses the floor under a cable "
                    "protector, the only cable on the floor" for a in lay]
             # the 4-post IP-50 shelves take nuts at both post pairs; the shelves make the rack top-heavy
+            if b.data_sw:                   # the IP-50FX are short and light: ears only, no rails
+                lay = [a.replace("The Spider boxes, DC-RECT, DC-RECT2 and SW-DATA also run",
+                                 "The Spider boxes, DC-RECT and DC-RECT2 also run") for a in lay]
             lay = [a.replace("4 per front- or rear-mounted item (2 per ear), 2 per rear lacing bar",
                              "4 per front- or rear-mounted item (2 per ear), 8 per 4-post IP-50 shelf (front and rear "
                              "posts), 2 per rear lacing bar")
@@ -1452,9 +1515,11 @@ class Scene:
         self._pending = ends
         self._occ = {"power": set(), "data": set()}          # table cells near each bundle (keeps them apart)
         lanes = []
+        skip = {}                                           # bench field 'lane_skip': lanes kept free for removed runs
         for c, (a, z) in zip(b.cables, ends):
             key = str(c.get("bundle", c["id"]))
-            lane = lane_of.setdefault((c["cls"], key), len([k for k in lane_of if k[0] == c["cls"]]))
+            skip[c["cls"]] = skip.get(c["cls"], 0) + c.get("lane_skip", 0)
+            lane = lane_of.setdefault((c["cls"], key), len([k for k in lane_of if k[0] == c["cls"]]) + skip[c["cls"]])
             # IF bundles take the side lane nearer to both ends (one side for the whole bundle of 4 tiles)
             side = self.side_of.setdefault((c["cls"], key), "left" if (self.ports[a]["pos"][0] + self.ports[z]["pos"][0]) / 2
                                            < C.PANEL_W / 2 else "right")
@@ -1589,8 +1654,8 @@ class Scene:
               "convention: before landing a run, shrink a red (+48 V) or blue (-48 V) sleeve onto the SUPPLY conductor at "
               "both ends with the heat gun (breaker or fuse output, or supply terminal); the unsleeved conductor is the "
               "0 V return. Land each run at its breaker, fuse or supply end only and torque those terminals to the value "
-              "marked on them (DCD1M, N250110) with the torque screwdriver; leave the LOAD end (adaptor DC terminal, "
-              "{dcin_end}, radio DC plug) unlanded, tagged and taped with insulating tape: it is landed and "
+              "marked on them (DCD1M, N250110) with the torque screwdriver; leave the LOAD end ({load_ends}) "
+              "unlanded, tagged and taped with insulating tape: it is landed and "
               "torqued at the polarity check at power-up. {dcin}Rack runs go up the LEFT side of the rack as seen from "
               "the front (your right-hand side when you stand at the rear), on the rear lacing bars, 50 mm or more from "
               "coax and data. {table_dc}Bend radius 5 x the cable diameter or more; Velcro every 300 mm.",
@@ -1621,12 +1686,30 @@ class Scene:
         "AUX": "Operator station on the table: video and USB between BENCH-CTL, the monitor and the keyboard, on the table "
                "top around the monitor; keep them clear of the strip and the power lane.",
     }
+    # node_poe / data_sw (PoC 1): the Q cables carry PoE + data from the injectors; data is Ethernet only (no optics)
+    ROUTE_TEXT_NODE_POE = (
+        "Injector PoE-out RJ45 (PA-SHELF, rear) to the node ETH1 at the rack rear, down the LEFT side with the power "
+        "cables (seen from the front). WARNING: a Q cable carries PoE (about 55 V) with the node's data: it goes only "
+        "between an injector's PoE-out and a node's ETH1, never into a switch, PC, laptop or an injector's data-in; put a "
+        "yellow 'PoE 55 V - NODE ETH1 ONLY' flag next to the ID label at both ends. ETH2 and the node SFP+ cage stay "
+        "empty. Velcro to the lacing bars every 300 mm, no zip ties; Cat6A bend radius 4 x diameter (about 30 mm) or "
+        "more; coil slack on the lacing bar, never at the connector.")
+    ROUTE_TEXT_FX = (
+        "Data runs up the RIGHT side of the rack as seen from the front (your left-hand side at the rear), Ethernet only: "
+        "Cat6A S/FTP to the RJ-45 ports, DACs to the 10G SFP+ (XS) ports, no optics. Rear ports (the injectors' data-in "
+        "on PA-SHELF, the hosts' and servers' NICs) to their switch's front ({fx_us}): cross from the rear to the front on "
+        "the right side at the switch's U. {xt}{cu}{agents}{fib_table}Bend radius: DAC 50 mm or more, Cat6A 4 x diameter "
+        "(about 30 mm). Coil slack behind the cable manager, Velcro only.")
     SMA_TORQUE = ("torque every SMA to 8 in-lb (0.9 N m) with the SMA torque wrench while holding the jack with the "
                   "backing wrench")
 
     def route_text(self, cls, step_of=None):
         b = self.b
         t = self.ROUTE_TEXT[cls]
+        if cls == "POE" and b.node_poe:
+            t = self.ROUTE_TEXT_NODE_POE
+        if cls == "FIB" and b.data_sw:
+            t = self.ROUTE_TEXT_FX
         agents = bool(self.d.get("agents"))
         step_of = step_of or {}
         dcin = [c for c in self.cables if c["cls"] == "DC" and c["b"].endswith(".DCIN")]
@@ -1638,11 +1721,28 @@ class Scene:
         arr = self._cid(a="GNSS-ARR.gnd")
         lead = self._cid(a="GNSS-ANT")
         jmp = self._cid(a="GNSS-ARR.eqp")
+        fxf = [c for c in getattr(self, "cables", []) if c["cls"] == "DC" and c["b"].endswith(".dcA")]
+        xt = [c for c in getattr(self, "cables", []) if c["cls"] == "FIB" and re.search(r"\.XT\d$", c["b"])]
+        cu = [c for c in getattr(self, "cables", []) if c["cls"] == "FIB" and re.search(r"\.SFP\d+$", c["b"])]
+        dcin_end = (f"Spider DCIN plug ({self.dcin_plug.split(', ')[1]} 4-pole plug for the "
+                    f"{self.dcin_word.replace('4-pole ', '')}, "
+                    f"{self.dcin_plug.split(', ')[-1]})" if self.dcin_plug else "Spider DCIN terminal")
         fill = dict(
+            load_ends=(f"{dcin_end}, radio DC plug" + (", IP-50FX input A" if fxf else "") if b.node_poe else
+                       f"adaptor DC terminal, {dcin_end}, radio DC plug"),
+            fx_us=", ".join(f"{k} {self.dev[k]['u']}" for k in b.data_sw),
+            xt=(f"The XT cables ({', '.join(c['id'] for c in xt)}: the switches' 10G RJ-45 ports, which can source PoE) "
+                "are landed at the injector end only: their switch end stays unplugged, tagged, until PoE is set OFF on "
+                "XT1-XT2 at power-up. " if xt else ""),
+            cu=(f"{', '.join(c['b'] for c in cu)} ({', '.join(c['id'] for c in cu)}): push the copper SFP (SFP-GE-ELC) into "
+                "the cage first, then the Cat6A. " if cu else ""),
             table_dc=("The IP-50 feeds run from DC-DIST2's front fuse outputs along the front of its U to the LEFT side "
                       f"lane and up it to their shelf ({self.ip50_u()}): the front radio's feed in along the front of its "
                       "shelf to its DC input, the back radio's round the left side to the rear; each switched supply's lead "
-                      "stays on its shelf (front or rear face, as the CORE radio). No DC cable goes to the bench table. "
+                      "stays on its shelf (front or rear face, as the CORE radio). " +
+                      (f"The IP-50FX feeds ({', '.join(c['id'] for c in fxf)}) the same way: from their fuses up the LEFT "
+                       "side lane to their switch's U and in along its front to input A (input B stays unwired, its "
+                       "cover on). " if fxf else "") + "No DC cable goes to the bench table. "
                       if b.mw_rack else
                       ("The IP-50 feeds are the exception: from DC-DIST2's front fuse outputs they run along the front "
                        "of its U to the RIGHT side of the rack, back to about 640 mm behind the front rail and up to table "
@@ -1652,8 +1752,10 @@ class Scene:
                       " runs in the power lane along the back edge, 50 mm or more behind the data lane, and reaches its "
                       "radio through the row gap and the aisles, away from the data cables. " if b.ip50 else ""),
             dcin=(f"The Spider DCIN runs ({dcin[0]['id']}-{dcin[-1]['id']}, box fans / Pi) are landed at their breakers "
-                  "like the others; their box end stays unlanded until the hold point of step "
-                  f"{step_of.get('Spider boxes', '?')} has confirmed DCIN is a 48 V DC input" +
+                  "like the others; their box end stays unlanded until " +
+                  (f"the DCIN check of step {step_of.get('Spider boxes', '?')} has read 48 V DC on each box label"
+                   if b.dcin_confirmed else f"the hold point of step {step_of.get('Spider boxes', '?')} has confirmed "
+                   "DCIN is a 48 V DC input") +
                   (f" and its pin order: then each run goes into the screw terminals of its {self.dcin_plug.split(',')[0]} "
                    f"(the plug, not the {self.dcin_word}, takes the conductors)" if self.dcin_plug else "") + ". " + twin_txt
                   if dcin else ""),
@@ -1670,11 +1772,14 @@ class Scene:
                      f"{step_of.get('Servers and traffic hosts', '?')})." if any(x.startswith("SRV-") for x in b.switched)
                      else ""),
             what="Adaptor (or injector)" if b.inj else "Adaptor",
-            dcin_end=(f"Spider DCIN plug ({self.dcin_plug.split(', ')[1]} 4-pole plug for the "
-                      f"{self.dcin_word.replace('4-pole ', '')}, "
-                      f"{self.dcin_plug.split(', ')[-1]})" if self.dcin_plug else "Spider DCIN terminal"),
+            dcin_end=dcin_end,
             att_lan="the attenuator LAN ports are at the back of each box; " if b.atts else "",
-            fib_table=(f"The IP-50 radios' data runs start on their shelves ({self.ip50_u()}): the front radio's from its "
+            fib_table=(f"The IP-50 radios' data runs (Cat6A from P2, RJ-45) start on their shelves ({self.ip50_u()}): the "
+                       "front radio's from its front port along the front of its shelf to the RIGHT side, the back radio's "
+                       "from its rear port round the right side; both along the right side to their switch's U (down to "
+                       "SW-DATA-A, up to SW-DATA-B) and in at the front. No data cable goes to the bench table. "
+                       if b.mw_rack and b.data_sw else
+                       f"The IP-50 radios' data runs start on their shelves ({self.ip50_u()}): the front radio's from its "
                        "front port along the front of its shelf to the RIGHT side, the back radio's from its rear port round "
                        "the right side; both down the right side to SW-DATA's U and in at the front. No data cable goes to "
                        "the bench table. " if b.mw_rack else
@@ -1833,8 +1938,9 @@ class Scene:
         pe2 = cid(a="DC-DIST2.rtn")
         tbond = cid(a="TABLE-EARTH.bond")
         rbond = [c["id"] for c in self.cables if c["cls"] == "PE" and c["b"].startswith(("TABLE-EARTH.R", "RACK-EARTH.R"))]
-        # fitted first in the DC cable step: the -48 V system's own wiring and the radio earth bonds
-        self._dc_first = [x for x in [pe2, strap, tbond] + rbond if x]
+        dbond = [c["id"] for c in self.cables if c["cls"] == "PE" and c["b"].startswith("RACK-EARTH.D")]
+        # fitted first in the DC cable step: the -48 V system's own wiring and the radio (and data switch) earth bonds
+        self._dc_first = [x for x in [pe2, strap, tbond] + rbond + dbond if x]
         step("Mount the DC drawers", "Rectifier shelves and distribution panels above the PDUs, on the front posts "
              "(ears on 4 cage nuts + screws each); the two rectifier shelves also run on a pair of UNIRAILS1U rails, "
              "bolted to the front and rear posts with the rail kit's own M5 cage nuts and screws. " +
@@ -1871,13 +1977,13 @@ class Scene:
                  "fit across the shelf in one row (62.5 mm each). Label each with its node. Nothing is cabled or powered "
                  "yet.", ["PA-SHELF"] + pa, view="rear")
         else:
-          step("Adaptor shelf", f"Fit the 1U shelf at {u('PA-SHELF')} on the front posts (4 cage nuts). Positions are "
-             "measured from the left ear as seen from the FRONT (your right-hand ear when you stand at the rear). Rear "
-             "row, left to right: " + ", ".join(f"{k} ({'node ' + devs[k]['feeds'] if devs[k].get('feeds') else ''})"
-                                                for k in wired) +
-             (f"; front row, at the far right, unwired spares {spare[0]} to {spare[-1]}" if spare else "") +
-               f". RJ45 and DC terminals face the rear; every body {math.floor(self.min_gap('PA-SHELF'))} mm or more "
-               "from the next.", ["PA-SHELF"] + pa, view="rear")
+            step("Adaptor shelf", f"Fit the 1U shelf at {u('PA-SHELF')} on the front posts (4 cage nuts). Positions are "
+                 "measured from the left ear as seen from the FRONT (your right-hand ear when you stand at the rear). Rear "
+                 "row, left to right: " + ", ".join(f"{k} ({'node ' + devs[k]['feeds'] if devs[k].get('feeds') else ''})"
+                                                    for k in wired) +
+                 (f"; front row, at the far right, unwired spares {spare[0]} to {spare[-1]}" if spare else "") +
+                 f". RJ45 and DC terminals face the rear; every body {math.floor(self.min_gap('PA-SHELF'))} mm or more "
+                 "from the next.", ["PA-SHELF"] + pa, view="rear")
         shelves = by(lambda k: k.startswith("ATT-SHELF"))
         if shelves:                                    # none with fixed pads (if_pads): no attenuator step
             step("Programmable attenuators", "Fit one 1U vented shelf (front posts, 4 cage nuts) at the bottom of each 2U "
@@ -1986,7 +2092,16 @@ class Scene:
         sbs = by(lambda k: k.startswith("SB"))
         dcin = [c for c in self.cables if c["cls"] == "DC" and c["b"].endswith(".DCIN")]
         cbs = sorted({int(re.sub(r"\D", "", c["a"].split(".")[1])) for c in dcin})
-        hold = (f"Hold point before any DCIN run is landed at its box: confirm what the green {self.dcin_word.replace('green ', '')} "
+        hold = (f"DCIN check before any DCIN run is landed at its box: the green {self.dcin_word.replace('green ', '')} (DCIN) "
+                "on each box's rear feeds only the box fans and the Raspberry Pi (owner-confirmed); read its input voltage "
+                "off the box label" + (", and its pin order, polarity and pitch (the plug is in the parts list: "
+                                       f"{self.dcin_plug})" if self.dcin_plug else "") +
+                f". The design feeds it 48 V DC from DC-DIST CB{cbs[0]}-CB{cbs[-1]} ({dcin[0]['id']}-{dcin[-1]['id']}, " +
+                "; ".join(f"{c['b'].split('.')[0]} on {c['a'].split('.')[1].rstrip('b')}" for c in dcin) +
+                "), landed at power-up only; a label that says anything but 48 V DC: STOP, the DCIN runs stay unlanded. "
+                "The nodes are not on DCIN: each takes power and data on ETH1 from its PoE injector."
+                if dcin and b.dcin_confirmed else
+                f"Hold point before any DCIN run is landed at its box: confirm what the green {self.dcin_word.replace('green ', '')} "
                 "(DCIN) on each box's rear feeds" +
                 (", at what voltage, its pin order and polarity, and its pitch (the plug is in the parts list: "
                  f"{self.dcin_plug})" if self.dcin_plug else " and at what voltage") + ". The design assumes the box fans and the Raspberry "
@@ -2021,10 +2136,16 @@ class Scene:
         above = next((r["id"] for r in b.rows if r["top"] - r["n"] + 1 == cm["top"] + 1), "the top of the rack")
         below = next((r["id"] for r in b.rows if r["top"] == cm["top"] - cm["n"]), "")
         ag = bool(d.get("agents"))
+        fx_in = [k for k, v in b.data_sw.items() if v.get("at") != "top"]
+        fx_top = [k for k, v in b.data_sw.items() if v.get("at") == "top"]
+        sw_txt = (f"{' and '.join(fx_in)} at {', '.join(u(k) for k in fx_in)} on the front posts (ears on 4 cage nuts + "
+                  f"screws; {BS.FX_MODEL}, 250 mm deep, 4 kg: no rails), every port to the front (the IP-50FX that goes "
+                  f"above the IP-50 shelves, {', '.join(fx_top)}, has its own step after them)" if b.data_sw else
+                  f"SW-DATA at {u('SW-DATA')} on the front posts, ports to the front, on a pair of UNIRAILS1U rails (front "
+                  "and rear posts, kit M5 hardware; Netgear's RBS1830 fits 18-30 in rails only)")
         step("Switches, cable manager" + (", agent shelf" if ag else ""), f"Cable manager at {u('CM')} (front posts), "
-             f"between {above} above and {below} below; SW-DATA at {u('SW-DATA')} on the front posts, ports to the front, "
-             "on a pair of UNIRAILS1U rails (front and rear posts, kit M5 hardware; Netgear's RBS1830 fits 18-30 in rails "
-             f"only); SW-OOB at {u('SW-OOB')} on the REAR posts, ports to the rear; GNSS splitter at {u('GNSS-SPL')}, "
+             f"between {above} above and {below} below; {sw_txt}; "
+             f"SW-OOB at {u('SW-OOB')} on the REAR posts, ports to the rear; GNSS splitter at {u('GNSS-SPL')}, "
              "connectors to the rear"
              + (f"; agent PCs on their shelf at {u('AGENTS')}: back row with connectors to the rear, front row turned "
                 "round with connectors to the FRONT, so no connector faces another PC; each PC's power brick is Velcroed "
@@ -2035,13 +2156,23 @@ class Scene:
               "(the B radios go in from the rear) and take the holes of the shelf's rear brackets." if b.mw_rack else
               f". Then fit {nlace} lacing bars on the rear posts (2 cage nuts each), power on the left and data on the "
               "right as seen from the front."),
-             by(lambda k: k in ("CM", "SW-DATA", "SW-OOB", "GNSS-SPL", "AGENTS")) +
+             by(lambda k: k in ("CM", "SW-DATA", "SW-OOB", "GNSS-SPL", "AGENTS") or k in fx_in) +
              [k for k, v in devs.items() if v.get("parent") == "AGENTS"], view="front")
         if b.mw_rack:
             self.step_no["IP-50 shelves"] = self._ip50_shelf_step(step, devs, u)
             self.step_no["IP-50 conducted chains"] = self._ip50_chain_step(step, devs)
-        step("Blanking panels", "Blank every empty U (toolless panels, no cage nuts).", [k for k in devs if k.startswith("BLANK")],
-             view="front")
+        # data_sw: the unit above the IP-50 shelves goes in with the blanking panels, once the shelves are loaded
+        top_txt = "".join(
+            f"First {k} ({BS.FX_MODEL}, sites {', '.join(b.data_sw[k]['sites'])}) at {u(k)}, the free U directly above the "
+            f"IP-50 shelves ({self.ip50_u()}), so every unit below keeps its U: front posts (ears on 4 cage nuts + screws; "
+            f"250 mm deep, 4 kg: no rails), every port to the front; its underside is {devs[k]['pos'][1] / 1000:.2f} m up: "
+            "work from a step stool; nothing rests on a radio or a chain; nothing is cabled or powered yet. Then: "
+            for k in fx_top)
+        step(("Data switch " + ", ".join(fx_top) + ", blanking panels") if fx_top else "Blanking panels",
+             top_txt + "Blank every empty U (toolless panels, no cage nuts).",
+             fx_top + [k for k in devs if k.startswith("BLANK")], view="front")
+        for k in fx_top:
+            self.step_no[f"Data switch {k}"] = S[-1]["n"]
         table = [k for k, v in devs.items() if v["group"] == "table" and not v.get("parent")]
         stacked = [f"{k} on {v['stacked_on']}" for k, v in devs.items() if v.get("stacked_on")]
         T = C.TABLE
@@ -2092,8 +2223,9 @@ class Scene:
                  table + [k for k, v in devs.items() if v["group"] == "table" and v.get("parent") and
                           v["kind"] != "padstack"] + extra, view="table")
         # DC before AC: the DC is wired with no mains cord anywhere near a wall socket
-        groups = [("DC", "DC power", "rear"), ("POE", "PoE to the nodes", "rear"), ("AC", "AC mains", "rear"),
-                  ("FIB", "Data to SW-DATA", "rear"), ("ETH", "Management to SW-OOB", "rear"), ("GNSS", "GNSS", "rear"),
+        groups = [("DC", "DC power", "rear"), ("POE", "PoE + data to the nodes" if b.node_poe else "PoE to the nodes", "rear"),
+                  ("AC", "AC mains", "rear"),
+                  ("FIB", "Data to SW-DATA-A / SW-DATA-B" if b.data_sw else "Data to SW-DATA", "rear"), ("ETH", "Management to SW-OOB", "rear"), ("GNSS", "GNSS", "rear"),
                   ("AUX", "Operator station", "table")]
         arr = cid(a="GNSS-ARR.gnd")
         for cls, title, view in groups:
@@ -2115,6 +2247,10 @@ class Scene:
                                f"shelf (RACK-EARTH R1-R{len(rbond)}) with {rbond[0]}-{rbond[-1]} (2.5 mm2 green/yellow; ground "
                                "screw position TBC): the front radio's lead from its front face round the left side of the "
                                "rack to the rear, the back radio's straight across the rear; " if rbond and not tbond else "")
+                            + (f"bond each IP-50FX's ground stud (front, left) to its stud on the rack earth bar ("
+                               + ", ".join(f"{c['b'].split('.')[1]} {c['a'].split('.')[0]}" for c in self.cables
+                                           if c["id"] in dbond) + f") with {dbond[0]}-{dbond[-1]} (6 mm2 green/yellow) "
+                               "round the left side of the rack to the rear; " if dbond else "")
                             + "crimp the lugs with the ring-lug crimper, torque them with the torque wrench to the value "
                             "marked on each stud, and check every bond end to end with the multimeter (leads nulled, under 0.1 ohm). ")
                     title = "DC power and earth bonds" if any(self.cable_cls(x) == "PE" for x in first) else title
@@ -2471,13 +2607,14 @@ class Scene:
         swp = pairs(sw)
         home = sorted({o.split(".")[0] for o, _, _ in swp})
         stage("switches and bench controller",
-              (f"strip cord into {strip[0]['a']} and strip ON; " if strip else "") + "switch the SW-DATA / SW-OOB / "
-              "GNSS-SPL outlets ON at the front panel; wait for them to boot",
+              (f"strip cord into {strip[0]['a']} and strip ON; " if strip else "") + "switch the " +
+              " / ".join(sw) + " outlets ON at the front panel; wait for them to boot",
               (f"plug {strip[0]['id']} into {strip[0]['a']} and switch the strip ON: " + ", ".join(b.table_loads) + "; "
                if strip else "") + f"at {' and '.join(home)}'s own front panel (rack rear; there is no network yet) "
               f"switch ON {on_list(swp)}, then set the power-on state of these outlets to ON so management survives a "
               "mains dip; wait for the switches to boot; BENCH-CTL must reach every PDU and switch over SW-OOB before "
-              "the next stage", ["TABLE-STRIP"] + list(b.table_loads) + sw,
+              "the next stage" + (f" (the data switches {' and '.join(b.data_sw)} are -48 V units: they come up in the DC "
+                                  "stage)" if b.data_sw else ""), ["TABLE-STRIP"] + list(b.table_loads) + sw,
               ([strip[0]["a"]] if strip else []) + [o for o, _, _ in swp])
         atts = list(b.atts)
         ap = pairs(atts)
@@ -2501,9 +2638,12 @@ class Scene:
         pp = pairs(psu)
         bonds = [c["id"] for c in self.cables if c["cls"] == "PE"]
         cbs = [c for c in self.cables if c["cls"] == "DC" and c["a"].startswith("DC-DIST.CB")]
-        fs = [c for c in self.cables if c["cls"] == "DC" and c["a"].startswith("DC-DIST2.F")]
+        fs_all = [c for c in self.cables if c["cls"] == "DC" and c["a"].startswith("DC-DIST2.F")]
+        fxs = [c for c in fs_all if c["b"].split(".")[0] in b.data_sw]      # data_sw: the IP-50FX feeds
+        fs = [c for c in fs_all if c not in fxs]                            # the radio feeds (in last)
         positions = sorted({c["a"].split(".")[1].rstrip("b") for c in cbs}, key=lambda x: int(x[2:]))
         fpos = [c["a"].split(".")[1] for c in fs]
+        fpos_all = [c["a"].split(".")[1] for c in fs_all]
         earth_ref = ("then check the earth reference with COM on RACK-EARTH: DC-DIST2 RTN reads 0 V and DC-DIST2 bus A "
                      "reads -43 to -56 V" if "DC-DIST2" in self.dev else "")
         insul = ("with both rectifiers off, every CB open" + (" and every GMT fuse out" if fs else "") +
@@ -2525,21 +2665,33 @@ class Scene:
                  ("; a switched supply output reads about -48 V (-43 to -56 V)" if psu else "") +
                  "; any other sign or value: stop, open the breaker or pull the fuse and correct the run at its supply end")
         land = ("open the breaker (pull the fuse with the fuse puller) again, then land the red / blue-sleeved conductor "
-                "on the load's + terminal (PA adaptor, Spider DCIN" + (" plug" if self.dcin_plug else "") + ") or -48 V "
-                "pin (radio) and the unsleeved conductor on the other, torque adaptor and DCIN " +
-                ("plug terminals" if self.dcin_plug else "terminals") + " to the value marked on them" +
+                "on the load's + terminal (" + ("" if b.node_poe else "PA adaptor, ") + "Spider DCIN" +
+                (" plug" if self.dcin_plug else "") + ") or -48 V " +
+                ("terminal (radio pin, IP-50FX input A)" if fxs else "pin (radio)") +
+                " and the unsleeved conductor on the other, torque " + ("" if b.node_poe else "adaptor and ") + "DCIN " +
+                ("plug terminals" if self.dcin_plug else "terminals") + (" and the FX input A terminals" if fxs else "") +
+                " to the value marked on them" +
                 (f", push each DCIN plug into its {self.dcin_word} and tighten its flange screws" if self.dcin_plug
                  else "") + ", and for a radio mate the DC connector")
+        xt = [c for c in self.cables if c["cls"] == "FIB" and re.search(r"\.XT\d$", c["b"])]
+        fx_up = ("; then the data switches: insert " + ", ".join(f"{c['a'].split('.')[1]} ({c['b'].split('.')[0]})"
+                                                               for c in fxs) +
+                 " for good and wait for both IP-50FX to boot; from BENCH-CTL over SW-OOB (their MGMT ports) set PoE OFF "
+                 "on XT1-XT2 of both and read it back, and only then plug the XT cables (" +
+                 ", ".join(c["id"] for c in xt) + ") into their switch ports; load the site VLANs (access ports per the "
+                 "port plans, no IP interface on a site VLAN, inter-VLAN routing off) and check that every planned port is "
+                 "in its VLAN; the injectors are still unpowered" if fxs else "")
         stage("DC rectifiers", "earth bonds checked; outlets ON; meter each breaker / fuse output at its free load end "
-                               "before landing the load",
+                               "before landing the load" + ("; data-switch fuses in and PoE OFF on XT" if fxs else ""),
               f"with the rectifiers still off, check every earth bond end to end with the meter on ohms (leads nulled), under 0.1 ohm "
               f"({rng(bonds)}); {insul}; switch ON {on_list(rp)}; close the DCD1M main / input breaker if fitted, with every CB "
               "still open, and meter the DC-DIST bus: + bus to return +43 to +56 V" + (f"; {earth_ref}" if earth_ref else "")
               + "; then one position "
-              f"at a time ({' and '.join(x for x in (rng(positions) if positions else '', rng(fpos) if fpos else '') if x)}"
+              f"at a time ({' and '.join(x for x in (rng(positions) if positions else '', rng(fpos_all) if fpos_all else '') if x)}"
               f"): close the breaker (or insert the fuse), {meter}; {land}" + shared_txt +
               (f"; the same for the switched supplies {on_list(pp)}: outlet ON, measure at the free radio end, outlet "
-               "OFF, then land it and mate the radio's DC connector" if psu else ""), rect + psu, [o for o, _, _ in rp + pp])
+               "OFF, then land it and mate the radio's DC connector" if psu else "") + fx_up,
+              rect + psu + [c["b"].split(".")[0] for c in fxs], [o for o, _, _ in rp + pp] + [c["a"] for c in fxs])
         ip = pairs(list(b.inj.values()))
         boxes = [x["id"] for x in d["boxes"]]
         fans = [c for c in cbs if c["b"].endswith(".DCIN")]
@@ -2583,23 +2735,35 @@ class Scene:
         tight = [s_["supply"] for s_ in self.power_budget() if s_["total_w"] > 0.9 * s_["limit_w"]]
         # fixed pads (if_pads): a bridge has no RF way down, so its ignition is disabled before any node boots
         bridges = list(b.bridges)
-        ign = ("before closing any breaker, " + BS.bridge_hold_text(b.bridges).replace("(SRV-E2E)", "(SRV-E2E, up since "
+        ign = (("before any node is powered, " if b.node_poe else "before closing any breaker, ") +
+               BS.bridge_hold_text(b.bridges).replace("(SRV-E2E)", "(SRV-E2E, up since "
                "the last stage)") + ", so they stay down until MARL engages them after t0 (node level, from the A-end "
                "agent PC: event procedure); " if bridges else "")
-        stage("nodes", (f"bridge ignition disabled on SRV-E2E before any breaker ({' / '.join(bridges)}); " if bridges else "") +
-              (f"close {rng(fan_cb)} (box fans) first and check every fan runs; then " if fan_cb else "") +
-              f"{rng(node_cb)} one at a time" + (f"; {' + '.join(b.inj.values())} outlet ON" if b.inj else "") +
+        if b.node_poe:                               # every node on its injector: injector outlets, no node breakers
+            node_do = ("injector outlets ON one at a time" if not fan_cb else
+                       "then the injector outlets ON one at a time")
+            node_on = (f"switch ON the injector outlets one at a time: "
+                       f"{', '.join(f'{o} ({lab}, node {n})' for (o, lab, _), n in zip(ip, b.inj))}; each node takes "
+                       "power and data on its ETH1")
+        else:
+            node_do = f"{rng(node_cb)} one at a time" + (f"; {' + '.join(b.inj.values())} outlet ON" if b.inj else "")
+            node_on = ("close DC-DIST " + ", ".join(f"{c['a'].split('.')[1]} ({c['b'].split('.')[0]}, node "
+                                                   f"{self.dev[c['b'].split('.')[0]].get('feeds', '?')})" for c in nodes) +
+                       " one at a time" + (f"; switch ON {', '.join(f'{o} ({lab}, node {n})' for (o, lab, _), n in zip(ip, b.inj))}"
+                                           if b.inj else ""))
+        stage("nodes", (f"bridge ignition disabled on SRV-E2E before any {'node boots' if b.node_poe else 'breaker'} "
+                        f"({' / '.join(bridges)}); " if bridges else "") +
+              (f"close {rng(fan_cb)} (box fans) first and check every fan runs; " + ("" if b.node_poe else "then ")
+               if fan_cb else "") + node_do +
               ("; then the port check" if b.if_pads else ""),
               ign +
               (f"close DC-DIST {fan_txt} one at a time and check that each box's fans run within 1 min (if not: open "
                "that breaker, leave the nodes of every box it feeds off and find out why); then " if fan_cb else "") +
-              "close DC-DIST " + ", ".join(f"{c['a'].split('.')[1]} ({c['b'].split('.')[0]}, node "
-                                          f"{self.dev[c['b'].split('.')[0]].get('feeds', '?')})" for c in nodes) +
-              " one at a time" + (f"; switch ON {', '.join(f'{o} ({lab}, node {n})' for (o, lab, _), n in zip(ip, b.inj))}"
-                                  if b.inj else "") +
+              node_on +
               "; if a box's fans stop while its nodes boot, power that box down: " +
               "; ".join(down) + "; wait for every node to join the E2E controller; " +
-              (f"the bridges {', '.join(bridges)} stay down (ignition disabled before the first breaker): check on the "
+              (f"the bridges {', '.join(bridges)} stay down (ignition disabled before the first " +
+               ("node" if b.node_poe else "breaker") + "): check on the "
                "E2E controller that they are not ignited and that every other link comes up on its fixed pads; "
                if bridges else "") + cur +
               (f" ({', '.join(tight)} is within 10 % of its limit on the estimates: read it first)" if tight else "") +
@@ -2690,12 +2854,14 @@ class Scene:
         rack_ip = self.b.mw_rack                       # IP-50 radios in the rack: bonded to the rack bar, no table bar
         want = ["RACK-EARTH.E1", "GNSS-ARR.gnd"] + (["DC-DIST2.rtn"] + ([] if rack_ip else ["TABLE-EARTH.bond"])
                                                      if self.b.ip50 else []) + \
-            [f"{k}.gnd" for k in self.b.ip50]
+            [f"{k}.gnd" for k in self.b.ip50] + [f"{k}.gnd" for k in self.b.data_sw]
         miss = [p for p in want if not any(c["cls"] == "PE" and p in (c["a"], c["b"]) for c in self.cables)]
         ch.append(dict(name="Every earth bond is in the schedule (rack, -48 V RTN, GNSS arrestor, " +
-                       ("each radio to the rack bar)" if rack_ip else "table bar, each radio)"),
+                       ("each radio" + (" and data switch" if self.b.data_sw else "") + " to the rack bar)" if rack_ip
+                        else "table bar, each radio)"),
                        ok=not miss, detail=", ".join(miss) or f"{sum(1 for c in self.cables if c['cls'] == 'PE')} PE bonds"))
         ch += self._cable_checks(used)
+        ch += self._data_sw_check(used)
         ch += self._ip50_shelf_check()
         ch += self._arm_fit_check()
         ch += self._power_budget_check()
@@ -2847,6 +3013,46 @@ class Scene:
                 dict(name=f"Pad stacks: at most {BS.PAD_MAX} available BW-S values, within 1 dB of the A7 target", ok=not val,
                      detail="; ".join(val) or "; ".join(f"{k} {v['target']:g} -> {v['text']} = {v['db']} dB"
                                                          for k, v in b.pad_links.items()) or "no IF pads")]
+
+    def _data_sw_check(self, used):
+        """data_sw (PoC 1): Ethernet only (no optics), each switch serves only its own sites' VLANs, no link between the
+        switches, every node's data through its injector, PoE-capable XT ports to injectors only, each switch fed -48 V on
+        input A from a DC-DIST2 fuse, bonded to the rack bar and managed from SW-OOB."""
+        b = self.b
+        if not b.data_sw:
+            return []
+        bad = []
+        fib = [c for c in self.cables if c["cls"] == "FIB"]
+        for c in fib:
+            unit = c["b"].split(".")[0]
+            if not (c["pn"].startswith("STP6X") or c["pn"].startswith("AXC76")):
+                bad.append(f"{c['id']}: {c['pn']} is not Cat6A / DAC")
+            site = next((x["site"] for x in b.cables if x["id"] == c["id"]), None)
+            if site not in b.data_sw[unit]["sites"]:
+                bad.append(f"{c['id']}: site {site} on {unit}")
+            if c["a"].split(".")[0] in b.data_sw:
+                bad.append(f"{c['id']}: a link between the switches")
+            if re.search(r"\.XT\d$", c["b"]) and not c["a"].startswith("INJ-"):
+                bad.append(f"{c['id']}: a PoE-capable XT port to {c['a']}")
+        for n, inj in b.inj_data.items():
+            box = self.d["nodes"][n]["box"]
+            if not any(c["a"] == f"{inj}.poe" and c["b"] == f"{box}.{n}.ETH1" for c in self.cables):
+                bad.append(f"node {n}: no PoE + data cable from {inj}")
+            if not any(c["a"] == f"{inj}.data" for c in fib):
+                bad.append(f"node {n}: {inj} has no data-in from a switch")
+            if f"{box}.{n}.SFP+" in used or f"{box}.{n}.ETH2" in used:
+                bad.append(f"node {n}: SFP+ / ETH2 cabled")
+        for k in b.data_sw:
+            if not any(c["cls"] == "DC" and c["b"] == f"{k}.dcA" and c["a"].startswith("DC-DIST2.F") for c in self.cables):
+                bad.append(f"{k}: no -48 V feed from DC-DIST2 on input A")
+            if not any(c["cls"] == "ETH" and c["a"] == f"{k}.mgmt" and c["b"].startswith("SW-OOB.") for c in self.cables):
+                bad.append(f"{k}: management port not on SW-OOB")
+        n_ = {k: sum(1 for c in fib if c["b"].startswith(k + ".")) for k in b.data_sw}
+        return [dict(name="Data switches: Ethernet only (Cat6A / DAC), each serves only its sites, no link between them, "
+                          "every node's data through its injector, XT (PoE) ports to injectors only, -48 V on input A from "
+                          "DC-DIST2, management on SW-OOB", ok=not bad,
+                     detail="; ".join(bad) or "; ".join(f"{k} {v} of {BS.FX_TRAFFIC} traffic ports" for k, v in n_.items()) +
+                     f"; {len(b.inj_data)} nodes on PoE + data injectors")]
 
     def _ip50_shelf_check(self):
         """mw_rack: each hop's chain fits its slot: the radios (and the switched supply) on the platform, the pad stacks
@@ -3130,7 +3336,10 @@ class Scene:
         return text.replace("{if_slack}", self.if_slack())
 
     def to_json(self):
-        legend = [dict(cls=k, color=C.CABLE[k], name=C.CABLE_NAME[k], n=sum(1 for c in self.cables if c["cls"] == k))
+        names = dict(C.CABLE_NAME)
+        if self.b.data_sw:                               # PoC 1: Ethernet data on two IP-50FX, nodes on PoE + data
+            names.update(FIB="data to SW-DATA-A / SW-DATA-B (Cat6A / DAC)", POE="PoE + data to node ETH1")
+        legend = [dict(cls=k, color=C.CABLE[k], name=names[k], n=sum(1 for c in self.cables if c["cls"] == k))
                   for k in C.CABLE]
         assumed = [self.fill(a) for a in self.assumed + [a for a in self.b.assumptions if a not in self.assumed]]
         return dict(meta=dict(poc=self.d["poc"], name=self.d["name"], drawing=self.d["drawing"], event=self.d.get("event"),

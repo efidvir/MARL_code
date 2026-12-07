@@ -4,54 +4,55 @@ A002,AC,WALL.S2 (lab wall socket IEC 60309 16 A),PDU-B.inlet,PDU cord (IEC 60309
 A003,AC,WALL.S3 (lab wall socket IEC 60309 16 A),PDU-C.inlet,PDU cord (IEC 60309 16 A plug),fixed,,"PDU's own cord: route it, but leave the plug OUT of the wall until power-up"
 A004,AC,PDU-A.O1,DC-RECT.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,rectifier module 1 of 2 (one cord per module)
 A005,AC,PDU-A.O2,DC-RECT2.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,rectifier module 1 of 1 (one cord per module)
-A006,AC,PDU-A.O3,SW-DATA.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (2307 mm)
-A007,AC,PDU-A.O4,SW-OOB.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1758 mm)
-A008,AC,PDU-A.O5,GNSS-SPL.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (2575 mm)
-A009,AC,PDU-A.O6,AGENT-W1.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1944 mm)
-A010,AC,PDU-A.O7,AGENT-W2.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (2146 mm)
-A011,AC,PDU-A.O8,AGENT-E1.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (2348 mm)
-A012,AC,PDU-B.O1,AGENT-E2.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m,1.83 m,,agent PC power brick
-A013,AC,PDU-B.O2,AGENT-S.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1723 mm)
-A014,AC,PDU-B.O3,AGENT-N.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1917 mm)
-A015,AC,PDU-B.O4,HOST-W1.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1934 mm)
-A016,AC,PDU-B.O5,HOST-W2.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1934 mm)
-A017,AC,PDU-B.O6,HOST-E1.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1885 mm)
-A018,AC,PDU-B.O7,HOST-E2.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1885 mm)
-A019,AC,PDU-B.O8,HOST-S.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1836 mm)
-A020,AC,PDU-C.O1,HOST-N.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
-A021,AC,PDU-C.O2,SRV-E2E.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,"switched off at t0 (outlet switching); one PSU only: if the server has two, REMOVE PSU 2 before it goes in the rack (only this outlet is switched at t0)"
-A022,AC,PDU-C.O3,SRV-DPIR.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,"switched off at t0 (outlet switching); one PSU only: if the server has two, REMOVE PSU 2 before it goes in the rack (only this outlet is switched at t0)"
-A023,AC,PDU-C.O4,INJ-HUB.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m (injector inlet TBC),1.83 m,,switched off at t0 (outlet switching): the node loses power
-A024,AC,PDU-C.O5,PSU-W1-CORE@CORE.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,switched off at t0 (outlet switching)
-A025,AC,PDU-C.O6,PSU-CORE-E1@CORE.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,switched off at t0 (outlet switching)
-A026,AC,TABLE-STRIP.O1,BENCH-CTL.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
-A027,AC,TABLE-STRIP.O2,MONITOR.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
-A028,AC,TABLE-STRIP.O3,SPECAN.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
-A029,AC,PDU-B.O9,DC-RECT.ac2,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,rectifier module 2 of 2 (one cord per module)
-A030,AC,WALL.S4 (lab wall socket IEC 60309 16 A),TABLE-STRIP.inlet,"CORD-60309-C19-3M power cord IEC 60309 16 A (2P+E) plug to IEC C19, 3 m (part TBC)",3 m,,bench strip supply on its own wall socket (not a PDU outlet): BENCH-CTL stays powered through t0; leave the plug OUT of the wall until power-up
+A006,AC,PDU-A.O3,SW-OOB.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1762 mm)
+A007,AC,PDU-A.O4,GNSS-SPL.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (2531 mm)
+A008,AC,PDU-A.O5,AGENT-W1.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1940 mm)
+A009,AC,PDU-A.O6,AGENT-W2.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (2094 mm)
+A010,AC,PDU-A.O7,AGENT-E1.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (2296 mm)
+A011,AC,PDU-A.O8,AGENT-E2.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1729 mm)
+A012,AC,PDU-A.O9,AGENT-S.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1923 mm)
+A013,AC,PDU-B.O1,AGENT-N.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m,3.05 m,,agent PC power brick; length from the twin route (1843 mm)
+A014,AC,PDU-B.O2,HOST-W1.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1860 mm)
+A015,AC,PDU-B.O3,HOST-W2.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1860 mm)
+A016,AC,PDU-B.O4,HOST-E1.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1859 mm)
+A017,AC,PDU-B.O5,HOST-E2.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1811 mm)
+A018,AC,PDU-B.O6,HOST-S.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1810 mm)
+A019,AC,PDU-B.O7,HOST-N.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,length from the twin route (1762 mm)
+A020,AC,PDU-B.O8,INJ-W1.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m (injector inlet TBC),1.83 m,,node W1's PoE injector: stays ON through t0
+A021,AC,PDU-B.O9,INJ-W2.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m (injector inlet TBC),1.83 m,,node W2's PoE injector: stays ON through t0
+A022,AC,PDU-C.O1,INJ-S.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m (injector inlet TBC),1.83 m,,node S's PoE injector: stays ON through t0
+A023,AC,PDU-C.O2,SRV-E2E.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,"switched off at t0 (outlet switching); one PSU only: if the server has two, REMOVE PSU 2 before it goes in the rack (only this outlet is switched at t0)"
+A024,AC,PDU-C.O3,SRV-DPIR.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,"switched off at t0 (outlet switching); one PSU only: if the server has two, REMOVE PSU 2 before it goes in the rack (only this outlet is switched at t0)"
+A025,AC,PDU-C.O4,INJ-HUB.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m (injector inlet TBC),1.83 m,,switched off at t0 (outlet switching): the node loses power
+A026,AC,PDU-C.O5,PSU-W1-CORE@CORE.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,switched off at t0 (outlet switching)
+A027,AC,PDU-C.O6,PSU-CORE-E1@CORE.ac,Eaton Tripp Lite P004-010 C14-C13 lead 3.05 m,3.05 m,,switched off at t0 (outlet switching)
+A028,AC,PDU-C.O7,INJ-N.ac,Eaton Tripp Lite P014-006 C14-C5 'Mickey' lead 1.83 m (injector inlet TBC),1.83 m,,node N's PoE injector: stays ON through t0
+A029,AC,PDU-C.O8,INJ-E1.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m (injector inlet TBC),3.05 m,,node E1's PoE injector: stays ON through t0; length from the twin route (1728 mm)
+A030,AC,PDU-C.O9,INJ-E2.ac,Eaton Tripp Lite P014-010 C14-C5 lead 3.05 m (injector inlet TBC),3.05 m,,node E2's PoE injector: stays ON through t0; length from the twin route (1844 mm)
+A031,AC,TABLE-STRIP.O1,BENCH-CTL.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
+A032,AC,TABLE-STRIP.O2,MONITOR.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
+A033,AC,TABLE-STRIP.O3,SPECAN.ac,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,
+A034,AC,PDU-B.O10,DC-RECT.ac2,Eaton Tripp Lite P004-006 C14-C13 lead 1.83 m,1.83 m,,rectifier module 2 of 2 (one cord per module)
+A035,AC,WALL.S4 (lab wall socket IEC 60309 16 A),TABLE-STRIP.inlet,"CORD-60309-C19-3M power cord IEC 60309 16 A (2P+E) plug to IEC C19, 3 m (part TBC)",3 m,,bench strip supply on its own wall socket (not a PDU outlet): BENCH-CTL stays powered through t0; leave the plug OUT of the wall until power-up
 X001,AUX,BENCH-CTL.video,MONITOR.in,DisplayPort / HDMI cable 1.8 m (part TBC),1.8 m,,operator station
 X002,AUX,KBD.usb,BENCH-CTL.usb,USB keyboard + mouse (cables attached),1.5 m,,operator station
 D001,DC,DC-RECT.bus,DC-DIST.bus,"DC bus link 2 x 10 AWG with ring lugs: RECT +V to DIST + bus, RECT -V to DIST return",1.25 m (cut),,"+48 V bus, output floating (not earthed); bus link protected by the rectifier current limit only (2 x RCP-1000-48, about 44 A into 2 x 10 AWG: confirm the RCP shuts down on sustained overload, or fit a 30 A DC fuse at each rectifier output)"
-D002,DC,DC-DIST.CB1,PA-01.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0.5 m (cut),,"feeds node W1: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
-D003,DC,DC-DIST.CB2,PA-02.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0.5 m (cut),,"feeds node W2: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
-D004,DC,DC-DIST.CB3,PA-03.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0.75 m (cut),,"feeds node S: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
-D005,DC,DC-DIST.CB4,PA-04.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0.75 m (cut),,"feeds node N: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
-D006,DC,DC-DIST.CB5,PA-05.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,0.75 m (cut),,"feeds node E1: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
-D007,DC,DC-DIST.CB6,PA-06.dc,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1 m (cut),,"feeds node E2: breaker output (+48 V, red sleeve) to the adaptor + terminal, return to its - terminal"
-D008,DC,DC-RECT2.out,DC-DIST2.bus,"DC bus link 2 x 10 AWG with ring lugs: RECT2 -V to DC-DIST2 BAT A (-48 V), RECT2 +V to RTN",1.25 m (cut),,"-48 V bus; positive grounded by the green/yellow bond from the RTN bus to the rack earth bar; DC-DIST2 has no main breaker: bus link protected by the rectifier current limit only (1 x RCP-1000-48, about 22 A into 2 x 10 AWG, within the 10 AWG rating)"
-D009,DC,DC-DIST2.F1,IP50-W1-CORE@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D010,DC,PSU-W1-CORE@CORE.out,IP50-W1-CORE@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),0.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
-D011,DC,PSU-CORE-E1@CORE.out,IP50-CORE-E1@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),0.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
-D012,DC,DC-DIST2.F2,IP50-CORE-E1@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D013,DC,DC-DIST2.F3,IP50-W1-W2@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2.25 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D014,DC,DC-DIST2.F4,IP50-W1-W2@W2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D015,DC,DC-DIST2.F5,IP50-E1-E2@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2.5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D016,DC,DC-DIST2.F6,IP50-E1-E2@E2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3.5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
-D017,DC,DC-DIST2.strapA,DC-DIST2.busB,"DC-DIST2 bus A to bus B strap (-48 V and RTN), 2 x 10 AWG with ring lugs",0.5 m (cut),,feeds bus B (fuses F6-F10) from bus A; omit if the panel ships strapped
-D018,DC,DC-DIST.CB7,SB1.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB1 box fans + Raspberry Pi: CB7 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi input; any other voltage or function: STOP, design change"
-D019,DC,DC-DIST.CB8,SB2.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.5 m (cut),,"SB2 box fans + Raspberry Pi: CB8 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi input; any other voltage or function: STOP, design change"
-D020,DC,DC-DIST.CB9,SB3.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB3 box fans + Raspberry Pi: CB9 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi input; any other voltage or function: STOP, design change"
-D021,DC,DC-DIST.CB10,SB4.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB4 box fans + Raspberry Pi: CB10 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; CONDITIONAL: land it only once the Spider-box hold point has confirmed DCIN is a 48 V DC fan / Pi input; any other voltage or function: STOP, design change"
+D002,DC,DC-RECT2.out,DC-DIST2.bus,"DC bus link 2 x 10 AWG with ring lugs: RECT2 -V to DC-DIST2 BAT A (-48 V), RECT2 +V to RTN",1.25 m (cut),,"-48 V bus; positive grounded by the green/yellow bond from the RTN bus to the rack earth bar; DC-DIST2 has no main breaker: bus link protected by the rectifier current limit only (1 x RCP-1000-48, about 22 A into 2 x 10 AWG, within the 10 AWG rating)"
+D003,DC,DC-DIST2.F1,IP50-W1-CORE@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D004,DC,PSU-W1-CORE@CORE.out,IP50-W1-CORE@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),0.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
+D005,DC,PSU-CORE-E1@CORE.out,IP50-CORE-E1@CORE.dc,Belden 8461 2 x 18 AWG + barrel-to-terminal adaptor (IP-50 connector TBC),0.5 m (cut),,"floating -48 V from its own isolated supply, switched off at t0: PSU - (blue sleeve) to the radio -48 V pin, PSU + to the radio 0 V pin; not earthed"
+D006,DC,DC-DIST2.F2,IP50-CORE-E1@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D007,DC,DC-DIST2.F3,IP50-W1-W2@W1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2.25 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D008,DC,DC-DIST2.F4,IP50-W1-W2@W2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D009,DC,DC-DIST2.F5,IP50-E1-E2@E1.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),2.5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D010,DC,DC-DIST2.F6,IP50-E1-E2@E2.dc,Belden 8461 2 x 18 AWG (IP-50 connector TBC),3.5 m (cut),,"-48 V through a GMT fuse: fuse output (-48 V, blue sleeve) to the radio -48 V pin, RTN to the radio 0 V pin"
+D011,DC,DC-DIST2.strapA,DC-DIST2.busB,"DC-DIST2 bus A to bus B strap (-48 V and RTN), 2 x 10 AWG with ring lugs",0.5 m (cut),,feeds bus B (fuses F6-F10) from bus A; omit if the panel ships strapped
+D012,DC,DC-DIST.CB7,SB1.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB1 box fans + Raspberry Pi: CB7 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; DCIN feeds only the box fans and the Raspberry Pi (owner-confirmed): read the input voltage off the box label before landing (48 V assumed); any other voltage: STOP"
+D013,DC,DC-DIST.CB8,SB2.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.5 m (cut),,"SB2 box fans + Raspberry Pi: CB8 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; DCIN feeds only the box fans and the Raspberry Pi (owner-confirmed): read the input voltage off the box label before landing (48 V assumed); any other voltage: STOP"
+D014,DC,DC-DIST.CB9,SB3.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB3 box fans + Raspberry Pi: CB9 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; DCIN feeds only the box fans and the Raspberry Pi (owner-confirmed): read the input voltage off the box label before landing (48 V assumed); any other voltage: STOP"
+D015,DC,DC-DIST.CB10,SB4.DCIN,Belden 8461 2 x 18 AWG + Phoenix 3200519 ferrules,1.25 m (cut),,"SB4 box fans + Raspberry Pi: CB10 output (+48 V, red sleeve) to the DCIN + terminal, return to its - terminal; DCIN feeds only the box fans and the Raspberry Pi (owner-confirmed): read the input voltage off the box label before landing (48 V assumed); any other voltage: STOP"
+D016,DC,DC-DIST2.F7,SW-DATA-A.dcA,"2 x 16 AWG (1.5 mm2) DC cable, ferrules at the fuse panel, ring lugs at the FX (FX DC input connector TBC)",1.75 m (cut),,"-48 V through a GMT 7.5 A fuse to SW-DATA-A's input A: fuse output (-48 V, blue sleeve) to the A input's -48 V terminal, RTN to its RTN terminal; input B not wired (single feed)"
+D017,DC,DC-DIST2.F8,SW-DATA-B.dcA,"2 x 16 AWG (1.5 mm2) DC cable, ferrules at the fuse panel, ring lugs at the FX (FX DC input connector TBC)",2.5 m (cut),,"-48 V through a GMT 7.5 A fuse to SW-DATA-B's input A: fuse output (-48 V, blue sleeve) to the A input's -48 V terminal, RTN to its RTN terminal; input B not wired (single feed)"
 B001,PE,RACK-EARTH.E1,LAB-EARTH.bar,"green/yellow earth cable 6 mm2 (10 AWG), 2-hole lug at the rack bar, ring lug at the lab bar",site (allow 5 m),,"rack earth bar to the lab earth bar; fitted first, before anything is powered"
 B002,PE,DC-DIST2.rtn,RACK-EARTH.E2,green/yellow earth cable 6 mm2 (10 AWG) with ring lugs,1.5 m (cut),,-48 V return bus (= DC-RECT2 +V) to the rack earth: this bond makes the -48 V system positive grounded
 B003,PE,GNSS-ARR.gnd,LAB-EARTH.bar2,"green/yellow earth cable 6 mm2 (10 AWG) with ring lugs, short and straight, no loops",0.25 m (cut),,"GNSS surge arrestor ground lug to the lab earth bar; fitted BEFORE the antenna lead is connected (if the building has its own entry arrestor, bond to that: facilities)"
@@ -63,41 +64,43 @@ B008,PE,IP50-W1-W2@W1.gnd,RACK-EARTH.R5,green/yellow earth cable 2.5 mm2 (14 AWG
 B009,PE,IP50-W1-W2@W2.gnd,RACK-EARTH.R6,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
 B010,PE,IP50-E1-E2@E1.gnd,RACK-EARTH.R7,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,2 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
 B011,PE,IP50-E1-E2@E2.gnd,RACK-EARTH.R8,green/yellow earth cable 2.5 mm2 (14 AWG) with ring lugs,1 m (cut),,"radio chassis ground screw to its stud on the rack earth bar (left rear post, beside the radio's shelf)"
-Q001,POE,PA-01.rj45,SB1.W1.ETH1,Panduit STP6X1MBU Cat6A S/FTP 1 m,1 m,,power only (passive adaptor)
-Q002,POE,PA-02.rj45,SB1.W2.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,power only (passive adaptor); length from the twin route (943 mm)
-Q003,POE,INJ-HUB.poe,SB2.HUB.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,PoE from the AC injector (power only); switched off at t0; length from the twin route (1039 mm)
-Q004,POE,PA-03.rj45,SB3.S.ETH1,Panduit STP6X1MBU Cat6A S/FTP 1 m,1 m,,power only (passive adaptor)
-Q005,POE,PA-04.rj45,SB3.N.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,power only (passive adaptor); length from the twin route (986 mm)
-Q006,POE,PA-05.rj45,SB4.E1.ETH1,Panduit STP6X1MBU Cat6A S/FTP 1 m,1 m,,power only (passive adaptor)
-Q007,POE,PA-06.rj45,SB4.E2.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,power only (passive adaptor); length from the twin route (1012 mm)
-F001,FIB,AGENT-W1.data,SW-DATA.P1,Panduit STP6X2MBU Cat6A S/FTP 2 m + Netgear AGM734 1000BASE-T SFP at the switch,2 m,101,MARL agent + site routing
-F002,FIB,AGENT-W2.data,SW-DATA.P2,Panduit STP6X2MBU Cat6A S/FTP 2 m + Netgear AGM734 1000BASE-T SFP at the switch,2 m,102,MARL agent + site routing
-F003,FIB,AGENT-E1.data,SW-DATA.P3,Panduit STP6X2MBU Cat6A S/FTP 2 m + Netgear AGM734 1000BASE-T SFP at the switch,2 m,104,MARL agent + site routing
-F004,FIB,AGENT-E2.data,SW-DATA.P4,Panduit STP6X3MBU Cat6A S/FTP 3 m + Netgear AGM734 1000BASE-T SFP at the switch,3 m,105,MARL agent + site routing; length from the twin route (2126 mm)
-F005,FIB,AGENT-S.data,SW-DATA.P5,Panduit STP6X3MBU Cat6A S/FTP 3 m + Netgear AGM734 1000BASE-T SFP at the switch,3 m,106,MARL agent + site routing; length from the twin route (1987 mm)
-F006,FIB,AGENT-N.data,SW-DATA.P6,Panduit STP6X3MBU Cat6A S/FTP 3 m + Netgear AGM734 1000BASE-T SFP at the switch,3 m,107,MARL agent + site routing; length from the twin route (1845 mm)
-F007,FIB,SB1.W1.SFP+,SW-DATA.P7,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,101,"node W1 data, in-band management; length from the twin route (2155 mm)"
-F008,FIB,IP50-W1-CORE@W1.data,SW-DATA.P8,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,101,hop W1-CORE: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
-F009,FIB,IP50-W1-W2@W1.data,SW-DATA.P9,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,101,hop W1-W2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
-F010,FIB,HOST-W1.nic10g,SW-DATA.P10,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,101,traffic host
-F011,FIB,SB1.W2.SFP+,SW-DATA.P11,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,102,"node W2 data, in-band management; length from the twin route (1930 mm)"
-F012,FIB,IP50-W1-W2@W2.data,SW-DATA.P12,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,102,hop W1-W2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (2278 mm)
-F013,FIB,HOST-W2.nic10g,SW-DATA.P13,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,102,traffic host
-F014,FIB,IP50-W1-CORE@CORE.data,SW-DATA.P14,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,103,hop W1-CORE: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (1935 mm)
-F015,FIB,IP50-CORE-E1@CORE.data,SW-DATA.P15,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,103,hop CORE-E1: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
-F016,FIB,SRV-E2E.data,SW-DATA.P16,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,103,TG E2E controller + NMS
-F017,FIB,SRV-DPIR.data,SW-DATA.P17,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,103,DPIR planner + predictor
-F018,FIB,SB4.E1.SFP+,SW-DATA.P18,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,104,"node E1 data, in-band management; length from the twin route (2200 mm)"
-F019,FIB,IP50-CORE-E1@E1.data,SW-DATA.P19,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,104,hop CORE-E1: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (1945 mm)
-F020,FIB,IP50-E1-E2@E1.data,SW-DATA.P20,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,104,hop E1-E2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s)
-F021,FIB,HOST-E1.nic10g,SW-DATA.P21,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,104,traffic host
-F022,FIB,SB4.E2.SFP+,SW-DATA.P22,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,105,"node E2 data, in-band management; length from the twin route (1927 mm)"
-F023,FIB,IP50-E1-E2@E2.data,SW-DATA.P23,SFP+ SR at both ends (IP-50CX SFP+ optic TBC / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,105,hop E1-E2: IP-50CX 10GbE port (a hop can exceed 1 Gb/s); length from the twin route (2250 mm)
-F024,FIB,HOST-E2.nic10g,SW-DATA.P24,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,105,traffic host
-F025,FIB,SB3.S.SFP+,SW-DATA.P25,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM003 OM4 LC-LC 3 m,3 m,106,"node S data, in-band management; length from the twin route (1965 mm)"
-F026,FIB,HOST-S.nic10g,SW-DATA.P26,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,106,traffic host
-F027,FIB,SB3.N.SFP+,SW-DATA.P27,SFP+ SR at both ends (Siklu AX-SFP+10G-MM / Netgear AXM761) + Panduit FZ2ERLNLNSNM002 OM4 LC-LC 2 m,2 m,107,"node N data, in-band management"
-F028,FIB,HOST-N.nic10g,SW-DATA.P28,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,107,traffic host
+B012,PE,SW-DATA-A.gnd,RACK-EARTH.D1,green/yellow earth cable 6 mm2 (10 AWG) with ring lugs,1.75 m (cut),,SW-DATA-A ground stud to its stud D1 on the rack earth bar (left rear post): the -48 V unit's frame bond
+B013,PE,SW-DATA-B.gnd,RACK-EARTH.D2,green/yellow earth cable 6 mm2 (10 AWG) with ring lugs,1.5 m (cut),,SW-DATA-B ground stud to its stud D2 on the rack earth bar (left rear post): the -48 V unit's frame bond
+Q001,POE,INJ-W1.poe,SB1.W1.ETH1,Panduit STP6X1MBU Cat6A S/FTP 1 m,1 m,,"PoE + data from INJ-W1 (its data-in from SW-DATA-A.XT1) to node W1 ETH1 (RJ-45 1/2.5/5/10G, PoE in); on through t0"
+Q002,POE,INJ-W2.poe,SB1.W2.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,"PoE + data from INJ-W2 (its data-in from SW-DATA-A.XT2) to node W2 ETH1 (RJ-45 1/2.5/5/10G, PoE in); on through t0; length from the twin route (993 mm)"
+Q003,POE,INJ-HUB.poe,SB2.HUB.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,PoE from the AC injector (power only); switched off at t0; length from the twin route (1064 mm)
+Q004,POE,INJ-S.poe,SB3.S.ETH1,Panduit STP6X1MBU Cat6A S/FTP 1 m,1 m,,"PoE + data from INJ-S (its data-in from SW-DATA-B.MG1) to node S ETH1 (RJ-45 1/2.5/5/10G, PoE in); on through t0"
+Q005,POE,INJ-N.poe,SB3.N.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,"PoE + data from INJ-N (its data-in from SW-DATA-B.MG2) to node N ETH1 (RJ-45 1/2.5/5/10G, PoE in); on through t0; length from the twin route (1091 mm)"
+Q006,POE,INJ-E1.poe,SB4.E1.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,"PoE + data from INJ-E1 (its data-in from SW-DATA-B.XT1) to node E1 ETH1 (RJ-45 1/2.5/5/10G, PoE in); on through t0; length from the twin route (919 mm)"
+Q007,POE,INJ-E2.poe,SB4.E2.ETH1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,,"PoE + data from INJ-E2 (its data-in from SW-DATA-B.XT2) to node E2 ETH1 (RJ-45 1/2.5/5/10G, PoE in); on through t0; length from the twin route (1172 mm)"
+F001,FIB,INJ-W1.data,SW-DATA-A.XT1,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,101,"node W1 data + in-band management, 10GBASE-T: SW-DATA-A.XT1 (PoE OFF) to INJ-W1 data-in; INJ-W1 puts PoE + data on its Q cable to W1 ETH1; length from the twin route (2353 mm)"
+F002,FIB,INJ-W2.data,SW-DATA-A.XT2,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,102,"node W2 data + in-band management, 10GBASE-T: SW-DATA-A.XT2 (PoE OFF) to INJ-W2 data-in; INJ-W2 puts PoE + data on its Q cable to W2 ETH1; length from the twin route (2289 mm)"
+F003,FIB,AGENT-W1.data,SW-DATA-A.MG1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,101,MARL agent + site routing
+F004,FIB,AGENT-W2.data,SW-DATA-A.MG2,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,102,MARL agent + site routing
+F005,FIB,IP50-CORE-E1@CORE.data,SW-DATA-A.MG3,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,103,"hop CORE-E1: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management"
+F006,FIB,IP50-W1-CORE@W1.data,SW-DATA-A.GE1,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,101,"hop W1-CORE: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management"
+F007,FIB,IP50-W1-W2@W1.data,SW-DATA-A.GE2,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,101,"hop W1-W2: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management"
+F008,FIB,IP50-W1-W2@W2.data,SW-DATA-A.GE3,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,102,"hop W1-W2: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management; length from the twin route (2189 mm)"
+F009,FIB,IP50-W1-CORE@CORE.data,SW-DATA-A.GE4,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,103,"hop W1-CORE: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management; length from the twin route (1910 mm)"
+F010,FIB,HOST-W1.nic10g,SW-DATA-A.XS1,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,101,traffic host (DAC: acceptance on the FX SFP+ TBC)
+F011,FIB,HOST-W2.nic10g,SW-DATA-A.XS2,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,102,traffic host (DAC: acceptance on the FX SFP+ TBC)
+F012,FIB,SRV-E2E.data,SW-DATA-A.XS3,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,103,TG E2E controller + NMS (DAC: acceptance on the FX SFP+ TBC)
+F013,FIB,SRV-DPIR.data,SW-DATA-A.XS4,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,103,DPIR planner + predictor (DAC: acceptance on the FX SFP+ TBC)
+F014,FIB,INJ-E1.data,SW-DATA-B.XT1,Panduit STP6X5MBU Cat6A S/FTP 5 m,5 m,104,"node E1 data + in-band management, 10GBASE-T: SW-DATA-B.XT1 (PoE OFF) to INJ-E1 data-in; INJ-E1 puts PoE + data on its Q cable to E1 ETH1; length from the twin route (2731 mm)"
+F015,FIB,INJ-E2.data,SW-DATA-B.XT2,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,105,"node E2 data + in-band management, 10GBASE-T: SW-DATA-B.XT2 (PoE OFF) to INJ-E2 data-in; INJ-E2 puts PoE + data on its Q cable to E2 ETH1; length from the twin route (2667 mm)"
+F016,FIB,INJ-S.data,SW-DATA-B.MG1,Panduit STP6X5MBU Cat6A S/FTP 5 m,5 m,106,"node S data + in-band management, 2.5GBASE-T: SW-DATA-B.MG1 to INJ-S data-in; INJ-S puts PoE + data on its Q cable to S ETH1; length from the twin route (2894 mm)"
+F017,FIB,INJ-N.data,SW-DATA-B.MG2,Panduit STP6X5MBU Cat6A S/FTP 5 m,5 m,107,"node N data + in-band management, 2.5GBASE-T: SW-DATA-B.MG2 to INJ-N data-in; INJ-N puts PoE + data on its Q cable to N ETH1; length from the twin route (2782 mm)"
+F018,FIB,AGENT-E1.data,SW-DATA-B.MG3,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,104,MARL agent + site routing; length from the twin route (1926 mm)
+F019,FIB,AGENT-E2.data,SW-DATA-B.MG4,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,105,MARL agent + site routing; length from the twin route (2605 mm)
+F020,FIB,IP50-CORE-E1@E1.data,SW-DATA-B.GE1,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,104,"hop CORE-E1: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management; length from the twin route (2192 mm)"
+F021,FIB,IP50-E1-E2@E1.data,SW-DATA-B.GE2,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,104,"hop E1-E2: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management"
+F022,FIB,IP50-E1-E2@E2.data,SW-DATA-B.GE3,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,105,"hop E1-E2: IP-50CX P2 (Eth 1, RJ-45 1GbE), data and in-band management; length from the twin route (1950 mm)"
+F023,FIB,AGENT-S.data,SW-DATA-B.GE4,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,106,MARL agent + site routing; length from the twin route (2497 mm)
+F024,FIB,AGENT-N.data,SW-DATA-B.SFP1,Panduit STP6X3MBU Cat6A S/FTP 3 m + Ceragon SFP-GE-ELC copper SFP 1000BASE-T (ER-8003-0) in the FX SFP cage,3 m,107,MARL agent + site routing (copper SFP in the FX SFP cage); length from the twin route (2353 mm)
+F025,FIB,HOST-E1.nic10g,SW-DATA-B.XS1,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,104,traffic host (DAC: acceptance on the FX SFP+ TBC)
+F026,FIB,HOST-E2.nic10g,SW-DATA-B.XS2,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,105,traffic host (DAC: acceptance on the FX SFP+ TBC)
+F027,FIB,HOST-S.nic10g,SW-DATA-B.XS3,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,106,traffic host (DAC: acceptance on the FX SFP+ TBC)
+F028,FIB,HOST-N.nic10g,SW-DATA-B.XS4,Netgear AXC763-10000S SFP+ DAC 3 m,3 m,107,traffic host (DAC: acceptance on the FX SFP+ TBC)
 E001,ETH,AGENT-W1.mgmt,SW-OOB.P1,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,100,agent PC logging; length from the twin route (2618 mm)
 E002,ETH,HOST-W1.mgmt,SW-OOB.P2,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,traffic host control; length from the twin route (1493 mm)
 E003,ETH,AGENT-W2.mgmt,SW-OOB.P3,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,100,agent PC logging; length from the twin route (2493 mm)
@@ -117,6 +120,8 @@ E016,ETH,PDU-A.net,SW-OOB.P16,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,"PDU man
 E017,ETH,PDU-B.net,SW-OOB.P17,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,"PDU management, outlet switching"
 E018,ETH,PDU-C.net,SW-OOB.P18,Panduit STP6X2MBU Cat6A S/FTP 2 m,2 m,100,"PDU management, outlet switching"
 E019,ETH,SPECAN.lan,SW-OOB.P19,Panduit STP6X5MBU Cat6A S/FTP 5 m,5 m,100,analyser; length from the twin route (2811 mm)
+E020,ETH,SW-DATA-A.mgmt,SW-OOB.P20,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,100,"SW-DATA-A management port (OcNOS, IP-50FX); length from the twin route (2050 mm)"
+E021,ETH,SW-DATA-B.mgmt,SW-OOB.P21,Panduit STP6X3MBU Cat6A S/FTP 3 m,3 m,100,"SW-DATA-B management port (OcNOS, IP-50FX); length from the twin route (2661 mm)"
 G001,GNSS,GNSS-ANT,GNSS-ARR.ant,"LMR-400 antenna lead, N connectors (part TBC), from the roof antenna to the surge arrestor where the lead enters the room",site,,connect it at the arrestor only after the arrestor's earth bond is fitted
 G002,GNSS,GNSS-SPL.out1,SB1.W1.GNSS,RG-316 SMA coax 2.5 m (part TBC),2.5 m,,only if the node's rear SMA is a GNSS input (TBC); length from the twin route (1868 mm)
 G003,GNSS,GNSS-SPL.out2,SB1.W2.GNSS,RG-316 SMA coax 2 m (part TBC),2 m,,only if the node's rear SMA is a GNSS input (TBC); length from the twin route (1654 mm)
