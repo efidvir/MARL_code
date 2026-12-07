@@ -32,7 +32,10 @@ CANDIDATE = {
                "Active). Choose the band first: the bench RF chain (PEWCA1003 WR-62 12.4-18 GHz; SA18S10W-30, BW-S10W2+, "
                "CBL-1FT-SMSM+ all DC-18 GHz) carries a band up to 18 GHz only, so 18 GHz (17.7-19.7) and 23 GHz need other "
                "transitions, pads and cables. Each hop needs a Tx-high and a Tx-low radio (4 + 4). Unit 270 x 230 x 98 mm, "
-               "5.3 kg (datasheet Rev F); PDM's 41 x 36.5 x 17.5, 6 kg is likely the carton",
+               "5.3 kg (datasheet Rev F); PDM's 41 x 36.5 x 17.5, 6 kg is likely the carton. BOM of 50-R003L-0: basic ODU "
+               "50-B18DR-0 (18 GHz, TRX EB-1555), 2 x diplexer ED-B021-2 (DX18-0), accessories kit 03-7092-1 (top radio + "
+               "diplexers, ROW), labels kit MP-7951-0: the diplexers come with the radio (dual core: 2 RF ports per "
+               "radio, see questions)",
     "AX-IN-10G-60W-AC-PoE-xx": "candidate VPSU102 'PoE for spider G0566-550-109-10G' (earlier rack sheet): confirm it "
                                "is a 60 W 10G injector",
 }

@@ -11,24 +11,32 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
    - Each link needs one Tx-high and one Tx-low radio: 4 + 4 of the chosen band.
    - Does the lab already have IP-50CX radios? If so, the label on one gives the full code.
 
-2. IP-50CX in the rack: may it run indoors lying flat (one radio of each pair upside down), with little air above
+2. IP-50CX: one carrier or two per link?
+   - PDM BOM of 50-R003L-0: basic ODU 50-B18DR-0 + 2 x diplexer ED-B021-2 (DX18-0) + accessories kit 03-7092-1 +
+     labels kit MP-7951-0. So the diplexers come with the radio, and a dual-core radio has 2 RF (waveguide) ports.
+   - Why it matters: the bench gives each radio one RF chain (one transition, 70 dB of pads, one cable). With one
+     carrier per link, the second port needs its carrier switched off and a waveguide load or cover on it
+     (TBC with Ceragon). With two carriers, every hop needs a second chain: 8 more transitions, 30 dB pads, pads
+     and cables.
+
+3. IP-50CX in the rack: may it run indoors lying flat (one radio of each pair upside down), with little air above
    it, and what cooling does it need?
    - Datasheet size 270 x 230 x 98 mm, 5.3 kg (the PDM's 41 x 36.5 x 17.5 cm, 6 kg looks like the carton).
    - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
      routed sideways.
 
-3. Spider node: N366 or N367?
+4. Spider node: N366 or N367?
    - PDM: GTST002B = "1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER" (rev A16 Active). GTST002 (no B) is the
      same description but "Not to Use". Our parts list says N367.
 
-4. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
+5. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
    67 GHz cables)? It decides every pad and cable on the Spider side.
 
-5. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
+6. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
 
-6. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
+7. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
    those parts in normal colour instead of red).
 
-7. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
+8. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
 
-8. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
+9. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
