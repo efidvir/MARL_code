@@ -304,11 +304,11 @@ def bridge_fallback_text(br, e2e_outlet=None):
             "loses only its controller-down part")
 
 
-def bridge_engage_text(br, e2e_outlet=None):
+def bridge_engage_text(br, e2e_outlet=None, sw="SW-DATA"):
     """how MARL engages a bridge after t0, with no E2E controller (SRV-E2E is switched off at t0)."""
     return ("MARL engages a bridge at node level, with no E2E controller (SRV-E2E is off after t0): the MARL agent of the "
             "bridge's A-end node sends the Terragraph minion command tg2 minion assoc to its node (initiator = the A-end "
-            "sector, responder = the B-end sector) from its agent PC, in-band over the site VLAN on SW-DATA (the nodes "
+            "sector, responder = the B-end sector) from its agent PC, in-band over the site VLAN on " + sw + " (the nodes "
             "have no SW-OOB port): " +
             "; ".join(f"{k} from {v['agent'] or 'its A-end agent'} ({v['a_sector']} to {v['b_sector']})" for k, v in br.items())
             + ". TBC: that the N367 firmware accepts a minion-level association with no controller running (open "

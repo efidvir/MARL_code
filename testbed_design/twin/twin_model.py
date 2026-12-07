@@ -186,7 +186,7 @@ class Scene:
             if b.bridges:
                 out.append("Bridges (links between surviving nodes) are held down before t0: " +
                            BS.bridge_hold_text(b.bridges) + ", after SRV-E2E boots and before the nodes do. " +
-                           BS.bridge_engage_text(b.bridges, b.outlet_of("SRV-E2E")) + ". No RF change at any time; after a "
+                           BS.bridge_engage_text(b.bridges, b.outlet_of("SRV-E2E"), **self._sw_kw()) + ". No RF change at any time; after a "
                            "run, the restore order of the event procedure. Check that the Siklu E2E honours per-link "
                            "ignition the same way")
         if b.mw_pads:
@@ -3353,6 +3353,10 @@ class Scene:
                     power_up=self.power_up, power_budget=self.budget, **self.pad_schedule(), **self.bridge_procedure(),
                     **({"backing_rule": BS.BACKING_RULE} if self.b.if_pads else {}))
 
+    def _sw_kw(self):
+        """data_sw: the site's data switch named in the bridge texts (SW-DATA-A or SW-DATA-B)."""
+        return {"sw": "its site's data switch, " + " or ".join(self.b.data_sw)} if self.b.data_sw else {}
+
     def bridge_procedure(self):
         """scene field 'bridges' (additive, fixed-pad benches with MARL bridges only): one row per bridge (link, TG link
         name, A-end node / sector, B-end sector, agent PC) and the hold / engage / after-the-run texts."""
@@ -3360,7 +3364,7 @@ class Scene:
         if not b.bridges:
             return {}
         return dict(bridges=dict(rows=[dict(v) for v in b.bridges.values()], hold=BS.bridge_hold_text(b.bridges),
-                                 engage=BS.bridge_engage_text(b.bridges, b.outlet_of("SRV-E2E")), after=b.bridge_after_text(),
+                                 engage=BS.bridge_engage_text(b.bridges, b.outlet_of("SRV-E2E"), **self._sw_kw()), after=b.bridge_after_text(),
                                  fallback=BS.bridge_fallback_text(b.bridges, b.outlet_of("SRV-E2E")),
                                  tbc="TG link names (link-<A node>-<B node>) TBC with the lab topology; minion-level "
                                      "association with no E2E controller TBC on the N367 firmware (open question)"))

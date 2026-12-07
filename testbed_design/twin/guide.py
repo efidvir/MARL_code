@@ -950,8 +950,10 @@ class Guide:
                       f'<p class="small">Links go down at t0 because whole devices lose power at their switched PDU outlets; the bridge links are held '
                       f'down by Terragraph ignition until MARL engages them (at node level after t0: <a href="#event">event procedure</a>). '
                       f'Nothing RF is changed during a run.</p>')
-        idtxt = ", ".join(f"<b>{pre}</b> = {esc(nm.split(' (')[0].replace('IF coax (SMA)', 'IF coax'))}" for pre, (cls, nm) in ID_SCHEME.items()
-                          if any(c["cls"] == cls for c in b.C.values()))
+        # (IP-50FX bench: the data and PoE classes are named as the scene legend has them)
+        idname = lambda cls, nm: (b.legend.get(cls, {}).get("name") or nm) if b.fx_units() and cls in ("FIB", "POE") else nm
+        idtxt = ", ".join(f"<b>{pre}</b> = {esc(idname(cls, nm).split(' (')[0].replace('IF coax (SMA)', 'IF coax'))}"
+                          for pre, (cls, nm) in ID_SCHEME.items() if any(c["cls"] == cls for c in b.C.values()))
         body = f"""
 <p class="lead">Each step names the parts and cables by ID. The same IDs are printed in the tables, written on the cable tags, and searchable in the interactive twin.</p>
 {self.safety_box()}
