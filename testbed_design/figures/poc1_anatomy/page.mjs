@@ -20,7 +20,8 @@
 //            reduced motion makes it instant. 'Missing only' in the panel lights every missing item the same way.
 // The page script (SCRIPT) reads the embedded data (DATA: parts, drawn items, views), wires the panel (one Tab stop for
 // the list, arrows inside it; the readout block after the list beside the drawing, above it in one column), the figure
-// (hover names the instance, click / tap selects its part number), the URL hash (#view=rear&pn=..&id=..), zoom and pan
+// (hover names the instance, click / tap selects its part number, a second click on the same spot the instance under
+// it), the URL hash (#view=rear&pn=..&id=..: made consistent when read), zoom and pan
 // (wheel, pinch, drag, + - 0 from anywhere outside a text field, the arrow keys in the drawing, buttons; quick presses
 // add up), the stage height (the active view's, eased), and exposes window.poc1Figure for checks.
 
@@ -128,7 +129,7 @@ const REGISTERED = [
   ["--pch-t", "#8a343a"],
   ["--pch-s", "#ff8a8a"],
 ];
-const PROPS = REGISTERED.map(([name, v]) => `@property ${name}{syntax:"<color>";inherits:true;initial-value:${v}}`).join("") + `@property --pch-o{syntax:"<number>";inherits:true;initial-value:.25}`;
+const PROPS = REGISTERED.map(([name, v]) => `@property ${name}{syntax:"<color>";inherits:true;initial-value:${v}}`).join("") + `@property --pch-o{syntax:"<number>";inherits:true;initial-value:.4}`;
 const EASE = ".42s var(--anatomy-ease)";
 const LINE_T = ["--anatomy-hi", "--anatomy-mid", "--anatomy-lo", "--anatomy-faint", "--anatomy-dot", "--pcr-line", "--pcr-mid", "--pcr-lo", "--pcr-paper", "--pcr-face", "--pcr-top"].map((p) => `${p} ${EASE}`).join(",");
 const HATCH_T = ["--pch-0", "--pch-1", "--pch-2", "--pch-3", "--pch-t", "--pch-s", "--pch-o"].map((p) => `${p} ${EASE}`).join(",");
@@ -137,7 +138,7 @@ export const PAGE_CSS = `${PROPS}
 .iso{
   --pc-red-paper:#3a1519;--pc-red-face:#5a2026;--pc-red-top:#8a343a;
   --pc-red-0:#4a1a1e;--pc-red-1:#5a2026;--pc-red-2:#6a262c;--pc-red-3:#7a2c33;
-  --pc-red-line:#e0585c;--pc-red-mid:#b0464a;--pc-red-lo:#6e2c30;--pc-red-hatch:#ff8a8a;--pc-red-hatch-o:.25;--pc-red-hatch-dim:.22;--pc-red-hatch-lit:.6;
+  --pc-red-line:#e0585c;--pc-red-mid:#b0464a;--pc-red-lo:#6e2c30;--pc-red-hatch:#ff8a8a;--pc-red-hatch-o:.4;--pc-red-hatch-dim:.22;--pc-red-hatch-lit:.6;
   --pc-red-text:var(--anatomy-red);--pc-muted:#8a8a8a;
   --pc-ring:#ffffff14;--pc-hover:#ffffff0a;--pc-on:#ffffff12;
 }
@@ -177,6 +178,14 @@ export const PAGE_CSS = `${PROPS}
 .it.is-red .iso-top{fill:url(#pc-ht)}
 .it.is-red .pc-knock>.iso-line{fill:var(--anatomy-paper)}
 .pc-dash{fill:none;stroke:var(--pcr-line);stroke-width:calc(var(--anatomy-weight) * 1.5);stroke-dasharray:2.6 3.4;stroke-linecap:butt;pointer-events:none}
+/* a missing item smaller than two hatch periods on screen (a pad, a flange joint, a small port part): its outline dashed
+   too (the cue does not need its face) */
+.it.is-red[data-tiny] .iso-edge{stroke-dasharray:.8 .6}
+/* a knock-out gap: a card-coloured band round an item, under it, that cuts the lines behind it so the item reads apart
+   from what it stands against or passes in front of (the earth bar on its post, a shelf arc before a radio corner) */
+.it .pc-gap.iso-halo{fill:none;stroke:var(--anatomy-card);stroke-linejoin:round;stroke-linecap:round;filter:none;opacity:1;transform:none;pointer-events:none}
+/* the earth bar's studs on a missing (red) bar: card-coloured, so the stud row shows on the hatched face */
+.it.is-red .pc-studs circle{fill:var(--anatomy-card);opacity:1}
 /* lit: the selected part number (the single lit accent) */
 .it.is-lit{--anatomy-hi:var(--anatomy-lit);--anatomy-mid:var(--pc-hi);--anatomy-lo:var(--pc-mid);--anatomy-faint:var(--pc-lo);--anatomy-dot:var(--anatomy-lit)}
 .it.is-lit .iso-top,.it.is-lit .tb-shine{fill:var(--anatomy-lit-top)}
@@ -286,6 +295,7 @@ export const PAGE_CSS = `${PROPS}
 .pc-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:2px}
 .pc-tags:empty{display:none}
 .pc-tag{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;color:var(--anatomy-text);font:9.5px/1 var(--anatomy-mono);letter-spacing:.06em;text-transform:uppercase;box-shadow:inset 0 0 0 1px var(--pc-ring)}
+.pc-tag.pc-bad{color:var(--pc-red-text);box-shadow:inset 0 0 0 1px var(--pc-red-text)}
 .pc-cpn{color:var(--anatomy-text);font:10.5px/16px var(--anatomy-mono)}
 .pc-empty{padding:16px;color:var(--anatomy-text)}
 @media (max-width:900px){
@@ -327,7 +337,8 @@ const qty = (v, unit) => (unit && unit !== "pcs" ? `${trim(v)} ${unit}` : trim(v
 
 /* ------------------------------------------------------------------ the page */
 
-// views: [{ key, fig, title, caption, width, height, body, ids: [drawn model ids] }]
+// views: [{ key, fig, title, caption, width, height, body, ids: [drawn model ids], gone: { id: why it is not drawn in
+// this view, for an item another view draws (cut away with the wall) } }]
 // data: { dates: { scene, parts, stock }, inputs }
 export function pageOf({ theme, M, views, data }) {
   const drawnAny = new Set(views.flatMap((v) => v.ids));
@@ -354,10 +365,25 @@ export function pageOf({ theme, M, views, data }) {
     sh: p.in_stock_how,
     ss: p.status,
     ln: p.lines,
-    // what is not drawn of a part that is drawn: its spares beyond those drawn, and lines never drawn (kit pads, ...)
+    // what is not drawn of a part that is drawn: its spares beyond those drawn, lines never drawn (kit pads, ...), the
+    // rest of a pack (pk), the metres of bulk not cut into drawn runs (bk)
     xs: Math.max(0, (p.expect?.spares ?? 0) - (p.spares_drawn ?? 0)),
     xl: (p.expect?.excluded ?? []).map((x) => ({ n: x.n, why: x.why, line: x.line })),
+    pk: p.expect?.pack ?? null,
+    bk: p.expect?.bulk ?? null,
+    bad: p.in_stock_bad ? 1 : 0,
   }));
+  // procurement-sheet rows that no parts-list line matches: their own group at the end of the list (not part numbers:
+  // left out of the part-number counts), with what the sheet says and how the figure shows them
+  const SO = "In the procurement sheet only";
+  for (const r of M.sheet_only ?? []) {
+    parts.push({
+      k: `sheet row ${r.row}`, pn: r.mpn || "no P/N", g: SO, it: r.desc, mk: r.maker, u: "pcs", nd: r.needed, sp: 0, st: r.in_stock,
+      ms: Math.max(0, +(r.needed - r.in_stock).toFixed(3)), dr: 0, dm: null, red: 0, nr: true, why: r.drawn, cp: "",
+      nh: `sheet row ${r.row} 'Amount for PoC 1' '${r.amount}'; no parts-list line names it`, sh: r.in_stock_how, ss: "", ln: [], xs: 0, xl: [], pk: null, bk: null,
+      bad: r.in_stock_bad ? 1 : 0, so: 1,
+    });
+  }
   const items = {};
   for (const id of drawnAny) {
     const it = byId.get(id);
@@ -372,12 +398,13 @@ export function pageOf({ theme, M, views, data }) {
       a: it.type === "pad" ? it.hints?.parent ?? null : null,
       n: it.title || it.label || "",
       why: it.reason || "",
+      rf: it.red_for ?? [],
     };
   }
   const DATA = {
     parts,
     items,
-    views: views.map((v) => ({ key: v.key, fig: v.fig, title: v.title, w: v.width, h: v.height, ids: v.ids })),
+    views: views.map((v) => ({ key: v.key, fig: v.fig, title: v.title, w: v.width, h: v.height, ids: v.ids, gone: v.gone || {} })),
     dates: data.dates,
   };
 
@@ -392,28 +419,31 @@ export function pageOf({ theme, M, views, data }) {
     const missing = p.ms > 1e-9;
     const searchText = [p.k, p.pn, p.it, p.cp, p.mk].join(" ").toLowerCase();
     const partly = !p.nr && p.u === "pcs" && p.dr < p.nd - 1e-9 ? p.nd - p.dr : 0;
-    const partlyWhy = [p.xs ? `${trim(p.xs)} spare${p.xs > 1 ? "s" : ""}` : "", ...p.xl.map((x) => `${trim(x.n)} on line ${x.line}: ${x.why}`)].filter(Boolean).join("; ");
-    const tags = `${p.nr ? `<span class="pc-tag" title="${esc(p.why)}">not drawn</span>` : ""}${partly ? `<span class="pc-tag" title="${esc(partlyWhy)}">${esc(trim(partly))} not drawn</span>` : ""}${p.cp ? `<span class="pc-cpn">Ceragon ${esc(p.cp)}</span>` : ""}`;
+    const partlyWhy = [p.xs ? `${trim(p.xs)} spare${p.xs > 1 ? "s" : ""}` : "", ...p.xl.map((x) => `${trim(x.n)} on line ${x.line}: ${x.why}`), p.pk ? `${trim(p.pk.left)}: the rest of the pack of ${trim(p.pk.per)} (${trim(p.pk.fitted)} fitted)` : ""].filter(Boolean).join("; ");
+    const tags = `${p.so ? `<span class="pc-tag" title="${esc(p.why)}">no parts-list line</span>` : p.nr ? `<span class="pc-tag" title="${esc(p.why)}">not drawn</span>` : ""}${partly ? `<span class="pc-tag" title="${esc(partlyWhy)}">${esc(trim(partly))} not drawn</span>` : ""}${p.bad ? `<span class="pc-tag pc-bad" title="${esc(p.sh)}">stock not understood</span>` : ""}${p.cp ? `<span class="pc-cpn">Ceragon ${esc(p.cp)}</span>` : ""}`;
     const n = (v, cls = "") => `<span class="${v > 1e-9 ? cls : "pc-zero"}">${esc(trim(v))}</span>`;
-    return `<button type="button" class="pc-row" tabindex="-1" data-key="${esc(p.k)}" data-s="${esc(searchText)}"${missing ? " data-short" : ""}${p.nr ? " data-nd" : ""} aria-pressed="false"><span class="pc-pn">${esc(p.pn)}${p.k !== p.pn ? ` <span class="pc-cpn">${esc(p.k.slice(p.pn.length).replace(/^\s*·\s*/, "· "))}</span>` : ""}</span><span class="pc-nums" aria-label="needed ${esc(qty(p.nd, p.u))}, in stock ${esc(qty(p.st, p.u))}, missing ${esc(qty(p.ms, p.u))}">${n(p.nd)}${n(p.st)}${n(p.ms, "pc-red")}</span><span class="pc-it" title="${esc(p.it)}">${esc(p.it)}${p.u && p.u !== "pcs" ? ` · ${esc(p.u)}` : ""}</span><span class="pc-tags">${tags}</span></button>`;
+    return `<button type="button" class="pc-row" tabindex="-1" data-key="${esc(p.k)}" data-s="${esc(searchText)}"${missing ? " data-short" : ""}${p.nr ? " data-nd" : ""}${p.so ? " data-so" : ""} aria-pressed="false"><span class="pc-pn">${esc(p.pn)}${p.so ? ` <span class="pc-cpn">· ${esc(p.k)}</span>` : p.k !== p.pn ? ` <span class="pc-cpn">${esc(p.k.slice(p.pn.length).replace(/^\s*·\s*/, "· "))}</span>` : ""}</span><span class="pc-nums" aria-label="needed ${esc(qty(p.nd, p.u))}, in stock ${esc(qty(p.st, p.u))}, missing ${esc(qty(p.ms, p.u))}">${n(p.nd)}${n(p.st)}${n(p.ms, "pc-red")}</span><span class="pc-it" title="${esc(p.it)}">${esc(p.it)}${p.u && p.u !== "pcs" ? ` · ${esc(p.u)}` : ""}</span><span class="pc-tags">${tags}</span></button>`;
   };
   const list = groups.map((g) => `<section class="pc-group" data-group="${esc(g.name)}"><h3 class="pc-gh">${esc(g.name)} <span data-gn>${g.rows.length}</span></h3>${g.rows.map(row).join("")}</section>`).join("");
 
-  const nMissing = parts.filter((p) => p.ms > 1e-9).length;
+  const nMissing = parts.filter((p) => !p.so && p.ms > 1e-9).length;
+  const nParts = parts.filter((p) => !p.so).length;
   const first = views[0];
   const svgOf = (v) => k.figureSvg({ width: v.width, height: v.height, label: v.label, className: "pc-svg", body: slimBody(v.body) });
 
   const corners = `<div class="iso-plate-corners" aria-hidden="true"><span class="iso-plate-corner" data-corner="fig" data-fig>${esc(first.fig)}</span><span class="iso-plate-corner" data-corner="title" data-title>${esc(first.title)}</span><span class="iso-plate-corner" data-corner="hint"><span data-hint-mouse>click a part · F R view · wheel zoom · drag pan</span><span data-hint-touch>tap a part · pinch zoom</span></span><span class="iso-plate-corner" data-corner="readout" data-readout></span></div>`;
   const bar = `<div class="pc-bar">${views.map((v, i) => `<button type="button" class="pc-btn" data-view-btn="${v.key}" aria-pressed="${i === 0}" aria-keyshortcuts="${v.key[0].toUpperCase()}" title="${esc(v.fig)}: ${esc(v.title)} (key ${v.key[0].toUpperCase()})">${esc(v.key)}</button>`).join("")}<span class="pc-sep" aria-hidden="true"></span><button type="button" class="pc-btn" data-zoom="out" aria-label="Zoom out" title="Zoom out (-)">&minus;</button><button type="button" class="pc-btn" data-zoom="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" class="pc-btn" data-zoom="reset" aria-label="Reset zoom" title="Reset zoom (0)">1:1</button><span class="pc-zl" data-zoom-level aria-hidden="true">1.0×</span><span class="pc-sep" aria-hidden="true"></span><button type="button" class="pc-btn" data-theme-btn aria-label="Switch theme">${theme === "light" ? "dark" : "light"}</button></div>`;
-  const stageLabel = "The PoC 1 bench drawing. Click or tap a part to select its part number; F and R switch between the front and rear views; plus, minus and 0 zoom; the arrow keys pan when zoomed in; Escape clears the selection.";
+  const stageLabel = "The PoC 1 bench drawing. Click or tap a part to select its part number (click the same spot again for the part under it); F and R switch between the front and rear views; plus, minus and 0 zoom; the arrow keys pan when zoomed in; Escape clears the selection.";
   // the stage takes the active view's aspect (eased when the view changes; the first view's at load)
   const stage = `<div class="iso-stage pc-stage" tabindex="0" role="group" aria-label="${esc(stageLabel)}" style="aspect-ratio:${first.width}/${first.height}">${DEFS}${views.map((v, i) => `<div class="pc-view" data-view="${v.key}"${i ? " hidden" : ""}>${svgOf(v)}</div>`).join("")}<svg class="pc-marks" aria-hidden="true" focusable="false" data-marks></svg></div><div class="pc-sr" aria-live="polite" data-live></div>`;
   const keys = `<span class="iso-keys"><span class="iso-key">${SWATCH.normal}In stock (or lab property): drawn normally</span><span class="iso-key">${SWATCH.lit}Selected part number: lit, the rest dims</span><span class="iso-key">${SWATCH.red}Missing: red with a hatch (cables: a dashed stripe)</span></span>`;
   const caps = views.map((v, i) => `<p data-for="${v.key}"${i ? " hidden" : ""}>${esc(v.caption)}</p>`).join("");
-  const rule = `<p>${esc(data.rule)}</p><p>${esc(data.dateLine)}</p>`;
+  // covered instances: said once, for both views (the page finds them live: checkHidden)
+  const covered = "Some instances lie behind others in a view (an optic behind the earth bar or a shelf, a flange joint inside its flanges, a cable behind a post): when their part number is selected each covered one shows as a dashed box, and a second click on the same spot of the drawing picks the part under the one on top.";
+  const rule = `<p>${esc(data.rule)}</p><p>${esc(covered)}</p><p>${esc(data.dateLine)}</p>`;
   const figure = `<figure class="iso-figure pc-figure"><div class="iso-plate pc-plate">${corners}${bar}${stage}</div><figcaption class="iso-legend pc-legend">${KEYDEFS}${keys}<span class="iso-caption pc-cap">${caps}${rule}</span></figcaption></figure>`;
 
-  const panel = `<div class="pc-side"><aside class="pc-panel" aria-label="Part numbers"><div class="pc-head"><h2 class="pc-h">Part numbers</h2><p class="pc-sum" data-sum><b>${nMissing}</b> of ${parts.length} part numbers missing · <b data-sum-red></b> drawn items red</p><div class="pc-tools"><label class="pc-search"><span class="pc-sr">Search part numbers</span><input type="search" placeholder="Part number, item or Ceragon P/N" autocomplete="off" spellcheck="false" data-search aria-keyshortcuts="/"></label><label class="pc-filter"><input type="checkbox" data-missing-only><span aria-hidden="true"></span>missing only</label></div><p class="pc-count" data-count></p></div><div class="pc-cols" aria-hidden="true"><span>part number · item</span><span><span>need</span><span>stock</span><span>miss</span></span></div><div class="pc-list" data-list role="group" aria-label="Part numbers: arrow keys move, Enter selects">${list}<p class="pc-empty" data-empty hidden>No part number matches.</p></div><div class="pc-detail" data-detail aria-live="off"></div></aside></div>`;
+  const panel = `<div class="pc-side"><aside class="pc-panel" aria-label="Part numbers"><div class="pc-head"><h2 class="pc-h">Part numbers</h2><p class="pc-sum" data-sum><b>${nMissing}</b> of ${nParts} part numbers missing · <b data-sum-red></b> drawn items red</p><div class="pc-tools"><label class="pc-search"><span class="pc-sr">Search part numbers</span><input type="search" placeholder="Part number, item or Ceragon P/N" autocomplete="off" spellcheck="false" data-search aria-keyshortcuts="/"></label><label class="pc-filter"><input type="checkbox" data-missing-only><span aria-hidden="true"></span>missing only</label></div><p class="pc-count" data-count></p></div><div class="pc-cols" aria-hidden="true"><span>part number · item</span><span><span>need</span><span>stock</span><span>miss</span></span></div><div class="pc-list" data-list role="group" aria-label="Part numbers: arrow keys move, Enter selects">${list}<p class="pc-empty" data-empty hidden>No part number matches.</p></div><div class="pc-detail" data-detail aria-live="off"></div></aside></div>`;
 
   const body = `<div class="pc-layout">${figure}${panel}</div><script type="application/json" id="pc-data">${JSON.stringify(DATA).replace(/</g, "\\u003c")}</script>`;
   const html = k.pageHtml({ title: data.title, theme, body, script: SCRIPT, width: 1560 });
@@ -457,6 +487,9 @@ const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
 let view = viewKeys[0], sel = null, inst = null, lit = [], hoverId = null, showMissing = false;
 let hidden = new Map(); // lit instance id -> the item that covers it (or "")
+let outside = new Map(); // lit instance id -> "part" (less than half of its box in the zoomed view) | "out" (none of it)
+let unchecked = new Set(); // lit instances off the window (the page scrolled) with no earlier probe at this zoom
+let lastPick = null; // the last click in the drawing: { x, y, id } (pick)
 
 /* ---- per-view index: model id -> its painter's items ---- */
 function indexOf(key) {
@@ -474,19 +507,33 @@ const partIds = (key, k) => litIds(key, k).filter((id) => items.get(id).o !== "i
 const inclIds = (key, k) => litIds(key, k).filter((id) => items.get(id).o === "included");
 
 /* ---- words ---- */
+// why an item is red: missing under its own part, or (an item that counts toward two parts, SPECAN) under another one
+function redWhy(it) {
+  if (!it.r) return "";
+  return it.rf.length && !(it.rf.length === 1 && it.rf[0] === it.p) ? "red: " + it.rf.join(", ") + " missing" : "missing";
+}
 function itemWords(id) {
   const it = items.get(id);
   if (!it) return id;
-  const status = it.o === "lab" ? "lab property" : it.r ? "missing" : "in stock";
+  const status = it.o === "lab" ? "lab property" : it.r ? redWhy(it) : "in stock";
   const part = it.p || (it.f ? "with " + it.f : it.a ? "in " + it.a : "");
-  return id + (part ? " · " + part : "") + " · " + status + (hidden.has(id) ? " · hidden" : "");
+  const where = hidden.has(id) ? " · hidden" : outside.get(id) === "part" ? " · partly out of view" : outside.get(id) === "out" ? " · out of view (zoomed in elsewhere)" : "";
+  return id + (part ? " · " + part : "") + " · " + status + where + awayWords(id);
 }
+// an item the view does not draw (the roof antenna, cut away with the wall in Fig 2): said, with where it is drawn
+function awayWords(id) {
+  if (V[view].drawn.has(id)) return "";
+  const why = (V[view].gone || {})[id], other = viewKeys.filter((k) => k !== view && V[k].drawn.has(id)).map((k) => V[k].fig);
+  return " · not in " + V[view].fig + (why || other.length ? " (" + [why, other.length ? "see " + other.join(", ") : ""].filter(Boolean).join("; ") + ")" : "");
+}
+// a part's red instances: those beyond its own stock (an item red under another part it counts toward is not)
+const redFor = (key, ids) => ids.filter((id) => (items.get(id).rf || []).includes(key)).length;
 function countWords(key) {
   const p = parts.get(key), pi = partIds(view, key), inc = inclIds(view, key);
+  if (p.so) return "procurement sheet only, no parts-list line";
   if (!pi.length && !inc.length) return p.nr ? "not drawn" : "none in this view";
-  const red = pi.filter((id) => items.get(id).r).length;
-  const hid = litIds(view, key).filter((id) => hidden.has(id)).length;
-  return pi.length + " here · " + red + " red" + (inc.length ? " · +" + inc.length + " included" : "") + (hid ? " · " + hid + " hidden" : "");
+  const hid = pi.filter((id) => hidden.has(id)).length, hidInc = inc.filter((id) => hidden.has(id)).length;
+  return pi.length + " here · " + redFor(key, pi) + " red" + (hid ? " · " + hid + " hidden" : "") + (inc.length ? " · +" + inc.length + " included" + (hidInc ? " (" + hidInc + " hidden)" : "") : "");
 }
 function resting() {
   if (inst) return itemWords(inst);
@@ -519,9 +566,12 @@ function select(key, id = null, { from = "list", quiet = false } = {}) {
   for (const r of rows) r.setAttribute("aria-pressed", String(r.dataset.key === sel));
   if (sel) rove(rowOf.get(sel));
   renderDetail();
-  // one column: the detail block opens above the list, so keep the tapped row where it was on screen
-  if (before !== null) { const d = row.getBoundingClientRect().top - before; if (Math.abs(d) > 1) scrollBy(0, d); }
   if (sel) reveal(rowOf.get(sel));
+  // one column: the detail block opens above the list, so keep the tapped row where it was on screen (measured after
+  // reveal(), which leaves a row that shows whole where it is; held for a moment, as the detail's words change once
+  // the hidden check has run)
+  anchor = before !== null ? { row, top: before, until: performance.now() + 700 } : null;
+  holdAnchor();
   say(resting());
   writeHash();
   if (!quiet) {
@@ -532,39 +582,110 @@ function select(key, id = null, { from = "list", quiet = false } = {}) {
     else announce("Selection cleared");
   }
 }
+let anchor = null;
+function holdAnchor() {
+  if (!anchor) return;
+  if (performance.now() > anchor.until || !narrowMq.matches) { anchor = null; return; }
+  const d = anchor.row.getBoundingClientRect().top - anchor.top;
+  if (Math.abs(d) > 1) scrollBy(0, d);
+}
+for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, () => (anchor = null), { passive: true });
+// The list moves only when the selected row does not show whole: a row that shows whole below the group header stuck
+// at the top of the list stays where it is (a click or tap on it never moves the list, so a second click lands on
+// the same row); a row partly cut by that header or by the list's bottom moves by the least that shows it whole; a
+// row out of sight is brought a third of the way down, and then a row the stuck header cuts is shown whole (the
+// list moves down by what is covered), so no row shows only its lower lines under the header.
+function coverLine() {
+  const top = list.getBoundingClientRect().top;
+  for (const g of groups) {
+    if (g.hidden) continue;
+    const gr = g.getBoundingClientRect();
+    if (gr.bottom <= top || gr.top > top) continue; // the group whose header is stuck at the top
+    return Math.max(top, $(".pc-gh", g).getBoundingClientRect().bottom);
+  }
+  return top;
+}
 function reveal(row) {
   if (!row || row.hidden) return;
-  const lr = list.getBoundingClientRect(), rr = row.getBoundingClientRect();
   if (list.scrollHeight <= list.clientHeight + 1) return;
-  if (rr.top < lr.top + 28 || rr.bottom > lr.bottom) list.scrollTop += rr.top - lr.top - lr.height / 3;
+  const lr = list.getBoundingClientRect(), rr = row.getBoundingClientRect(), line = coverLine();
+  if (rr.top >= line - 0.5 && rr.bottom <= lr.bottom + 0.5) return;
+  if (rr.bottom > line && rr.top < lr.bottom) {
+    list.scrollTop += rr.top < line - 0.5 ? rr.top - line : rr.bottom - lr.bottom;
+    const r2 = row.getBoundingClientRect(), l2 = coverLine();
+    if (r2.top < l2 - 0.5) list.scrollTop -= l2 - r2.top;
+    return;
+  }
+  list.scrollTop += rr.top - lr.top - lr.height / 3;
+  const l3 = coverLine();
+  for (const g of groups) {
+    if (g.hidden) continue;
+    const gr = g.getBoundingClientRect();
+    if (gr.bottom <= lr.top || gr.top > lr.top) continue;
+    const cut = $$(".pc-row", g).find((r) => !r.hidden && r.getBoundingClientRect().top < l3 - 0.5 && r.getBoundingClientRect().bottom > l3 + 0.5);
+    if (cut) list.scrollTop -= l3 - cut.getBoundingClientRect().top;
+    break;
+  }
 }
 
 /* ---- hidden instances: a lit instance that other parts cover gets a marker, and says so ---- */
-// Each lit instance is probed where it is drawn (a few points over each of its painter's items, inside the stage and
-// the window): if no probe finds it on top, it is hidden at this zoom, behind the item the probes found.
+// Each lit instance is probed where it is drawn (points over the whole box of each of its painter's items, inside the
+// stage and the window: about 96 per instance, shared by its items by their area, at least 4 each and at most one per
+// 1.5 px; the centre first, then a grid in a scattered order, so every part of the box is reached early): if no probe
+// finds it on top, it is hidden at this zoom, behind the item the probes found. Zoomed in, an instance with less than
+// half of its box in the view is 'partly out of view', not hidden (what shows of it may well be covered: that says
+// nothing about the rest). The browser can only probe what is in its window: an instance that the page has scrolled
+// out of the window keeps the result it had at this zoom (per view, viewBox and stage size); with none it is 'not
+// checked' until the drawing is on screen again (the page probes again on scroll).
 let hiddenTimer = 0;
 function scheduleHidden() { clearTimeout(hiddenTimer); hiddenTimer = setTimeout(checkHidden, 80); }
+// per view, the results of the last few zooms and stage sizes (a view switch eases the stage height, so checks also run
+// at passing sizes; the settled one must keep what it had): key -> Map(id -> null (on top somewhere) | the cover)
+function probeCache() {
+  const v = V[view], sr = stage.getBoundingClientRect();
+  const key = v.vb.map((n) => Math.round(n * 100)).join(",") + "@" + Math.round(sr.width) + "x" + Math.round(sr.height);
+  v.probed = v.probed || new Map();
+  let m = v.probed.get(key);
+  if (m) v.probed.delete(key);
+  else m = new Map();
+  v.probed.set(key, m);
+  while (v.probed.size > 24) v.probed.delete(v.probed.keys().next().value);
+  return m;
+}
+const clipTo = (r, c) => ({ left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) });
+// a box's area with a pixel added each way (a level or upright line still has one); 0 when the box is empty
+const areaOf = (r) => (r.right >= r.left && r.bottom >= r.top ? (r.right - r.left + 1) * (r.bottom - r.top + 1) : 0);
 function checkHidden() {
   hidden = new Map();
+  outside = new Map();
+  unchecked = new Set();
   marks.innerHTML = "";
   const ids = sel ? litIds(view, sel) : inst ? [inst] : [];
   if (!ids.length || V[view].el.hidden) return refreshWords();
-  const idx = indexOf(view), sr = stage.getBoundingClientRect();
+  const idx = indexOf(view), sr = stage.getBoundingClientRect(), win = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  const cache = probeCache();
   const boxes = [];
   for (const id of ids) {
-    let seen = false, probed = false, cover = "", box = null;
     const gs = (idx.get(id) || []).map((g) => g.getBoundingClientRect()).filter((r) => r.width || r.height);
-    const per = Math.max(4, Math.ceil(64 / Math.max(1, gs.length)));
+    if (!gs.length) continue;
+    // the share of its box the view shows (all of it at 1x; zoomed in, part of it may be outside the view)
+    const share = gs.reduce((t, r) => t + areaOf(clipTo(r, sr)), 0) / gs.reduce((t, r) => t + areaOf(r), 0);
+    if (share <= 0) { outside.set(id, "out"); continue; }
+    if (share < 0.5) { outside.set(id, "part"); continue; }
+    let seen = false, probed = false, whole = true, cover = "", box = null;
+    // where it was clicked (any point where it is on top shows it is not hidden)
+    if (lastPick && lastPick.id === id) { const el = document.elementFromPoint(lastPick.x, lastPick.y); const g = el && el.closest ? el.closest(".it[data-id]") : null; if (g && g.dataset.id === id) seen = probed = true; }
+    const area = gs.reduce((t, r) => t + Math.max(1, r.width * r.height), 0);
     for (const r of gs) {
       box = box ? { left: Math.min(box.left, r.left), top: Math.min(box.top, r.top), right: Math.max(box.right, r.right), bottom: Math.max(box.bottom, r.bottom) } : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
       if (seen) continue;
-      const x0 = Math.max(r.left, sr.left, 0), x1 = Math.min(r.right, sr.right, innerWidth);
-      const y0 = Math.max(r.top, sr.top, 0), y1 = Math.min(r.bottom, sr.bottom, innerHeight);
+      const inView = clipTo(r, sr), vis = clipTo(inView, win);
+      // part of what the view shows of it is outside the browser window (the page is scrolled): not all probed
+      if (areaOf(inView) > 0 && areaOf(vis) < areaOf(inView) - 0.5) whole = false;
+      const x0 = vis.left, x1 = vis.right, y0 = vis.top, y1 = vis.bottom;
       if (x1 <= x0 || y1 <= y0) continue;
       probed = true;
-      const nx = Math.max(1, Math.min(Math.ceil(Math.sqrt(per * 2)), Math.round((x1 - x0) / 1.5))), ny = Math.max(1, Math.min(Math.ceil(Math.sqrt(per * 2)), Math.round((y1 - y0) / 1.5)));
-      const pts = [[(x0 + x1) / 2, (y0 + y1) / 2]];
-      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (pts.length < per) pts.push([x0 + ((i + 0.5) * (x1 - x0)) / nx, y0 + ((j + 0.5) * (y1 - y0)) / ny]);
+      const pts = probePoints(x0, y0, x1, y1, Math.max(4, Math.round((96 * Math.max(1, r.width * r.height)) / area)));
       for (const [x, y] of pts) {
         const el = document.elementFromPoint(x, y);
         const g = el && el.closest ? el.closest(".it[data-id]") : null;
@@ -572,10 +693,28 @@ function checkHidden() {
         if (g && !cover) cover = g.dataset.id;
       }
     }
-    if (probed && !seen) { hidden.set(id, cover); if (box) boxes.push(box); }
+    if (seen) { cache.set(id, null); continue; }
+    if (probed && whole) { cache.set(id, cover); hidden.set(id, cover); boxes.push(box); continue; }
+    // off the window, in whole or in part, and not seen on top in the part that is in it: the last result at this zoom
+    if (cache.has(id)) { if (cache.get(id) !== null) { hidden.set(id, cache.get(id)); boxes.push(box); } }
+    else unchecked.add(id);
   }
   marks.innerHTML = boxes.map((b) => '<rect class="pc-mark" x="' + (b.left - sr.left - 4).toFixed(1) + '" y="' + (b.top - sr.top - 4).toFixed(1) + '" width="' + (b.right - b.left + 8).toFixed(1) + '" height="' + (b.bottom - b.top + 8).toFixed(1) + '" rx="3"/>').join("");
   refreshWords();
+}
+// probe points over a box: its centre, then an nx x ny grid (nx * ny about n, the box's aspect, no closer than 1.5 px)
+// taken in a scattered order (a stride coprime with the count), so that a cap or an early hit never favours one side
+function probePoints(x0, y0, x1, y1, n) {
+  const w = x1 - x0, h = y1 - y0;
+  const nx = Math.max(1, Math.min(Math.round(w / 1.5) || 1, Math.round(Math.sqrt((n * w) / Math.max(h, 1e-6))) || 1));
+  const ny = Math.max(1, Math.min(Math.round(h / 1.5) || 1, Math.ceil(n / nx)));
+  const total = nx * ny;
+  let stride = Math.max(1, Math.round(total * 0.618));
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  while (gcd(stride, total) !== 1) stride++;
+  const pts = [[(x0 + x1) / 2, (y0 + y1) / 2]];
+  for (let k = 0, at = 0; k < total; k++, at = (at + stride) % total) pts.push([x0 + (((at % nx) + 0.5) * w) / nx, y0 + ((Math.floor(at / nx) + 0.5) * h) / ny]);
+  return pts;
 }
 function refreshWords() {
   say(hoverId ? itemWords(hoverId) : resting());
@@ -584,35 +723,48 @@ function refreshWords() {
     const tag = $(".pc-hid", c);
     if (h && !tag) c.insertAdjacentHTML("beforeend", '<span class="pc-hid">hidden</span>');
     if (!h && tag) tag.remove();
-    c.title = (items.get(c.dataset.id)?.n || "") + (items.get(c.dataset.id)?.r ? " (missing)" : "") + (h ? "; hidden in " + V[view].fig + (hidden.get(c.dataset.id) ? " behind " + hidden.get(c.dataset.id) : "") + ": marked with a dashed box" : "");
+    c.title = (items.get(c.dataset.id)?.n || "") + (items.get(c.dataset.id)?.r ? " (" + redWhy(items.get(c.dataset.id)) + ")" : "") + (h ? "; hidden in " + V[view].fig + (hidden.get(c.dataset.id) ? " behind " + hidden.get(c.dataset.id) : "") + ": marked with a dashed box" : "");
   }
   const dl = $("[data-drawn]", detail);
   if (dl && sel) dl.textContent = drawnLine(parts.get(sel));
+  const il = $("[data-incl]", detail);
+  if (il && sel) il.textContent = inclLine(inclIds(view, sel));
+  holdAnchor();
+}
+function inclLine(inc) {
+  const hi = inc.filter((id) => hidden.has(id)).length;
+  return plural(inc.length, "included item") + " (cables that are part of these parts: fitted cords, flange joints, attached leads), lit with them, not counted" + (hi ? "; " + hi + " of them hidden behind other parts (dashed box)" : "");
 }
 
 /* ---- the readout block in the panel ---- */
 function drawnLine(p) {
+  if (p.so) return p.why; // a procurement-sheet row: how the figure shows it (in the flange joints, or not at all)
   if (p.nr) return "not drawn" + (p.why ? ": " + p.why : "");
-  const pi = partIds(view, p.k), red = pi.filter((id) => items.get(id).r).length;
-  const hid = litIds(view, p.k).filter((id) => hidden.has(id)).length;
-  return pi.length + " in " + V[view].fig + " · " + red + " red" + (p.u === "m" && p.dm != null ? " · " + num(p.dm) + " m of runs" : "") + (hid ? " · " + hid + " hidden behind other parts (dashed box)" : "");
+  const pi = partIds(view, p.k);
+  const hid = pi.filter((id) => hidden.has(id)).length;
+  const unk = pi.filter((id) => unchecked.has(id)).length, part = pi.filter((id) => outside.has(id)).length;
+  return pi.length + " in " + V[view].fig + " · " + redFor(p.k, pi) + " red" + (p.u === "m" && p.dm != null ? " · " + num(p.dm) + " m of runs" : "") + (hid ? " · " + hid + " hidden behind other parts (dashed box)" : "") + (unk ? " · " + unk + " not yet checked for cover (outside the browser window: scroll the drawing into view)" : "") + (part ? " · " + part + " out of the zoomed view, in whole or in part" : "");
 }
 function notDrawnLine(p) {
-  if (p.nr || p.u !== "pcs" || p.dr >= p.nd - 1e-9) return "";
+  if (p.nr) return "";
+  // bulk sold by length: the metres bought that are not cut into the drawn runs
+  if (p.bk) return p.bk.left > 1e-9 ? "bulk by length: " + num(p.bk.bought) + " m bought, " + num(p.bk.cut) + " m of cut runs drawn (" + plural(p.bk.runs, "run") + "), " + num(p.bk.left) + " m left on the spool or roll" : "";
+  if (p.u !== "pcs" || p.dr >= p.nd - 1e-9) return "";
   const bits = [];
   if (p.xs) bits.push(plural(p.xs, "spare"));
   for (const x of p.xl) bits.push(num(x.n) + " on line " + x.line + ": " + x.why);
+  if (p.pk) bits.push("the rest of the pack of " + num(p.pk.per) + " (" + num(p.pk.fitted) + " fitted, " + num(p.pk.left) + " left in the pack)");
   return num(p.nd - p.dr) + " of the " + num(p.nd) + (bits.length ? ": " + bits.join("; ") : "");
 }
 const chip = (id) => {
   const it = items.get(id);
-  return '<button type="button" role="listitem" class="pc-chip' + (it.r ? " is-red" : "") + '" data-id="' + esc(id) + '" aria-current="' + (id === inst) + '" title="' + esc(it.n) + (it.r ? " (missing)" : "") + '">' + esc(id) + (it.r ? '<span class="pc-sr"> missing</span>' : "") + "</button>";
+  return '<button type="button" role="listitem" class="pc-chip' + (it.r ? " is-red" : "") + '" data-id="' + esc(id) + '" aria-current="' + (id === inst) + '" title="' + esc(it.n) + (it.r ? " (" + esc(redWhy(it)) + ")" : "") + '">' + esc(id) + (it.r ? '<span class="pc-sr"> ' + esc(redWhy(it)) + "</span>" : "") + "</button>";
 };
 function renderDetail() {
   if (!sel && !inst) { detail.innerHTML = ""; return; }
   if (!sel) {
     const it = items.get(inst);
-    detail.innerHTML = '<p class="pc-d-pn">' + esc(inst) + '</p><p class="pc-d-item">' + esc(it.n) + "</p>" + '<p class="pc-d-note">' + esc(it.why || "No part number: not in the parts list.") + "</p>";
+    detail.innerHTML = '<p class="pc-d-pn">' + esc(inst) + '</p><p class="pc-d-item">' + esc(it.n) + "</p>" + (it.s.length ? "" : '<p class="pc-d-note">' + esc(it.why || "No part number: not in the parts list.") + "</p>");
     return;
   }
   const p = parts.get(sel);
@@ -628,7 +780,7 @@ function renderDetail() {
   h += "<dt>Missing</dt><dd" + (p.ms > 1e-9 ? ' class="pc-red"' : "") + ">" + esc(qty(p.ms, p)) + "</dd>";
   h += "<dt>Drawn</dt><dd data-drawn>" + esc(drawnLine(p)) + "</dd>";
   if (nd) h += "<dt>Not drawn</dt><dd>" + esc(nd) + "</dd>";
-  if (inc.length) h += "<dt>With them</dt><dd>" + esc(plural(inc.length, "included item") + " (cables that are part of these parts: fitted cords, flange joints, attached leads), lit with them, not counted") + "</dd>";
+  if (inc.length) h += "<dt>With them</dt><dd data-incl>" + esc(inclLine(inc)) + "</dd>";
   h += "</dl>";
   if (!here.length && !inc.length && other.length) {
     const [k, ids] = other[0];
@@ -696,9 +848,9 @@ function setView(key, { quiet = false } = {}) {
   renderDetail();
   say(resting());
   writeHash();
-  if (!quiet) announce(V[key].fig + ", " + V[key].title);
+  if (!quiet) announce(V[key].fig + ", " + V[key].title + (inst && !V[key].drawn.has(inst) ? "; " + inst + awayWords(inst) : ""));
 }
-new ResizeObserver(() => { sizeStage(); measureHint(); scheduleHidden(); }).observe(plate);
+new ResizeObserver(() => { sizeStage(); measureHint(); scaleVar(); scheduleHidden(); }).observe(plate);
 function measureHint() { plate.style.setProperty("--pc-hint-w", Math.ceil(hint.getBoundingClientRect().width) + "px"); }
 
 /* ---- the URL hash: #view=rear&pn=CBL-3FT-SMSM%2B&id=W002 ---- */
@@ -726,11 +878,16 @@ function readHash() {
   }
   return out;
 }
+// a hash is made consistent before it is applied: an instance with no part number given takes its own (the rule pick()
+// uses); an instance that the given part number does not light is dropped (the part number wins)
+const ownKey = (it) => (it.s.includes(it.p) ? it.p : it.s[0] || null);
 function applyHash() {
   const h = readHash();
   setView(V[h.view] ? h.view : viewKeys[0], { quiet: true });
-  const key = h.pn && parts.has(h.pn) ? h.pn : null;
-  const id = h.id && items.has(h.id) ? h.id : null;
+  let key = h.pn && parts.has(h.pn) ? h.pn : null;
+  let id = h.id && items.has(h.id) ? h.id : null;
+  if (id && !key) key = ownKey(items.get(id));
+  if (id && key && !(keyIds.get(key) || []).includes(id)) id = null;
   select(key, id, { from: "hash", quiet: true });
 }
 addEventListener("hashchange", () => { if (!writing) applyHash(); });
@@ -757,7 +914,8 @@ function filter() {
     $("[data-gn]", g).textContent = n;
   }
   emptyEl.hidden = shown > 0;
-  countEl.textContent = shown === rows.length ? rows.length + " part numbers" : shown + " of " + rows.length + " part numbers shown";
+  const pn = rows.filter((r) => !r.hasAttribute("data-so")), pnShown = pn.filter((r) => !r.hidden).length, soShown = shown - pnShown;
+  countEl.textContent = (pnShown === pn.length ? pn.length + " part numbers" : pnShown + " of " + pn.length + " part numbers shown") + (soShown ? " · " + plural(soShown, "procurement-sheet row") + " with no part number" : "");
   rove(document.activeElement && rows.includes(document.activeElement) && !document.activeElement.hidden ? document.activeElement : null);
 }
 search.addEventListener("input", filter);
@@ -785,13 +943,17 @@ list.addEventListener("keydown", (e) => {
 
 /* ---- the figure: hover names, click selects ---- */
 const itemAt = (target) => (target && target.closest ? target.closest(".it[data-id]") : null);
-let hoverFrame = 0, hoverTarget = null;
+let hoverFrame = 0, hoverTarget = null, hoverAt = null;
 stage.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || pan) return;
   hoverTarget = e.target;
+  hoverAt = [e.clientX, e.clientY];
   if (!hoverFrame) hoverFrame = requestAnimationFrame(() => {
     hoverFrame = 0;
-    const g = itemAt(hoverTarget);
+    // within 4 px of the last click the readout keeps naming what that click picked (a click-through pick is not the
+    // item on top, which hover would name); hover naming comes back once the pointer moves away
+    const atPick = lastPick && hoverAt && Math.hypot(hoverAt[0] - lastPick.x, hoverAt[1] - lastPick.y) <= 4;
+    const g = atPick ? null : itemAt(hoverTarget);
     const id = g ? g.dataset.id : null;
     if (id === hoverId) return;
     hoverId = id;
@@ -799,13 +961,26 @@ stage.addEventListener("pointermove", (e) => {
   });
 });
 stage.addEventListener("pointerleave", () => { hoverId = null; say(resting()); });
-function pick(target) {
-  const g = itemAt(target);
-  if (!g) { if (sel || inst) select(null); return; }
+// A click picks the instance on top; a second click on the same spot (within 4 px) picks the next instance under it,
+// and so on round the stack, so an instance that others cover (a radio's optic behind the earth bar, a flange joint
+// inside its flanges) can still be picked in the drawing.
+function pick(target, x, y) {
+  let g = itemAt(target);
+  if (g && x != null && lastPick && Math.hypot(x - lastPick.x, y - lastPick.y) <= 4 && inst === lastPick.id) {
+    const stack = [];
+    for (const el of document.elementsFromPoint(x, y)) {
+      const h = itemAt(el);
+      if (h && V[view].el.contains(h) && !stack.some((q) => q.dataset.id === h.dataset.id)) stack.push(h);
+    }
+    const at = stack.findIndex((q) => q.dataset.id === inst);
+    if (stack.length > 1 && at >= 0) g = stack[(at + 1) % stack.length];
+  }
+  if (!g) { lastPick = null; if (sel || inst) select(null); return; }
   const id = g.dataset.id, it = items.get(id);
   if (!it) return;
-  const key = it.s.includes(it.p) ? it.p : it.s[0] || null;
-  select(key, id, { from: "figure" });
+  lastPick = x != null ? { x, y, id } : null;
+  hoverId = null; // the readout names the pick (resting()), not the item on top under the pointer
+  select(ownKey(it), id, { from: "figure" });
 }
 
 /* ---- zoom and pan (the view's viewBox) ---- */
@@ -836,7 +1011,10 @@ function applyZoom(now = false, rest = 160) {
   else if (!applyFrame) applyFrame = requestAnimationFrame(run);
 }
 // once the zoom rests: lines a little heavier, the hatch kept at 4 screen px, hidden instances found again
+// the screen px per viewBox px (a knock-out gap along a tube is the tube's width in viewBox px plus a screen-px margin)
+function scaleVar() { const v = cur(), w = v.svg.getBoundingClientRect().width; if (w > 0) v.svg.style.setProperty("--pc-s", (w / v.vb[2]).toFixed(4)); }
 function settleZoom() {
+  scaleVar();
   const v = cur(), z = zoomOf(v);
   v.svg.style.setProperty("--pc-weight", (0.6 * Math.min(2, Math.pow(z, 0.35))).toFixed(3) + "px");
   const t = "rotate(45) scale(" + (1 / z).toFixed(4) + ")";
@@ -870,9 +1048,13 @@ function animateTo(target) {
   cancelAnimationFrame(v.anim);
   v.target = target;
   if (still.matches) { v.vb = target; v.anim = 0; applyZoom(true); return; }
-  const from = v.vb.slice(), t0 = performance.now(), T = 380;
+  // the clock starts at the first frame's own timestamp (a frame's time can be earlier than performance.now() at the
+  // call, which would give t < 0, an ease below 0 and a viewBox past the start, even a negative one)
+  const from = v.vb.slice(), T = 380;
+  let t0 = null;
   const step = (now) => {
-    const t = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - t, 3);
+    if (t0 === null) t0 = now;
+    const t = Math.max(0, Math.min(1, (now - t0) / T)), e = 1 - Math.pow(1 - t, 3);
     v.vb = from.map((a, i) => a + (target[i] - a) * e);
     applyZoom(true);
     if (t < 1) v.anim = requestAnimationFrame(step);
@@ -966,7 +1148,7 @@ stage.addEventListener("pointermove", (e) => {
 function release(e) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
-  if (e.type === "pointerup" && downAt && e.pointerId === downAt.id && !downAt.moved && !pinch) pick(downAt.target);
+  if (e.type === "pointerup" && downAt && e.pointerId === downAt.id && !downAt.moved && !pinch) pick(downAt.target, downAt.x, downAt.y);
   if (ptrs.size < 2) pinch = null;
   if (!ptrs.size) { pan = null; downAt = null; stage.classList.remove("is-panning"); }
 }
@@ -983,7 +1165,8 @@ stage.addEventListener("keydown", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
-  const typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
+  // typing: a text field only (the 'missing only' checkbox is not one: the keys work there)
+  const typing = e.target.closest && e.target.closest("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]), textarea, select, [contenteditable]");
   if (e.key === "Escape") {
     if (typing && search.value) return; // the search box clears itself first
     if (sel || inst) { select(null); e.preventDefault(); }

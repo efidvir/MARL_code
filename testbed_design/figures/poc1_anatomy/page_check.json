@@ -17,7 +17,7 @@
  ],
  [
   "until",
-  "document.querySelector('[data-readout]').textContent.startsWith(window.__k.split(' \u00b7 ')[0]) && document.querySelectorAll('[data-detail] .pc-chip').length === window.poc1Figure.byPart(window.__k).length"
+  "document.querySelector('[data-readout]').textContent.startsWith(window.__k.split(' · ')[0]) && document.querySelectorAll('[data-detail] .pc-chip').length === window.poc1Figure.byPart(window.__k).length"
  ],
  [
   "eval",
@@ -110,6 +110,67 @@
  [
   "eval",
   "(() => { const m = document.querySelector('[data-missing-only]'); m.checked = false; m.dispatchEvent(new Event('change')); return document.querySelector('[data-count]').textContent; })()"
+ ],
+ [
+  "key",
+  "Escape"
+ ],
+ [
+  "until",
+  "location.hash === '' && document.querySelector('[data-readout]').textContent.includes('items drawn')"
+ ],
+ [
+  "eval",
+  "(() => { window.poc1Figure.select(null); const l = document.querySelector('[data-list]'); const rows = [...l.querySelectorAll('.pc-row:not([hidden])')]; const r = rows[Math.floor(rows.length / 2)]; r.scrollIntoView({ block: 'center' }); l.scrollTop += r.getBoundingClientRect().top - l.getBoundingClientRect().top - l.clientHeight / 3; const b = r.getBoundingClientRect(); window.__row = { key: r.dataset.key, top: b.top, x: b.left + 40, y: b.top + b.height / 2 }; document.elementFromPoint(window.__row.x, window.__row.y).closest('.pc-row').click(); return 'mid-list row clicked: ' + r.dataset.key + ' at top ' + Math.round(b.top); })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().pn === window.__row.key"
+ ],
+ [
+  "wait",
+  400
+ ],
+ [
+  "until",
+  "Math.abs([...document.querySelectorAll('.pc-row')].find((r) => r.dataset.key === window.__row.key).getBoundingClientRect().top - window.__row.top) <= 1",
+  2000
+ ],
+ [
+  "eval",
+  "(() => { const r = document.elementFromPoint(window.__row.x, window.__row.y).closest('.pc-row'); const k = r.dataset.key; r.click(); return 'second click on the same spot, on row ' + k + '; the row moved ' + Math.round([...document.querySelectorAll('.pc-row')].find((r) => r.dataset.key === window.__row.key).getBoundingClientRect().top - window.__row.top) + ' px'; })()"
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().pn === null"
+ ],
+ [
+  "key",
+  "Escape"
+ ],
+ [
+  "eval",
+  "(() => { document.querySelector('.pc-stage').scrollIntoView({ block: 'center' }); const sr = document.querySelector('.pc-stage').getBoundingClientRect(); for (let j = 1; j < 40; j++) for (let i = 1; i < 40; i++) { const x = sr.left + (sr.width * i) / 40, y = sr.top + (sr.height * j) / 40; const ids = []; for (const el of document.elementsFromPoint(x, y)) { const h = el.closest && el.closest('.it[data-id]'); if (h && !ids.includes(h.dataset.id)) ids.push(h.dataset.id); } if (ids.length >= 2 && window.poc1Figure.state().view === 'front') { window.__stack = { x, y, ids }; const t = document.elementFromPoint(x, y); const o = { pointerId: 9, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true, button: 0, buttons: 0, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointermove', o)); return 'stack at ' + Math.round(x) + ',' + Math.round(y) + ': ' + ids.slice(0, 3).join(' > '); } } return 'no stack'; })()"
+ ],
+ [
+  "until",
+  "document.querySelector('[data-readout]').textContent.startsWith(window.__stack.ids[0])"
+ ],
+ [
+  "eval",
+  "(() => { const { x, y } = window.__stack; for (let n = 0; n < 2; n++) { const t = document.elementFromPoint(x, y); const o = { pointerId: 9, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true, button: 0, buttons: 1, isPrimary: true }; t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); } return 'clicked twice: ' + window.poc1Figure.state().id; })()"
+ ],
+ [
+  "wait",
+  700
+ ],
+ [
+  "until",
+  "window.poc1Figure.state().id === window.__stack.ids[1] && document.querySelector('[data-readout]').textContent.startsWith(window.__stack.ids[1] + ' ')"
+ ],
+ [
+  "eval",
+  "'click-through readout: ' + document.querySelector('[data-readout]').textContent"
  ],
  [
   "key",

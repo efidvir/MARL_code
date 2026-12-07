@@ -14,6 +14,13 @@
 //            (482.6 mm, the twin box's width and height) plus its body behind it, narrower so that it passes between
 //            the posts; the twin box is the envelope of the two. Faces carry the real parts: Spider sector modules with
 //            their SMA tiles, port rows, outlet rows, rectifier modules, breakers, fuse holders, drive bays, vents.
+//            A shelf whose twin slot also holds the clear space above it ('1U ... shelf + 2U clear') is drawn as its
+//            platform with ears of the same height (1U, a screw pair each) at the bottom of the slot, and its box check
+//            is against that platform part (platformOf). A 4-post shelf (the IP-50 hop shelves) also gets its rear
+//            brackets out to the rear posts, which the twin does not model: support hardware outside the twin box, left
+//            out of the box check like a standoff, at a schematic height (below the cables the twin runs across them;
+//            those within 1U are recorded). A radio the twin lays upside down shows its base on top and its fins
+//            toward the shelf; a label plate keeps clear of the ports and LEDs on its face.
 //   pads     every pad of every pad stack as a turned body (kit/lathe.mjs) from its twin 'from' to 'to'.
 //   port parts  SFP modules, GMT fuses, DC plugs and connectors, the barrel adaptors and the 50-ohm load at their ports.
 //   cables   every scene cable as a kit/tube.mjs tube on its twin route polyline with its twin diameter, its corners bent
@@ -26,7 +33,9 @@
 //             surface it lies on or runs over (table top, cable bridge) by the least amount, and its corners bent with
 //             the kit's fillet (per corner: the kit's view-dependent radius unless that arc would cut into a post, frame
 //             or earth bar). stats: spikes, jogs, cornersMoved; per cable dev = the two-sided (Hausdorff) distance between
-//             the drawn centreline and the twin polyline, devAxis the same before the bends.
+//             the drawn centreline and the twin's own polyline (spikes kept), devAxis the same before the bends. A lead
+//             cut away with the wall in a view is drawn from its other end to the cut (its end there not a terminal).
+//             Tube outlines are written at 0.01 viewBox px (P10, fineSvg), so straight runs stay straight at 16x.
 //   ends      a connector stack runs straight out of each port: the port part (SFP, GMT fuse, DC plug, DC connector,
 //             barrel adaptor) and/or the plug shell. Where the twin's first leg is too short for a straight plug and a
 //             bend, the plug is a right-angle plug: its body runs to the twin corner and the turn is inside its elbow
@@ -56,6 +65,19 @@ import * as A from "../../vendor/anatomy/kit/audit.mjs";
 
 const { add3, sub3, mul3, dot3, len3, unit3, cross3 } = G;
 const f1 = (v) => Math.round(v * 10) / 10;
+// A shelf whose twin slot also holds the clear space above it for what stands on it (the twin's sub: '1U ADJSHELFHDV
+// 4-post vented shelf + 2U clear (3U slot)', 'mini PCs on a 1U shelf, 2U clearance'): the shelf itself is its platform,
+// the bottom N U of the slot (N from the sub), the twin's N U height (n x 44.45 mm less the same allowance the twin
+// takes off the slot); the rest is clearance. Any other device: its whole box.
+const U_MM = 44.45;
+function platformOf(d) {
+  const g = d.geom;
+  const n = d.hints?.u_n;
+  const m = /\b(\d+)\s*U\b[^,;()]*?\bshelf\b/i.exec(d.sub ?? "");
+  if (!g?.size || !m || !n || +m[1] >= n || !["shelf", "tray", "ip50shelf", "attshelf"].includes(d.kind)) return { h: g?.size?.[2] ?? 0, clear: 0 };
+  const clear = (n - +m[1]) * U_MM;
+  return { h: g.size[2] - clear, clear };
+}
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /* ------------------------------------------------------------------ nominal sizes (catalogue or estimate) */
@@ -152,6 +174,9 @@ export function buildView(M, view) {
   const spanY = Math.max(...sx.map((p) => p[1])) - Math.min(...sx.map((p) => p[1]));
   const height = Math.round(((width - 2 * pad) * spanY) / spanX + 2 * pad);
   const P = k.fitProjection(extremes, width, height, { pad, azimuth, elevation });
+  // the same projection 10x larger: tube outlines are projected with it and written back at 0.01 px (fineSvg)
+  const P10 = { ...P, origin: P.origin.map((v) => v * 10), scale: P.scale * 10 };
+  const fineSvg = (svg) => svg.replace(/ d="([^"]*)"/g, (m, d) => ` d="${d.replace(/-?\d+(?:\.\d+)?/g, (n) => { const t = (Math.round(+n * 10) / 100).toFixed(2).replace(/\.?0+$/, ""); return t === "-0" ? "0" : t; })}"`);
   const V = G.viewOf(P);
   const KS = G.scaleOf(P);
   const at = (p) => k.iso(p, P);
@@ -168,12 +193,24 @@ export function buildView(M, view) {
   const back = [];
   const stats = { chunkSpans: {}, items: 0, solids: 0, chunks: 0, shortPlugs: [], spikes: [], jogs: [], looms: [], cables: 0, shells: 0, faces: 0 };
   const drawn = new Map(); // model id -> { kinds: Set, n }
+  const onScreen = new Map(); // missing model id -> its screen box over all its painter's items [x0, y0, x1, y1]
 
   /* ---- put: one painter's item; every item carries its model item's id and part number ---- */
   function put(meta, name, ref, svg, shapes, extra = {}) {
     const id = meta ? meta.id : "";
+    // a missing port part smaller on screen than two periods of the red hatch (8 viewBox px) also gets a dashed outline
+    // (the page's CSS), so its second cue does not depend on its face area
+    // (a missing pad, flange joint or other item that small as a whole gets it too: see the order step below)
+    let tiny = false;
+    if (meta && meta.missing && shapes.length) {
+      const q = shapes.flatMap((sh) => cornersOf(A.boundsOf(sh)).map(at));
+      const b = [Math.min(...q.map((v) => v[0])), Math.min(...q.map((v) => v[1])), Math.max(...q.map((v) => v[0])), Math.max(...q.map((v) => v[1]))];
+      if (meta.type === "portpart") tiny = Math.max(b[2] - b[0], b[3] - b[1]) < 8;
+      const u = onScreen.get(id);
+      onScreen.set(id, u ? [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])] : b);
+    }
     const attrs = meta
-      ? ` data-id="${esc(id)}" data-pn="${esc(meta.pn ?? "")}" data-kind="${esc(meta.kind)}"${meta.select && meta.select.length ? ` data-sel="${esc(meta.select.join("|"))}"` : ""}${meta.role ? ` data-role="${meta.role}"` : ""}${meta.missing ? " data-missing" : ""}`
+      ? ` data-id="${esc(id)}" data-pn="${esc(meta.pn ?? "")}" data-kind="${esc(meta.kind)}"${meta.select && meta.select.length ? ` data-sel="${esc(meta.select.join("|"))}"` : ""}${meta.role ? ` data-role="${meta.role}"` : ""}${meta.missing ? " data-missing" : ""}${tiny ? " data-tiny" : ""}`
       : "";
     const item = R.put({ name: R.nameFor(name), at: ref, svg, shapes, attrs, cls: meta && meta.missing ? "it is-red" : "it", modelId: id, ...extra });
     if (meta) {
@@ -182,8 +219,9 @@ export function buildView(M, view) {
       for (const sh of shapes) {
         const b = A.boundsOf(sh);
         for (let i = 0; i < 3; i++) (d.min[i] = Math.min(d.min[i], b.min[i])), (d.max[i] = Math.max(d.max[i], b.max[i]));
-        // the body of a device (not its standoffs, nor the jacks that stand proud of it): checked against its twin box
-        if (meta.type === "device" && !/\.(standoff|nut|jack)$/.test(sh.name ?? "")) {
+        // the body of a device (not its standoffs, nor the jacks that stand proud of it, nor a 4-post shelf's rear
+        // brackets): checked against its twin box
+        if (meta.type === "device" && !/\.(standoff|nut|jack|bracket)$/.test(sh.name ?? "")) {
           d.body = d.body ?? { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
           for (let i = 0; i < 3; i++) (d.body.min[i] = Math.min(d.body.min[i], b.min[i])), (d.body.max[i] = Math.max(d.body.max[i], b.max[i]));
         }
@@ -199,12 +237,16 @@ export function buildView(M, view) {
   };
 
   /* ---- solid helpers (each records its true shape) ---- */
-  function boxSolid(meta, name, b, style = {}, { inner = "", extra = "", bias = 0, r = 0, steps = 1, bevel = 0, owner, ground, seated, cut } = {}) {
+  // gap: a card-coloured band this wide (screen px) round the silhouette, under the solid (page.mjs .pc-gap), that
+  // cuts the lines behind it so the solid reads apart from what it stands against
+  function boxSolid(meta, name, b, style = {}, { inner = "", extra = "", bias = 0, r = 0, steps = 1, bevel = 0, owner, ground, seated, cut, gap = 0 } = {}) {
     const sz = sizeOf(b);
     if (sz.some((v) => v <= 1e-6)) return null;
     const plan = planOf(b, r);
     const shape = rec(A.slab(plan, b.min[2], sz[2], { name: `${name}`, owner: owner ?? (meta && meta.type === "device" ? meta.id : undefined), ground, seated, cut }, steps));
-    const svg = S(k.slabOf(plan, b.min[2], sz[2], P, steps, bevel), { tone: "mid", ...style, inner }) + extra;
+    const paths = k.slabOf(plan, b.min[2], sz[2], P, steps, bevel);
+    const under = gap > 0 ? `<path class="iso-halo pc-gap" d="${paths.fill}" style="stroke-width:${(2 * gap).toFixed(2)}px"/>` : ""; // screen px: strokes do not scale
+    const svg = under + S(paths, { tone: "mid", ...style, inner }) + extra;
     return { item: put(meta, name, centreOf(b), svg, [shape], { bias }), shape };
   }
   function discSolid(meta, name, F, s0, s1, r, style = {}, { extra = "", inner = "", bias = 0, steps, owner } = {}) {
@@ -355,9 +397,18 @@ export function buildView(M, view) {
   //   boards     the wall behind each group of wall-mounted things (their outline grown by 20 mm, cut round), abutting
   //              the riser where they meet it; a board on its own is part of the building
   // All of it is recorded as real shapes (stand.wall.*); only the skirting and a board on its own are ground.
+  // A riser that would stand between the camera and the rack (Fig 2 looks at the rack's rear through the wall plane:
+  // the roof antenna's lead runs down in line with the rack's rear-left post, its vertical earth bar and the radios'
+  // bonds) is cut away with the rest of the wall in that view, and with it what is above the cut: the lead's run up
+  // inside the wall, the ceiling cut and the roof thing (kept in the other view). Only the riser's foot stays: the
+  // strip below the lead's exit and a stub above it, with the lead going up inside it to the cut (its cut end inside
+  // the chase). A stub under the ceiling with the roof thing on it would stand on screen on the rack's top, as if
+  // resting on it. stats.wallCut records it; the page says so.
   const WALL_T = 40;
   const wallBoards = [];
   const wallTouch = new Map(); // cable id -> wall pieces it lies in (its chase)
+  const cutLeads = new Map(); // cable id -> { z, thing }: drawn from its other end up to height z (kit mm) in this view
+  const cutThings = new Set(); // roof things cut away with the wall in this view (not drawn here)
   if (WALLY !== null) {
     const room = items.filter((i) => i.type === "device" && i.hints?.group === "room" && i.geom?.min);
     const roofs = room.filter((i) => i.geom.min[1] < WALLY - 0.5);
@@ -365,6 +416,16 @@ export function buildView(M, view) {
     const wallBox = (x0, z0, x1, z1, y0 = WALLY - WALL_T, y1 = WALLY) => ({ min: [x0, y0, z0], max: [x1, y1, z1] });
     const section = (name, b, opts = {}) => boxSolid(null, name, b, { tone: "lo" }, { bevel: 0, ...opts });
     const risers = [];
+    // the screen rectangle of a box, and whether a wall piece stands between the camera and the rack frame (nearer the
+    // camera, overlapping it on screen)
+    const screenRect = (b) => { const q = cornersOf(b).map(at); return [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))]; };
+    const RB = rack?.geom?.min ? { min: rack.geom.min, max: rack.geom.max } : null;
+    const hidesRack = (b) => {
+      if (!RB || dot3(sub3(centreOf(b), centreOf(RB)), V) <= 0) return false;
+      const [a0, a1, a2, a3] = screenRect(b);
+      const [b0, b1, b2, b3] = screenRect(RB);
+      return a0 < b2 && b0 < a2 && a1 < b3 && b1 < a3;
+    };
     for (const it of roofs) {
       const g = it.geom;
       const leads = items.filter((c) => c.type === "cable" && c.geom?.route?.length > 1 && c.ends?.some((e) => e.device === it.id));
@@ -386,20 +447,35 @@ export function buildView(M, view) {
         const zTop = g.min[2] - plateT;
         const yBack = Math.max(...inWall.map((p) => p[1])) - r - 1.5;
         const names = [];
+        // cut away in a view where it would hide the rack: the riser below the lead's exit and the chase with its
+        // cheeks for STUB mm above the exit (where the lead turns out of the wall to the thing below) stay; the lead is
+        // drawn up inside that stub to half its height (its cut end hidden in the chase), the rest above is cut away
+        const cut = hidesRack(wallBox(X0, 0, X1, zTop)) && zTop - zExit > 3 * 80;
+        const STUB = 80;
+        const z0 = zExit - r - 2;
+        const spans = cut ? [[z0, z0 + STUB]] : [[z0, zTop]];
         const put1 = (nm, b, o) => { if (section(nm, b, o)) names.push(nm); };
-        put1(`stand.wall.riser.${c.id}`, wallBox(X0, 0, X1, zExit - r - 2));
-        put1(`stand.wall.chase.${c.id}`, wallBox(cx0, zExit - r - 2, cx1, zTop - plug.len - 2, WALLY - WALL_T, yBack));
-        put1(`stand.wall.cheek.${c.id}`, wallBox(X0, zExit - r - 2, cx0, zTop));
-        put1(`stand.wall.cheek.${c.id}`, wallBox(cx1, zExit - r - 2, X1, zTop));
-        // the ceiling cut under the roof thing, either side of the lead's slot, from the wall's back into the room
+        if (cut) {
+          cutLeads.set(c.id, { z: z0 + STUB / 2, thing: it.id });
+          cutThings.add(it.id);
+          stats.wallCut = [...(stats.wallCut ?? []), { lead: c.id, kept_mm: spans.map((sp) => sp.map(f1)), lead_drawn_to_mm: f1(z0 + STUB / 2), cut_away: [it.id] }];
+        }
+        put1(`stand.wall.riser.${c.id}`, wallBox(X0, 0, X1, z0));
+        for (const [za, zb] of spans) {
+          if (Math.min(zb, zTop - plug.len - 2) > za) put1(`stand.wall.chase.${c.id}`, wallBox(cx0, za, cx1, Math.min(zb, zTop - plug.len - 2), WALLY - WALL_T, yBack));
+          put1(`stand.wall.cheek.${c.id}`, wallBox(X0, za, cx0, zb));
+          put1(`stand.wall.cheek.${c.id}`, wallBox(cx1, za, X1, zb));
+        }
+        // the ceiling cut under the roof thing, either side of the lead's slot, from the wall's back into the room (cut
+        // away with the roof thing where the riser is)
         const lx = (port ?? { at: centreOf(g) }).at[0];
         const py0 = WALLY - WALL_T;
         const py1 = Math.max(g.max[1], WALLY) + 60;
         const pd = (b) => Dots([at([b.min[0] + 8, b.min[1] + 10, b.max[2]]), at([b.min[0] + 8, b.max[1] - 10, b.max[2]])], { size: 0.5, tone: "mid" });
         const left = { min: [X0, py0, zTop], max: [Math.min(cx0, lx - plugR - 4), py1, g.min[2]] };
         const right = { min: [Math.max(lx + plugR + 4, Math.min(cx1, lx + plugR + 4)), py0, zTop], max: [X1, py1, g.min[2]] };
-        put1(`stand.wall.ceiling.${c.id}`, left, { extra: pd(left) });
-        put1(`stand.wall.ceiling.${c.id}`, right, { extra: pd(right) });
+        if (!cut) put1(`stand.wall.ceiling.${c.id}`, left, { extra: pd(left) });
+        if (!cut) put1(`stand.wall.ceiling.${c.id}`, right, { extra: pd(right) });
         wallTouch.set(c.id, [`stand.wall`]);
         risers.push({ x0: X0, x1: X1, z0: 0, z1: zTop });
       }
@@ -552,6 +628,7 @@ export function buildView(M, view) {
     const g = d.geom;
     if (!g || g.shape !== "box") return;
     if (d.kind === "padstack") return; // an assembly: drawn as its pads
+    if (cutThings.has(d.id)) return; // a roof thing cut away with the wall in this view
     const fn = DEVICE_DRAW[d.kind] ?? DEVICE_DRAW.generic;
     fn(d);
   }
@@ -569,6 +646,18 @@ export function buildView(M, view) {
     return rects;
   }
   const clear = (rects, r) => !rects.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+  // a rectangle [u0, v0, u1, v1] cut back along u to clear the occupied rects (2 mm off them); null when less than
+  // `least` of it is left
+  function clearOf(r, rects, least) {
+    const out = [...r];
+    for (const q of rects) {
+      if (!(out[0] < q[2] && out[2] > q[0] && out[1] < q[3] && out[3] > q[1])) continue;
+      if (q[0] - 2 - out[0] >= least) out[2] = Math.min(out[2], q[0] - 2);
+      else if (out[2] - q[2] - 2 >= least) out[0] = Math.max(out[0], q[2] + 2);
+      else return null;
+    }
+    return out[2] - out[0] >= least && clear(rects, out) ? out : null;
+  }
 
   // a field of closed vent slots over a region, skipping what is occupied
   function ventField(F, u0, v0, u1, v1, taken = [], { pitch = 9, slot = 3.2, vertical = true } = {}) {
@@ -1104,9 +1193,10 @@ export function buildView(M, view) {
       boxSolid(d, `${d.id}.upstand`, { min: [floor.min[0], y0, zT], max: [floor.max[0], y0 + 2, zT + lipRear] }, { tone: "mid" });
     }
     const nOut = rear ? [0, -1, 0] : [0, 1, 0];
-    // the ears: one per post, over the twin box's full height (a shelf's box includes the clearance above it for
-    // what stands on it, as the twin viewer draws it: its ears span the whole box), screwed to the post in every U
-    const earH = g.size[2];
+    // the ears: one per post, as tall as the shelf itself (its platform: a 1U shelf has 1U ears with a screw pair,
+    // the twin's '4 x M6 ... at the front posts'), not the whole twin slot, whose upper part is the clear space for what
+    // stands on the shelf (platformOf)
+    const earH = platformOf(d).h;
     const holes = [];
     for (let u = 0; u * RK.pitch < earH; u++) for (const dz of [6.35, 38.1]) if (u * RK.pitch + dz < earH - 2) holes.push(u * RK.pitch + dz);
     for (const [x0, x1] of [[g.min[0], g.min[0] + RK.bodyInset], [g.max[0] - RK.bodyInset, g.max[0]]]) {
@@ -1116,24 +1206,112 @@ export function buildView(M, view) {
       const ed = seen(F.normal) ? Ln(holes.map((dz) => faceRound(F, xh, g.min[2] + dz, 4.2, 0.05, 12)).join(""), { tone: "lo" }) + Dots(faceDots(F, holes.map((dz) => [xh, g.min[2] + dz]), 0.05), { size: 0.45, tone: "mid" }) : "";
       boxSolid(d, `${d.id}.ear`, ear, { tone: "mid" }, { extra: ed, bevel: 0.3 });
     }
+    // a 4-post shelf (the twin's mount: 'front and rear posts', the IP-50 hop shelves) also has its rear brackets, set
+    // to the rail depth: a low side plate along each side from the platform's rear edge to the rear post, and its ear
+    // on that post. The twin box stops at the platform, so the brackets lie outside it: support hardware, like a
+    // standoff, left out of the box check (stats.precision). The twin does not model them, so their height is
+    // schematic (said on the page): each plate stays below every cable the twin runs across its plane. The cables that
+    // cross a plate's plane within 1U of the platform are recorded (stats.brackets[].cables_within_1u: the lowest
+    // height of each above the platform), since a real side plate of that height would meet them.
+    if (!rear && RK && /front and rear posts/i.test(d.extra?.mount ?? "")) {
+      const rp = RK.posts.filter((p) => !p.front);
+      const yPost = rp.length ? Math.max(...rp.map((p) => p.box.max[1])) : null;
+      const yEdge = floor.min[1];
+      if (yPost !== null && yEdge - yPost > 10) {
+        // the lowest cable edge crossing the plane axis = v within [lo, hi] on the other floor axis, over the floor
+        const crossAt = (axis, v, other, lo, hi) => {
+          let low = Infinity;
+          for (const rc of routes) {
+            if (rc.joint) continue;
+            for (let i = 0; i + 1 < rc.route.length; i++) {
+              const a = rc.route[i];
+              const b = rc.route[i + 1];
+              const lo3 = Math.min(a[axis], b[axis]) - rc.r;
+              const hi3 = Math.max(a[axis], b[axis]) + rc.r;
+              if (v < lo3 || v > hi3) continue;
+              const t = Math.abs(b[axis] - a[axis]) < 1e-9 ? 0.5 : Math.min(1, Math.max(0, (v - a[axis]) / (b[axis] - a[axis])));
+              const q = G.lerp3(a, b, t);
+              const ql = Math.min(a[other], b[other]);
+              const qh = Math.max(a[other], b[other]);
+              if (Math.abs(b[axis] - a[axis]) < 1e-9 ? qh < lo - rc.r || ql > hi + rc.r : q[other] < lo - rc.r || q[other] > hi + rc.r) continue;
+              const along = Math.abs(b[axis] - a[axis]) < 1e-9;
+              const zl = along ? Math.min(a[2], b[2]) : q[2];
+              const zh = along ? Math.max(a[2], b[2]) : q[2];
+              if (zl - rc.r > g.min[2] + 80 || zh + rc.r < g.min[2]) continue; // above the bracket's reach, or below the shelf
+              low = Math.min(low, Math.max(zl, g.min[2] - 1) - rc.r);
+            }
+          }
+          return low;
+        };
+        const pT = 2.5;
+        for (const left of [true, false]) {
+          const xs = left ? [g.min[0] + RK.bodyInset, g.min[0] + RK.bodyInset + pT] : [g.max[0] - RK.bodyInset - pT, g.max[0] - RK.bodyInset];
+          const hS = Math.min(30, crossAt(0, (xs[0] + xs[1]) / 2, 1, yPost + pT, yEdge) - zT - 1.5);
+          const xe = left ? [g.min[0], g.min[0] + RK.bodyInset] : [g.max[0] - RK.bodyInset, g.max[0]];
+          const hE = Math.min(RK.pitch, crossAt(1, yPost + pT / 2, 0, xe[0], xe[1]) - g.min[2] - 1.5);
+          // the cables crossing the plate's plane (x) over the bracket's run (y) within 1U above the platform
+          const xm = (xs[0] + xs[1]) / 2;
+          const within = new Map();
+          for (const rc of routes) {
+            if (rc.joint) continue;
+            for (let i = 0; i + 1 < rc.route.length; i++) {
+              const a = rc.route[i];
+              const b = rc.route[i + 1];
+              const n = Math.max(2, Math.ceil(len3(sub3(b, a)) / 4));
+              for (let j = 0; j <= n; j++) {
+                const q = G.lerp3(a, b, j / n);
+                if (Math.abs(q[0] - xm) > rc.r + pT / 2 || q[1] < yPost + pT || q[1] > yEdge) continue;
+                const h = q[2] - rc.r - zT;
+                if (h > RK.pitch || q[2] + rc.r < zT) continue;
+                within.set(rc.c.id, Math.min(within.get(rc.c.id) ?? Infinity, h));
+              }
+            }
+          }
+          (stats.brackets ??= []).push({ shelf: d.id, side: left ? "left" : "right", plate_mm: f1(hS), ear_mm: f1(hE), cables_within_1u: Object.fromEntries([...within].sort((p, q) => p[1] - q[1]).map(([id, h]) => [id, f1(Math.max(0, h))])) });
+          if (hS >= 3) boxSolid(d, `${d.id}.bracket`, { min: [xs[0], yPost + pT, g.min[2]], max: [xs[1], yEdge, zT + hS] }, { tone: "mid" });
+          if (hE >= 6) {
+            const ear = { min: [xe[0], yPost, g.min[2]], max: [xe[1], yPost + pT, g.min[2] + hE] };
+            const F = faceOf(ear, [0, 1, 0]);
+            const xh = left ? g.min[0] + RK.holeFromEdge : g.max[0] - RK.holeFromEdge;
+            const hs = [6.35, 38.1].filter((dz) => dz < hE - 2);
+            const ed = seen(F.normal) ? Ln(hs.map((dz) => faceRound(F, xh, g.min[2] + dz, 4.2, 0.05, 12)).join(""), { tone: "lo" }) + Dots(faceDots(F, hs.map((dz) => [xh, g.min[2] + dz]), 0.05), { size: 0.45, tone: "mid" }) : "";
+            boxSolid(d, `${d.id}.bracket`, ear, { tone: "mid" }, { extra: ed, bevel: 0.3 });
+          }
+        }
+      }
+    }
   }
 
-  // the IP-50CX radio: its die-cast body, cooling fins over the top, the waveguide flange boss, feet
+  // the IP-50CX radio: its die-cast body, cooling fins over its own top, the waveguide flange boss. A radio the twin
+  // lays upside down (its 'orientation': the front radio of an IP-50 hop shelf) shows its base on top (a plain cover
+  // with its four screws) and its fins face the shelf; its label plate sits high on the port face, as its ground screw
+  // does in the twin
   function radio(d) {
     const g = d.geom;
     const fins = [];
     const extra = [];
+    const flipped = /upside down/i.test(`${d.extra?.orientation ?? ""} ${d.sub ?? ""}`);
     for (const n of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1]]) {
       if (!seen(n)) continue;
       const F = faceOf(g, n);
       extra.push(portsOnFace(d, F, g));
-      if (n[2] === 1) {
+      if (n[2] === 1 && !flipped) {
         const pitch = 9;
         const nf = Math.floor((g.size[0] - 24) / pitch);
         for (let i = 0; i < nf; i++) fins.push(faceSlot(F, g.min[0] + 12 + i * pitch, g.min[1] + 14, g.min[0] + 15 + i * pitch, g.max[1] - 14, 0.05));
         extra.push(Knock(fins.join(""), { tone: "lo" }));
+      } else if (n[2] === 1) {
+        // the base: a cover plate inset from the edges and its four screws
+        const u0 = g.min[0] + 18, u1 = g.max[0] - 18, v0 = g.min[1] + 18, v1 = g.max[1] - 18;
+        extra.push(Ln(faceRect(F, u0, v0, u1, v1, 0.05), { tone: "lo" }) + Dots(faceDots(F, [[u0 + 8, v0 + 8], [u1 - 8, v0 + 8], [u0 + 8, v1 - 8], [u1 - 8, v1 - 8]], 0.05), { size: 0.5, tone: "mid" }));
       } else if (n[1] !== 0) {
-        if (g.size[F.ua] > 140 && g.size[2] > 50) extra.push(labelPlate(F, g.min[F.ua] + 20, g.min[2] + 12, g.min[F.ua] + 90, g.min[2] + 36));
+        // the label plate, clear of the ports on that face and their LEDs (occupancy): shortened, or left out when no
+        // 30 mm of it is free
+        if (g.size[F.ua] > 140 && g.size[2] > 50) {
+          const want = flipped ? [g.min[F.ua] + 20, g.max[2] - 36, g.min[F.ua] + 90, g.max[2] - 12] : [g.min[F.ua] + 20, g.min[2] + 12, g.min[F.ua] + 90, g.min[2] + 36];
+          const fit = clearOf(want, occupancy(d, F, 3), 30);
+          if (fit) extra.push(labelPlate(F, ...fit));
+        }
       }
       // the waveguide interface: a square flange boss with its four bolts round the WR-62 opening
       for (const wg of (d.ports ?? []).filter((q) => q.type === "WG" && dot3(q.normal, n) > 0.5)) {
@@ -1251,6 +1429,9 @@ export function buildView(M, view) {
       const studs = (d.ports ?? []).filter((p) => dot3(p.normal, n) > 0.5);
       const lines = [];
       for (const p of studs) lines.push(faceRound(F, p.at[F.ua], p.at[F.va], 3.4, 0.05, 12));
+      // the studs (M6, nut and a 12 mm washer) as solid dots at the washer's size, so the stud row reads at 1:1 (on a
+      // missing bar the page draws them in the card colour, page.mjs .pc-studs, as the bar's face is red)
+      if (studs.length) extra.push(`<g class="pc-studs">${Dots(faceDots(F, studs.map((p) => [p.at[F.ua], p.at[F.va]]), 0.06), { size: +Math.max(1.2, 6 * KS).toFixed(2), tone: "hi" })}</g>`);
       // every stud hole along the bar (the bar has more holes than lugs on it)
       const long = g.size[F.ua] >= g.size[F.va] ? F.ua : F.va;
       const other = long === F.ua ? F.va : F.ua;
@@ -1263,7 +1444,8 @@ export function buildView(M, view) {
       }
       extra.push(Ln(lines.join(""), { tone: "lo" }));
     }
-    boxSolid(d, d.id, g, { tone: "hi" }, { r: 1, steps: 2, bevel: 0.3, extra: extra.join("") });
+    // a card-coloured gap round it: the bar stands flush on the rear post (both red when missing) and would merge with it
+    boxSolid(d, d.id, g, { tone: "hi" }, { r: 1, steps: 2, bevel: 0.3, extra: extra.join(""), gap: 1.2 });
   }
 
   function antennaOf(d) {
@@ -1346,6 +1528,21 @@ export function buildView(M, view) {
   //   port part, if any, then the plug shell) runs straight out of the port along the first leg; where that leg is too
   //   short for a straight plug and a bend, the plug is a right-angle plug: its body runs to the twin corner and the
   //   turn happens inside its elbow (a ball), so the cable leaves the elbow along the twin's next leg.
+  // a polyline with the part from its end `fromEnd` (0: the first point, 1: the last) down to height z dropped: it
+  // starts (or ends) where it first comes down through z
+  function clipAbove(pts, z, fromEnd) {
+    const p = fromEnd === 0 ? pts : [...pts].reverse();
+    for (let i = 0; i + 1 < p.length; i++) {
+      const a = p[i];
+      const b = p[i + 1];
+      if (a[2] > z && b[2] < z) {
+        const q = G.lerp3(a, b, (a[2] - z) / (a[2] - b[2]));
+        const out = [q, ...p.slice(i + 1).map((x) => [...x])];
+        return fromEnd === 0 ? out : out.reverse();
+      }
+    }
+    return pts;
+  }
   function prepareCables(list) {
     const rests = restSurfaces();
     // the solids a bend must keep clear of: the rack's posts and frames and the earth bars (a bend cuts its corner)
@@ -1357,6 +1554,17 @@ export function buildView(M, view) {
       const r = g.r;
       const ends = c.ends;
       let pts = cleanRoute(g.route, c.id);
+      // the twin polyline the drawn route is measured against: the twin's own points (consecutive duplicates dropped,
+      // the back-and-forth spikes kept)
+      let twinLine = g.route;
+      // a lead cut away with the wall in this view (cutLeads): drawn from its other end up to the cut, its end there a
+      // cut end (no plug, not a terminal)
+      const cl = cutLeads.get(c.id);
+      const cutEnd = cl ? ends.findIndex((e) => e?.device === cl.thing) : -1;
+      if (cutEnd >= 0) {
+        pts = clipAbove(pts, cl.z, cutEnd);
+        twinLine = clipAbove(twinLine, cl.z, cutEnd);
+      }
       const twinPts = pts.map((p) => [...p]);
       if (pts.length < 2) {
         out.push({ c, pts, r, ends, joint: true });
@@ -1368,7 +1576,7 @@ export function buildView(M, view) {
       // to the part's back face, so the cable leaves the part and then turns
       for (const i of [0, 1]) {
         const e = ends[i];
-        const pp = e ? portPartAt.get(e.port) : null;
+        const pp = e && i !== cutEnd ? portPartAt.get(e.port) : null;
         const out = pp ? pp.geom.nominal?.out ?? 0 : 0;
         if (!out || pts.length < 3) continue;
         const tip = i === 0 ? pts[0] : pts[pts.length - 1];
@@ -1394,6 +1602,7 @@ export function buildView(M, view) {
         const C = i === 0 ? pts[1] : pts[pts.length - 2];
         const leg = len3(sub3(C, tip));
         const dir = unit3(sub3(C, tip));
+        if (i === cutEnd) return { e, pp: null, partLen: 0, plugless: true, plug: 0, spec: { shape: "round", r, len: 0 }, len: 0, dir, tip, C, leg, elbow: false, cut: true };
         const nominal = plugless ? 0 : spec.len;
         const straight = pts.length === 2;
         // the bend after a straight plug needs the radius this view gives it (a bend seen edge-on is larger)
@@ -1453,8 +1662,7 @@ export function buildView(M, view) {
       const gaps = [];
       if (endInfo[0].len > 0) gaps.push([0, Math.min(endInfo[0].len, total / 2)]);
       if (endInfo[1].len > 0) gaps.push([Math.max(total - endInfo[1].len, total / 2), total]);
-      const twinLine = cleanRoute(g.route, null);
-      out.push({ c, pts, twinPts, r, ends, endInfo, route, total, gaps, restOn, dev: hausdorff(route, twinLine), devAxis: hausdorff(pts, twinLine) });
+      out.push({ c, pts, twinPts, r, ends, endInfo, route, total, gaps, restOn, cutEnd, dev: hausdorff(route, twinLine), devAxis: hausdorff(pts, twinLine) });
     }
     return out;
   }
@@ -1523,12 +1731,16 @@ export function buildView(M, view) {
     const tiny = Math.max(6, 2.2 * r);
     const eased = [];
     const isEased = (a, b) => eased.some(([p, s]) => len3(sub3(p, a)) < 1e-6 && len3(sub3(s, b)) < 1e-6);
+    // a jog is a short leg between two real corners (the twin's square lane jogs); a short leg between two gentle
+    // turns is a piece of a curve the twin itself draws (the IP-50 hop cable's arc, sampled every 12 mm) and is kept
+    const turn = (i) => { const u = unit3(sub3(q[i], q[i - 1])); const w = unit3(sub3(q[i + 1], q[i])); return Math.acos(Math.max(-1, Math.min(1, dot3(u, w)))); };
+    const GENTLE = Math.PI / 6;
     for (let guard = 0; guard < 60 && q.length > 3; guard++) {
       let pick = -1;
       let best = Infinity;
       for (let i = 1; i + 2 <= q.length - 2; i++) {
         const L = len3(sub3(q[i + 1], q[i]));
-        if (L < J && L < best && !(i === 1 && i + 1 === q.length - 2) && !isEased(q[i], q[i + 1])) {
+        if (L < J && L < best && !(i === 1 && i + 1 === q.length - 2) && !isEased(q[i], q[i + 1]) && !(turn(i) < GENTLE && turn(i + 1) < GENTLE)) {
           best = L;
           pick = i;
         }
@@ -1863,7 +2075,7 @@ export function buildView(M, view) {
         const isLast = b >= to - 1e-6 && to === runs[runs.length - 1][1];
         recorded.push({
           ...A.tube(G.cut(route, a, b), r, { name: c.id, owner, touch, bundle: rc.harness, limp: true, joined: true }),
-          tips: [isFirst ? route[0] : null, isLast ? route[route.length - 1] : null],
+          tips: [isFirst && rc.cutEnd !== 0 ? route[0] : null, isLast && rc.cutEnd !== 1 ? route[route.length - 1] : null],
           tipAxes: [G.tangentAlong(route, 0), G.tangentAlong(route, total)],
           tipRims: endInfo.map((ei) => rimOf(ei, r)),
           free: [false, false],
@@ -1966,10 +2178,33 @@ export function buildView(M, view) {
     // and where the build asks for one: the middle of a chunk the audit found in a depth cycle on an earlier try
     const askBreaks = view.extraBreaks?.get(c.id) ?? [];
     const breaks = [...new Set([...cuts, ...[...bendBreaks, ...postBreaks, ...floorBreaks, ...restBreaks, ...askBreaks].filter((b) => b > 2 && b < total - 2)])].sort((a, b) => a - b);
-    const pieces = tubePieces(route, r, P, { maxLength: Math.max(40, 26 / KS), spacing: Math.max(r * 0.8, 1.4 / KS), gaps, breaks });
+    const tubeOpts = { maxLength: Math.max(40, 26 / KS), spacing: Math.max(r * 0.8, 1.4 / KS), gaps, breaks };
+    const pieces = tubePieces(route, r, P, tubeOpts);
+    // the outlines at a tenth of the kit's 0.1 viewBox px rounding (a long straight tube would show that rounding as a
+    // wobble and steps at chunk joints at the page's 16x): the same pieces projected 10x larger, written back at 0.01
+    const fine = tubePieces(route, r, P10, { ...tubeOpts, stripes: pieces[0]?.wide ?? false });
+    const svgOf = (index) => (fine.length === pieces.length ? fineSvg(tubeSvg(fine[index], { tone: "mid" })) : tubeSvg(pieces[index], { tone: "mid" }));
     // a missing cable carries a dashed centre stripe (its colour-blind cue: the face hatch is coarser than a tube), the
     // dashes laid along the whole route (each chunk's stripe starts where the last one's dash pattern left off)
     let dashAt = 0;
+    // A shelf arc (the hop's one SMA cable between the two rack pad stacks, bowed beside the radios' right faces): seen
+    // from the front right, the top shelf's arc peaks on screen just where the rear radio's top front-right corner is
+    // (59 mm behind the cable), so it would read as hooked over that corner. Its middle (the arc between a fifth and
+    // four fifths of its length) gets a card-coloured gap 1.2 screen px wide each side, under the tube in its own
+    // painter's items, which cuts the corner's lines behind it: the cable reads as passing in front. The ends keep
+    // their outline meeting the pad connectors.
+    const padEnds = c.hints?.pad_ends ?? [];
+    const arc = padEnds.length === 2 && padEnds.every((e) => { const d = devices.find((q) => q.id === e.pad); return d?.kind === "padstack" && d.hints?.group === "rack"; }) ? [0.2 * total, 0.8 * total] : null;
+    const gapOf = (piece) => {
+      if (!arc) return "";
+      const s0 = Math.max(arc[0], piece.from), s1 = Math.min(arc[1], piece.to);
+      if (s1 - s0 < 0.5) return "";
+      const scr = G.cut(route, s0, s1).map(at);
+      // the band is the tube's width (viewBox px, times the page's screen px per viewBox px, --pc-s) plus 1.2 screen px
+      // each side: strokes do not scale with the zoom (.iso-svg path: non-scaling-stroke), the tube does. Butt ends at
+      // the chunk's own ends, so a chunk painted after its neighbour does not cut a notch into the neighbour's tube
+      return `<path class="iso-halo pc-gap" d="${k.pathOf(scr)}" style="stroke-width:calc(var(--pc-s,.7) * ${(2 * r * KS).toFixed(3)}px + 2.4px);stroke-linecap:butt"/>`;
+    };
     pieces.forEach((piece, index) => {
       stats.chunks++;
       const loom = ownerAt((piece.from + piece.to) / 2);
@@ -1983,7 +2218,7 @@ export function buildView(M, view) {
         for (let q = 1; q < scr.length; q++) dashAt += Math.hypot(scr[q][0] - scr[q - 1][0], scr[q][1] - scr[q - 1][1]);
       }
       stats.chunkSpans[`${c.id}:${index}`] = [piece.from, piece.to];
-      put(c, `${c.id}:${index}`, piece.mid, tubeSvg(piece, { tone: "mid" }) + stripe, [A.tube(piece.points, piece.radii)], { route: c.id, chunk: index, loom: loom.startsWith("loom") ? loom : undefined });
+      put(c, `${c.id}:${index}`, piece.mid, gapOf(piece) + svgOf(index) + stripe, [A.tube(piece.points, piece.radii)], { route: c.id, chunk: index, loom: loom.startsWith("loom") ? loom : undefined });
     });
     // the connector stacks: plug shells and elbows, owned like the run they end (the run touches its own plug)
     endInfo.forEach((ei, i) => {
@@ -2071,22 +2306,33 @@ export function buildView(M, view) {
   /* ---- the order: measured, then the page markup ---- */
   const skip = (a, b) => A.sameRun(a, b) || (a.loom && a.loom === b.loom);
   const tSettle = Date.now();
-  const settled = view.fast ? null : A.settle(R, P, { skip, step: view.step ?? 0.25 });
+  // --fast: a coarse order (the overlaps measured on a 2 px raster instead of 0.25 px), so what stands on the table top
+  // or a shelf is still drawn after it; items that only touch may come out in the wrong order
+  const settled = A.settle(R, P, { skip, step: view.fast ? 2 : view.step ?? 0.25 });
   stats.settleSeconds = (Date.now() - tSettle) / 1000;
   R.items.sort((a, b) => a.key - b.key);
+  // a missing item smaller on screen as a whole than two periods of the red hatch (8 viewBox px: the pads, the flange
+  // joints, small port parts) gets the dashed outline on all its painter's items, so its second cue does not depend on
+  // its face area
+  const tinyIds = new Set([...onScreen].filter(([, b]) => Math.max(b[2] - b[0], b[3] - b[1]) < 8).map(([id]) => id));
+  for (const it of R.items) if (tinyIds.has(it.modelId) && !/ data-tiny\b/.test(it.attrs)) it.attrs += " data-tiny";
+  stats.tiny = tinyIds.size;
   const body = `<g class="pc-back">${back.join("")}</g>` + R.items.map((it) => `<g class="${it.cls}" data-n="${esc(it.name)}"${it.attrs}>${it.svg}</g>`).join("");
 
   stats.cables = routes.length;
   stats.looms = looms.list.map((L) => ({ id: L.id, cables: [...L.cables].sort(), stretches: L.spans.length, metres: f1(L.length / 1000) }));
   stats.harnesses = looms.harnesses;
   stats.crowdAllow = looms.pairs;
-  // precision: each device's drawn body against its twin box
+  // precision: each device's drawn body against its twin box; a shelf against the platform part of its twin slot (the
+  // rest of the slot is the clear space above it for what stands on it: platformOf)
   stats.precision = [];
   for (const d of devices) {
     const got = drawn.get(d.id)?.body;
     if (!got || !d.geom?.min) continue;
-    const dev = Math.max(...[0, 1, 2].flatMap((i) => [Math.abs(got.min[i] - d.geom.min[i]), Math.abs(got.max[i] - d.geom.max[i])]));
-    stats.precision.push({ id: d.id, kind: d.kind, mm: Math.round(dev * 100) / 100 });
+    const pf = platformOf(d);
+    const box = pf.clear > 0 ? { min: d.geom.min, max: [d.geom.max[0], d.geom.max[1], d.geom.min[2] + pf.h] } : d.geom;
+    const dev = Math.max(...[0, 1, 2].flatMap((i) => [Math.abs(got.min[i] - box.min[i]), Math.abs(got.max[i] - box.max[i])]));
+    stats.precision.push({ id: d.id, kind: d.kind, mm: Math.round(dev * 100) / 100, ...(pf.clear > 0 ? { platform_mm: f1(pf.h), clear_above_mm: f1(pf.clear) } : {}) });
   }
   // lines that really meet, for the crowding check: a cable and the surface it rests on; a cable and its harness
   // (whose pad stacks it ends on)
@@ -2099,7 +2345,7 @@ export function buildView(M, view) {
     // a cable and the looms it runs in (their plugs and elbows are owned by the loom)
     for (const sp of rc.spans ?? []) links.push([rc.c.id, sp[2]]);
     // a cable meets the devices it plugs into (also where its end stretch is owned by a loom)
-    for (const e of rc.ends ?? []) if (e?.device) links.push([rc.c.id, e.device]);
+    for (const e of rc.ends ?? []) if (e?.device && !cutThings.has(e.device)) links.push([rc.c.id, e.device]);
     // a cable dressed through a cable manager (it passes within its box, 40 mm out in front) meets it
     for (const cm of devices.filter((d) => d.kind === "cm" && d.geom?.min)) {
       const b = cm.geom;

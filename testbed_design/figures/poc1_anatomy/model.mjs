@@ -40,7 +40,11 @@
 // PART fields: key, pn, item, group, maker, lines, line_items, unit (pcs | m | pair | ...), per (units per purchase
 //   unit), needed, spares, needed_how, status, ceragon_pn, sheet (matched rows), in_stock, in_stock_source
 //   (sheet | status 'on hand' | contained | none), in_stock_how, drawn (+ drawn_m), spares_drawn, missing (red),
-//   normal, short (needed - in_stock), not_drawn, not_drawn_why, expect (what the figure should show), instances.
+//   normal, short (needed - in_stock), not_drawn, not_drawn_why, expect (what the figure should show: lines, excluded
+//   lines, n, spares, pack {per, left, fitted} = the rest of a pack, bulk {bought, runs, cut, left} = metres not cut),
+//   instances. ITEM red_for: the part keys under which the instance is beyond the stock.
+// SHEET_ONLY (sheet_only): procurement-sheet rows that no parts-list line matches, with what the sheet says and how the
+//   figure shows them (a flange gasket in the flange joints, or not drawn).
 //
 // MISSING RULE: in_stock = the procurement sheet's 'In-stock' value for the part when filled, otherwise needed when the
 // parts-list status contains 'on hand', otherwise 0. The drawn instances of a part are ordered by item id (natural
@@ -60,7 +64,8 @@ import { readFileSync } from "node:fs";
 // and the camera looks from +x+y; that frame is left-handed as drawn too. So a proper rotation (+90 deg about x,
 // det +1) carries one onto the other with no mirror image:
 //     kit [x, y, z] = twin [x, -z, y]
-// The rack front (twin -z) then faces +y, which the kit's default azimuth-45 camera sees; the rear view is azimuth 225.
+// The rack front (twin -z) then faces +y, which a camera at azimuth 0-90 sees (Fig 1 uses 62) and the rear -y, seen
+// from azimuth 180-270 (Fig 2 uses 232); build.mjs VIEWS sets both and the manifest's axes.views says them.
 // The table (twin +x) runs off to the right of the rack in both. Units stay mm (1 kit unit = 1 mm). No value is
 // rounded here: the twin's own 0.1 mm values pass through exactly.
 export const AXES = {
@@ -72,7 +77,7 @@ export const AXES = {
   det: 1,
   box: "twin pos [x0, y0, z0], size [w, h, d] -> kit min [x0, -(z0 + d), y0], max [x0 + w, -z0, y0 + h], size [w, d, h]",
   normal: "twin normal [nx, ny, nz] -> kit [nx, -nz, ny]",
-  views: "front view: the rack front faces +y (azimuth about 45); rear view: azimuth about 225 sees the -y faces",
+  views: "the rack front faces +y and its rear -y; the views' azimuths and elevations are set by build.mjs (VIEWS), which writes them here in the manifest",
   rounding: "none (the twin's 0.1 mm values pass through unchanged)",
 };
 
@@ -190,20 +195,28 @@ export function parseQty(raw, item = "", status = "") {
 //   yes / all / on hand        everything needed (the share of the part this sheet row covers)
 //   no / none / -               0
 //   'N m'                       metres (a part sold by length)
-//   'N pieces' / 'N pcs'        pieces, as written
+//   'N pieces' / 'N pcs'        pieces, as written (also for a part counted in single things: ferrules, cartridges,
+//                               rolls; not in metres, pairs, packs or sets)
 //   'N <the part's unit>'       as written ('7 pairs' for rails counted in pairs)
 //   'N' or 'N packs / bags / spools / sets / rolls / boxes'  in the sheet row's own unit: converted by the row's
 //                               'Amount for PoC 1' (the sheet counts the same need in its units: 1 set = PC + monitor
 //                               + keyboard, 2 packs = 52 markers, 1 bag = 10 adaptors), else by the part's purchase
-//                               unit size (`per`: a bag of 10, a 100 ft spool)
-// Anything else is reported and counted 0.
+//                               unit size (`per`: a bag of 10, a 100 ft spool). A purchase-unit word counts only where
+//                               the sheet row (its Amount or Description) or the part (its item or qty) names that
+//                               unit, or the row's Amount is 1 (the row is one unit: '1 set'): '1 box' on a row whose
+//                               Amount is a plain piece count (6) is a box of unknown size
+// Anything else is reported (bad: model_check fails, the build warns, the page tags the row) and counted 0.
 const PURCHASE = new Set(["pack", "bag", "spool", "set", "roll", "box", "kit", "lot"]);
+// units that are not one thing each: 'N pieces' cannot be read in them
+export const MULTI = new Set(["m", "pair", "pack", "bag", "spool", "set", "box", "kit", "lot"]);
 const unitWord = (w) => {
   const t = String(w || "").toLowerCase().replace(/\.$/, "");
   if (/^(pcs?|pieces?|units?|ea)$/.test(t)) return "piece";
   if (t === "boxes") return "box";
   return t.length > 3 && t.endsWith("s") ? t.slice(0, -1) : t;
 };
+// a sheet row's 'Amount for PoC 1' as a number ('3' -> 3, '7 pairs' -> 7; blank or words -> 0)
+export const amountOf = (r) => +((String(r?.amount ?? "").trim().match(/^\d+(?:\.\d+)?/) || [0])[0]);
 export function parseStock(raw, part, row = null, share = null) {
   const t = String(raw ?? "").trim();
   if (!t) return null;
@@ -216,9 +229,18 @@ export function parseStock(raw, part, row = null, share = null) {
   const w = m[2] ? unitWord(m[2]) : "";
   const unit = unitWord(part.unit || "pcs");
   if (w === "m") return part.unit === "m" ? { n: v, how: `'${t}': ${v} m` } : { n: 0, bad: true, how: `'${t}': metres for a part counted in ${part.unit}, counted 0` };
-  if (w === "piece") return unit === "piece" ? { n: v, how: `'${t}': ${v} pieces` } : { n: 0, bad: true, how: `'${t}': pieces for a part counted in ${part.unit}, counted 0` };
+  // pieces of a part counted in single things ('80 ferrules', '2 cartridges', '1 roll' of tape): one piece is one of
+  // them; not for metres, pairs or a unit that holds several things (a pack, a set)
+  if (w === "piece") return unit === "piece" || !MULTI.has(unit) ? { n: v, how: unit === "piece" ? `'${t}': ${v} pieces` : `'${t}': ${v} ${part.unit}${v === 1 ? "" : "s"}` } : { n: 0, bad: true, how: `'${t}': pieces for a part counted in ${part.unit}, counted 0` };
   if (w && w === unit) return { n: v, how: `'${t}': ${v} ${part.unit}` };
   if (w && !PURCHASE.has(w)) return { n: 0, bad: true, how: `'${t}': unit '${m[2]}' not understood, counted 0` };
+  if (w) {
+    // named by the row or the part, or the row is one purchase unit (its Amount is 1: '1 set' on the operator
+    // station's row is that row's one thing, the PC + monitor + keyboard)
+    const re = new RegExp(`\\b${w}(?:e?s)?\\b`, "i");
+    const named = [row?.amount, row?.desc, part.item, ...[part.qty_text ?? []].flat(), ...(part.lines ?? []).flatMap((l) => [l.item, l.qty])].some((x) => re.test(String(x ?? ""))) || /^1(?:\.0+)?$/.test(String(row?.amount ?? "").trim());
+    if (!named) return { n: 0, bad: true, how: `'${t}': a ${w} of unknown size (neither the sheet row nor the parts list says how many ${part.unit === "m" ? "metres" : part.unit === "pcs" ? "pieces" : part.unit} a ${w} holds), counted 0` };
+  }
   // purchase units: by the sheet row's amount, when it names a number in the same unit
   const am = row && String(row.amount || "").trim().match(/^(\d+(?:\.\d+)?)\s*([a-z]+\.?)?/i);
   const aw = am && am[2] ? unitWord(am[2]) : "";
@@ -233,8 +255,9 @@ export function parseStock(raw, part, row = null, share = null) {
 /* ------------------------------------------------------ parts list model */
 
 // Split a parts-list line into its components. A line names several part numbers when its part number AND its qty
-// split into the same number of terms on ' / ' (e.g. 'AX-SFP+10G-MM / host NIC optic / AXM761-10000S' with
-// '6 / 8 / 14') or on ' + ' (e.g. 'Belden 8461 + Phoenix 3200519' with '2 x 100 ft spool + 80 ferrules'). The item,
+// split into the same number of terms on ' / ' (e.g. 'AX-SFP+10G-MM / SFP+ SR optic compatible with the IP-50CX (TBC)
+// / AXM761-10000S' with '6 / 8 / 14') or on ' + ' (e.g. 'Belden 8461 + Phoenix 3200519' with '2 x 100 ft spool + 80
+// ferrules'). The item,
 // manufacturer and status cells are split the same way when they have that many terms. A part number with ' + ' and a
 // single qty ('RCP-1UI + 2 x RCP-1000-48', qty 1) is one assembly; a single part number with a summed qty
 // ('lab PC', '1 + 1 + 1') is one part.
@@ -247,7 +270,7 @@ function splitLine(L) {
     const k = pns.length;
     // a cell splits on the line's separator, or on the other one (' / ' between makers when the part numbers are
     // joined by ' + ': 'Belden / Phoenix' for 'Belden 8461 + Phoenix 3200519'); a common prefix before a colon
-    // ('SFP+ SR optics: node side / host side / switch side') is carried onto every term
+    // ('SFP+ SR optics: node side / IP-50CX radio side / switch side') is carried onto every term
     const cut = (text) => {
       const t = String(text);
       for (const s2 of [sep, sep === " + " ? " / " : " + "]) {
@@ -292,7 +315,7 @@ function readParts(text) {
   }));
   const comps = lines.flatMap(splitLine);
   // keys: a part number with a digit in it is a real part number and its lines merge; a placeholder ('lab PC',
-  // 'part TBC', 'Ceragon (part TBC)', 'host NIC optic') that occurs on more than one component keeps its line apart
+  // 'part TBC', 'Ceragon (part TBC)') that occurs on more than one component keeps its line apart
   const count = new Map();
   for (const x of comps) count.set(x.pn, (count.get(x.pn) || 0) + 1);
   for (const x of comps) {
@@ -341,7 +364,9 @@ const conflicts = (sheetText, partText) => {
 
 // Match each parts component to its procurement-sheet row:
 //  1. by part number: the sheet's 'Manufacturer P/N' (its core) equals or is a whole-token part of the component's
-//     part number core, or the other way round (longest wins);
+//     part number core, or the other way round (longest wins); a whole-token match never takes a row whose part number
+//     another component equals exactly (the radio-side optic 'SFP+ SR optic compatible with the IP-50CX' names the
+//     radio's 'IP-50CX' row but is not that part);
 //  2. an assembly ('RCP-1UI + 2 x RCP-1000-48') maps to each of its terms' rows with the multiplicity;
 //  3. otherwise by description, among the rows no part number took: the F1 word overlap (2 x common / (a + b),
 //     stop words out, plurals folded) of the component's item + part number with the sheet's Description; a row that
@@ -351,9 +376,10 @@ const conflicts = (sheetText, partText) => {
 function matchSheet(comps, rows) {
   const out = new Map(); // comp -> [{ row, mult, how, score }]
   const mpnCore = (r) => coreOf(r.mpn, r.maker);
-  const byPn = (core) => {
+  const byPn = (core, skip = null) => {
     let best = null;
     for (const r of rows) {
+      if (skip && skip.has(r)) continue;
       const rc = mpnCore(r);
       if (!rc) continue;
       if (flat(rc) === flat(core) || hasToken(core, rc) || hasToken(rc, core)) {
@@ -364,6 +390,10 @@ function matchSheet(comps, rows) {
     return best;
   };
   const taken = new Set();
+  // rows whose part number some component equals exactly: a part number that only NAMES it as a token ('SFP+ SR optic
+  // compatible with the IP-50CX' against the radio's 'IP-50CX' row) must not take that row (pass 1 below)
+  const exact = new Set();
+  for (const x of comps) for (const r of rows) if (mpnCore(r) && flat(mpnCore(r)) === flat(x.core)) exact.add(r);
   for (const x of comps) {
     const hit = byPn(x.core);
     if (hit && flat(x.core) === flat(mpnCore(hit.row))) { out.set(x, [{ row: hit.row, mult: 1, how: "part number" }]); taken.add(hit.row); continue; }
@@ -379,7 +409,8 @@ function matchSheet(comps, rows) {
       });
       if (hits.every(Boolean)) { out.set(x, hits); hits.forEach((h) => taken.add(h.row)); continue; }
     }
-    if (hit) { out.set(x, [{ row: hit.row, mult: 1, how: "part number (token)" }]); taken.add(hit.row); }
+    const tok = byPn(x.core, exact);
+    if (tok) { out.set(x, [{ row: tok.row, mult: 1, how: "part number (token)" }]); taken.add(tok.row); }
   }
   // description pass, best pairs first
   const pairs = [];
@@ -452,7 +483,7 @@ export const DEVICE_RULES = [
   { id: "sub-pn", kinds: ["gnss", "sw_data", "sw_oob", "dcdist", "fuse", "rect", "pdu", "blank", "cm"], find: F.text("sub"), why: "sub carries the part number" },
   // shelves and the splitter tray: the parts line whose 'use' lists the shelf id (CABSHELFV1U: 'AGENTS, SPL-TRAY,
   // PA-SHELF'), else the part named in the twin's note. NOT the sub: PA-SHELF's sub names the adaptors it carries and
-  // SPL-TRAY's the splitters. 'ip50shelf' is the radio shelf kind the twin is about to add.
+  // SPL-TRAY's the splitters. 'ip50shelf': the four IP-50 hop shelves (ADJSHELFHDV, whose line's use lists them).
   { id: "shelf", kinds: ["shelf", "tray", "ip50shelf", "attshelf"], find: F.first(F.names, F.text("note")), why: "the line whose use lists the shelf id, else the shelf part in the note (no catch-all: an unknown shelf fails the check)" },
   // DC/PoE adaptors (the twin's sub 'Siklu EH-PoE-DC-Adaptor' is the bag's part number without '-10'); spares too
   { id: "adaptor", kinds: ["adaptor"], find: F.pn(/^EH-PoE-DC-Adaptor/i), why: "Siklu EH-PoE-DC-Adaptor-10 (bag of 10, the 4 spares are drawn too)" },
@@ -476,11 +507,12 @@ export const DEVICE_RULES = [
   { id: "arrestor", kinds: ["arrestor"], find: F.item(/surge arrestor/i), why: "GNSS surge arrestor line" },
   // rack-to-table cable bridge
   { id: "bridge", kinds: ["bridge"], find: F.first(F.lead, F.item(/cable bridge/i)), why: "cable-bridge line (its use starts with CABLE-BRIDGE)" },
-  // earth bars (not the lab's own): the line whose use starts with the bar's id ('TABLE-EARTH: ...', 'RACK-EARTH: ...');
-  // else a rack bar that the twin says comes in the grounding kit is that kit, and the bench-table bar its own line
+  // earth bars (not the lab's own): the line whose use starts with the bar's id ('RACK-EARTH: ...', the vertical bar);
+  // else a rack bar that the twin says comes in the grounding kit is that kit (no such bar in today's scene: kept so
+  // a scene with the kit's own bar still maps; an unknown bar fails the check)
   { id: "earthbar", kinds: ["earthbar"], when: (d) => !/^lab\b/i.test(d.sub),
-    find: F.first(F.lead, (ctx, d) => (/grounding kit/i.test(d.sub) ? F.item(/grounding kit/i)(ctx, d) : null), (ctx, d) => (/bench-table earth bar/i.test(d.sub) ? F.item(/Bench-table earth bar/i)(ctx, d) : null)),
-    why: "the line that leads with the bar's id, else the grounding kit (rack bar) / bench-table bar line" },
+    find: F.first(F.lead, (ctx, d) => (/grounding kit/i.test(d.sub) ? F.item(/grounding kit/i)(ctx, d) : null)),
+    why: "the line that leads with the bar's id, else the grounding kit (rack bar)" },
   // lab infrastructure the parts list does not buy: the wall sockets, the lab earth bar (sub starts with 'lab ')
   { id: "lab", kinds: null, when: (d) => /^lab\b/i.test(d.sub), role: "lab", why: "lab infrastructure (sub 'lab ...'), not in the parts list" },
   // FALLBACK for kinds no rule knows (reported as 'fallback' by model_check.mjs): a part number in the sub or note,
@@ -512,14 +544,15 @@ export const CABLE_RULES = [
 ];
 
 // SFP modules named in a cable's part text, by the name the twin uses -> the parts component.
-// The parts list's 'host NIC optic' (line 'SFP+ SR optics: node side / host side / switch side', 8 of them) is the
-// IP-50CX end of the OM4 runs: the twin's eight OM4 runs to the radios say 'IP-50CX SFP+ optic TBC' there, and the
+// The parts list's radio-side optic (line 'SFP+ SR optics: node side / IP-50CX radio side / switch side', middle term,
+// part number 'SFP+ SR optic compatible with the IP-50CX (TBC)', 8 of them) is the IP-50CX end of the OM4 runs: the
+// twin's eight OM4 runs to the radios say 'IP-50CX SFP+ optic TBC' there (the radios' 10GbE SFP+ data port), and the
 // traffic hosts use DAC cables (AXC763), so 8 = the eight radio ends.
 export const OPTICS = [
   { name: /AX-SFP\+10G-MM/i, find: F.pn(/^AX-SFP\+10G-MM/i), at: "other", why: "Siklu SR optic at the node (Spider box) end" },
   { name: /AXM761/i, find: F.pn(/^AXM761/i), at: "sw_data", why: "Netgear SR optic at the SW-DATA end" },
   { name: /AGM734/i, find: F.pn(/^AGM734/i), at: "sw_data", why: "Netgear 1000BASE-T SFP at the SW-DATA end" },
-  { name: /IP-50CX SFP\+ optic/i, find: F.pn(/^host NIC optic$/i), at: "other", why: "the parts list's 'host side' optic, at the IP-50CX end" },
+  { name: /IP-50CX SFP\+ optic/i, find: F.item(/\bIP-50CX radio side\b/i), at: "other", why: "the parts list's 'IP-50CX radio side' optic, in the radio's 10GbE SFP+ data port" },
 ];
 
 // PORT PARTS: parts that sit in a port of a drawn device (not cables, not devices of their own in the twin).
@@ -566,6 +599,8 @@ export const NOT_DRAWN = [
   { test: (x) => /lacing bar/i.test(x.item), why: "rear lacing bars (not modelled in the twin)" },
   { test: (x) => /cable protector/i.test(x.item), why: "floor cable protector (not modelled in the twin)" },
   { test: (x) => /power sensor/i.test(x.item) && /adapter/i.test(x.item), why: "test accessory (not modelled in the twin)" },
+  { test: (x) => /strap with buckle/i.test(x.item), why: "hold-down straps for the IP-50 radios and the switched supplies on their shelves (not modelled in the twin)" },
+  { test: (x) => /stabiliser|floor anchor/i.test(x.item), why: "rack stabiliser feet or floor anchors (a build step in the twin, not a modelled device)" },
   { test: () => true, why: "not in the twin" },
 ];
 
@@ -850,6 +885,8 @@ export function load(scenePath, partsPath, stockPath) {
   /* ---- stock ---- */
   // sheet rows per part (through its components); the Ceragon part number where the sheet has one
   const rowStock = new Map(); // sheet row -> remaining count (for rows shared by assemblies)
+  const rowParse = new Map(); // sheet row -> its In-stock as read (parseStock), for the words and the 'bad' flag
+  const rowUsers = new Map(); // sheet row -> the parts-list lines whose assemblies took some of it
   for (const P of parts.values()) {
     const seen = new Set();
     const hits = P.comps.flatMap((x) => (sheet.match.get(x) || []).map((h) => ({ ...h, comp: x }))).filter((h) => (seen.has(h.row) ? false : seen.add(h.row)));
@@ -873,17 +910,33 @@ export function load(scenePath, partsPath, stockPath) {
         if (ss.some((q) => q.bad)) P.in_stock_bad = true;
       } else {
         // an assembly: as many as every term's row still covers (rows shared between assemblies are used up in
-        // parts-list line order)
+        // parts-list line order). Each row's In-stock is read in that row's own count: its 'Amount for PoC 1' is the
+        // whole need ('yes' / 'all' / 'on hand' on the shelf row = its 2 shelves, '3 pcs' on the module row = 3)
         let can = Infinity;
+        const left = new Map();
         for (const h of hits) {
-          if (!rowStock.has(h.row)) rowStock.set(h.row, parseStock(h.row.stock, { unit: "pcs", per: 1, needed: 0 }).n);
+          if (!rowStock.has(h.row)) {
+            // the row's Amount; with none, what the assemblies on this row need of it
+            const need = amountOf(h.row) || [...parts.values()].reduce((t, Q) => t + (Q._hits || []).filter((g) => g.row === h.row).reduce((u, g) => u + g.mult * Q.needed, 0), 0);
+            const st = parseStock(h.row.stock, { unit: "pcs", per: 1, needed: need, item: h.row.desc }, h.row);
+            rowParse.set(h.row, st);
+            rowStock.set(h.row, st.n);
+          }
+          left.set(h.row, rowStock.get(h.row));
           can = Math.min(can, Math.floor(rowStock.get(h.row) / h.mult));
         }
         can = Math.min(can, P.needed);
         for (const h of hits) rowStock.set(h.row, rowStock.get(h.row) - can * h.mult);
         P.in_stock = can;
         P.in_stock_source = "sheet";
-        P.in_stock_how = `assembly from sheet rows ${hits.map((h) => `${h.row.row} (${h.mult} x ${h.row.mpn || h.row.desc})`).join(" + ")}: ${can}`;
+        P.in_stock_how = `assembly from sheet rows ${hits.map((h) => {
+          const st = rowParse.get(h.row);
+          const used = +(st.n - left.get(h.row)).toFixed(3);
+          const before = rowUsers.get(h.row) || [];
+          return `${h.row.row} (${h.mult} x ${h.row.mpn || h.row.desc}; In-stock ${st.how}${used > 0 ? `, ${+left.get(h.row).toFixed(3)} left after line ${before.join(", ")}` : ""})`;
+        }).join(" + ")}: ${can}`;
+        for (const h of hits) if (can > 0) rowUsers.set(h.row, [...(rowUsers.get(h.row) || []), ...P.lines.map((l) => l.line)]);
+        if (hits.some((h) => rowParse.get(h.row).bad)) P.in_stock_bad = true;
       }
     } else {
       const onHand = P.lines.filter((l) => /on hand/i.test(l.status));
@@ -932,6 +985,9 @@ export function load(scenePath, partsPath, stockPath) {
   }
   assign();
   for (const i of counted) i.missing = i.counts.some((c) => parts.get(c.pn)._red.has(i.id));
+  // per part: the parts under which this instance is beyond the stock (SPECAN is red when the NRP18S sensor is short,
+  // though the FPL1026 analyser is in stock: red_for ['NRP18S']); the page counts a part's red instances by this
+  for (const i of counted) i.red_for = i.counts.filter((c) => parts.get(c.pn)._red.has(i.id)).map((c) => c.pn);
   for (const i of counted) for (const c of i.counts) { const P = parts.get(c.pn); c.rank = P.instances.indexOf(i.id); }
   // assemblies (pad stacks): missing when any member is; included things follow their host
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -963,6 +1019,11 @@ export function load(scenePath, partsPath, stockPath) {
     };
     const spareDrawn = P.instances.filter((id) => byId.get(id)?.hints?.spare).length;
     P.spares_drawn = spareDrawn;
+    // what is bought but not drawn, said on the page: the rest of a pack (blanking panels: a pack of 10, 2 fitted), and
+    // for bulk sold by length the metres left on the spool or roll after the drawn cut runs
+    const expectN = P.expect.n + spareDrawn;
+    if (P.unit === "pcs" && P.per > 1 && P.drawn > 0 && P.drawn < expectN && expectN - P.drawn < P.per) P.expect.pack = { per: P.per, left: expectN - P.drawn, fitted: P.drawn };
+    if (P.unit === "m" && P.drawn > 0) P.expect.bulk = { bought: +P.needed.toFixed(3), runs: P.drawn, cut: P.drawn_m, left: +Math.max(0, P.needed - P.drawn_m).toFixed(3) };
     out.push({
       key: P.key, pn: P.pn, core: P.core, group: P.group, item: P.item, maker: P.maker, lines: P.lines.map((l) => l.line),
       line_items: P.lines.map((l) => ({ line: l.line, group: l.group, item: l.item, qty: l.qty, n: l.n, spares: l.spares, how: l.how, status: l.status, use: l.use, split: l.split })),
@@ -976,6 +1037,23 @@ export function load(scenePath, partsPath, stockPath) {
   }
   out.sort((a, b) => a.lines[0] - b.lines[0] || naturalCompare(a.key, b.key));
   for (const P of parts.values()) { delete P._hits; delete P._red; }
+
+  /* ---- procurement-sheet rows with no parts-list line (the sheet orders them; the figure has no part for them) ---- */
+  // Said on the page in their own group, with what the sheet says. A flange gasket or flange screws belong to the
+  // waveguide flange joints (the transitions' zero-length joints, drawn as a gasket between the flanges, the bolt heads on
+  // the flanges): drawn there, lit and coloured with the joints' host part, not by the row's In-stock.
+  const joints = items.filter((i) => i.role === "included" && i.hints?.joint);
+  const jointHost = joints.length ? byId.get(joints[0].follows)?.pn ?? null : null;
+  const SHEET_ONLY = [
+    { test: (r) => /flange gasket/i.test(r.desc) && jointHost, why: () => `drawn as the gasket in each of the ${joints.length} waveguide flange joints, lit and coloured with ${jointHost} (the joints' host), not by this row` },
+    { test: (r) => /flange screw/i.test(r.desc) && jointHost, why: () => `the screws of the ${joints.length} waveguide flange joints (the joints are lit and coloured with ${jointHost}, their host): drawn only as the bolt heads on the transition and radio flanges, not by this row` },
+    { test: () => true, why: () => "not in the parts list: not drawn" },
+  ];
+  const sheetOnly = sheet.unmatched.map((r) => {
+    const n = amountOf(r);
+    const st = r.stock ? parseStock(r.stock, { unit: "pcs", per: 1, needed: n, item: r.desc }, r) : null;
+    return { row: r.row, desc: r.desc, mpn: r.mpn, maker: r.maker, group: r.group, amount: r.amount, needed: n, in_stock_text: r.stock, in_stock: st ? +(+st.n).toFixed(3) : 0, in_stock_how: st ? `sheet row ${r.row} In-stock ${st.how}` : `sheet row ${r.row}: In-stock not filled: 0`, ...(st?.bad ? { in_stock_bad: true } : {}), drawn: SHEET_ONLY.find((q) => q.test(r)).why() };
+  });
 
   /* ---- summary ---- */
   const tally = (list, f) => list.reduce((m, i) => { const k = f(i); m[k] = (m[k] || 0) + 1; return m; }, {});
@@ -992,7 +1070,7 @@ export function load(scenePath, partsPath, stockPath) {
     sheet: { matched: sheetRows.length - sheet.unmatched.length, unmatched: sheet.unmatched.map((r) => ({ row: r.row, desc: r.desc, mpn: r.mpn, amount: r.amount })) },
   };
 
-  return { items, parts: out, summary, axes: AXES, rack: items.find((i) => i.id === "RACK").rack, table: scene.table, meta: scene.meta || {}, legend: scene.legend || [] };
+  return { items, parts: out, sheet_only: sheetOnly, summary, axes: AXES, rack: items.find((i) => i.id === "RACK").rack, table: scene.table, meta: scene.meta || {}, legend: scene.legend || [] };
 }
 
 // Maps for consumers: id -> item, key -> part, port id -> item that owns the port

@@ -11,13 +11,24 @@
 // page starting light; both pages also switch theme with a button) and out/poc1_anatomy_manifest.json.
 //   --audit   each view is checked by the kit's audit (audit_run.mjs); the run ends "audit passed" (exit 0) or
 //             "audit failed: n problems" (exit 1)
-//   --fast    skip the painter's-order settle (a quick look only: the order is not measured)
+//   --fast    a coarse painter's-order settle (overlaps measured on a 2 px raster instead of 0.25 px): what stands on
+//             the table top or a shelf is still drawn after it, but items that only touch may overlap in the wrong
+//             order (a quick look, e.g. after a stock change; never for the audit)
 //   --cache f a development aid for page work: reuse the views an earlier run wrote to f when the inputs and the
 //             drawing modules are unchanged (by file time), with that run's audit results; an --audit run never reads
 //             the cache (it draws and audits again) but writes it
-// The page is checked with the skill's scripts (vendor/anatomy/scripts): lines.mjs on both theme pages (and with
-// #view=rear), capture.mjs and drive.mjs; page_check.json is a drive.mjs action list that exercises selection, hash,
-// views and zoom.
+// An In-stock value the model cannot read ('TBC', '10 pcs' for a part counted in metres, '1 box' of unknown size) is
+// counted 0: the build prints a warning per part (and the page tags its row 'stock not understood'); model_check.mjs
+// fails on it.
+// The page is checked with the skill's scripts (vendor/anatomy/scripts): lines.mjs on both theme pages, capture.mjs and
+// drive.mjs; page_check.json is a drive.mjs action list that exercises selection, hash, views, zoom, a mid-list row
+// click (the list must not move; a second click on the same spot clears it) and a click-through pick (the readout names
+// the picked instance):
+//   export CHROME_PATH=/opt/pw-browsers/chromium
+//   node vendor/anatomy/scripts/lines.mjs out/poc1_anatomy.html            (and out/poc1_anatomy-light.html)
+//   node vendor/anatomy/scripts/lines.mjs "file://$PWD/out/poc1_anatomy.html#view=rear"   (a hash needs the file:// URL:
+//                                         a plain path takes '#view=rear' as part of the file name; the same for -light)
+//   node vendor/anatomy/scripts/drive.mjs out/poc1_anatomy.html --actions figures/poc1_anatomy/page_check.json
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -44,6 +55,9 @@ const cachePath = arg("--cache", null);
 
 const t0 = Date.now();
 const M = load(scenePath, partsPath, stockPath);
+// an In-stock value that could not be read is counted 0: say so (the page tags the row too)
+for (const p of M.parts.filter((q) => q.in_stock_bad)) console.warn(`warning: ${p.key}: In-stock not understood, counted 0 (${p.in_stock_how})`);
+for (const r of M.sheet_only.filter((q) => q.in_stock_bad)) console.warn(`warning: sheet row ${r.row} (${r.desc}): In-stock not understood (${r.in_stock_how})`);
 
 // The two views. Fig 1 from the front right: the rack front faces +y (kit), the table runs off along +x, so an
 // azimuth of 62 deg shows the rack's front (sin 62 = 0.88 of it) and its right side with the bridge and the table,
@@ -83,6 +97,8 @@ function summarize(view, V) {
     harnesses: V.stats.harnesses,
     depth_breaks: V.stats.depthBreaks ?? {},
     device_precision_mm: V.stats.precision,
+    shelf_rear_brackets: V.stats.brackets ?? [],
+    wall_cut_away: V.stats.wallCut ?? [],
     settle_s: V.stats.settleSeconds,
     audit: V.audit ?? null,
   };
@@ -153,9 +169,25 @@ const devMm = maxOf((v) => Math.max(0, ...v.device_precision_mm.map((d) => d.mm)
 const axisMm = maxOf((v) => v.max_route_deviation_axis_mm);
 const bentMm = maxOf((v) => v.max_route_deviation_mm);
 const allTwice = built.length > 1 && M.items.every((it) => built.every((v) => v.drawnMap.has(it.id)) || !built.some((v) => v.drawnMap.has(it.id)));
+// a shelf drawn as its platform at the bottom of its twin slot, a 4-post shelf's rear brackets (support hardware the
+// twin does not model, outside its box, at a schematic height) and a wall riser cut away in a view where it would hide
+// the rack: said in the captions
+const brackets = new Set(built.flatMap((v) => (v.shelf_rear_brackets ?? []).map((b) => b.shelf)));
+const platforms = new Map(built.flatMap((v) => v.device_precision_mm.filter((d) => d.platform_mm).map((d) => [d.id, d])));
+const platU = [...new Set([...platforms.values()].map((d) => Math.round(d.platform_mm / 44.45)))];
+const clearU = [...new Set([...platforms.values()].map((d) => Math.round(d.clear_above_mm / 44.45)))].sort();
+const rearCut = built.find((v) => v.key === "rear")?.wall_cut_away ?? [];
+const cutThings = [...new Set(rearCut.flatMap((w) => w.cut_away ?? []))];
+const oneView = M.items.filter((it) => built.some((v) => v.drawnMap.has(it.id)) && !built.every((v) => v.drawnMap.has(it.id)));
+const said = (ids) => ids.map((id) => byId.get(id)?.kind === "antenna" ? "the roof antenna" : id).join(", ");
+// an earth bar on a rear rack post (inside the rack's footprint, in its rear half): from the front right it stands
+// behind the rack, so Fig 1 draws it but it shows only as a dashed box when selected (Fig 2 shows it)
+const rackG = byId.get("RACK")?.geom;
+const rearBars = rackG ? M.items.filter((i) => i.type === "device" && i.kind === "earthbar" && i.geom.min[0] >= rackG.min[0] - 1 && i.geom.max[0] <= rackG.max[0] + 1 && i.geom.min[1] >= rackG.min[1] - 1 && i.geom.max[1] < (rackG.min[1] + rackG.max[1]) / 2) : [];
+const barSide = (i) => ((i.geom.min[0] + i.geom.max[0]) / 2 < (rackG.min[0] + rackG.max[0]) / 2 ? "rear-left" : "rear-right");
 const CAPTION = {
-  front: `The PoC 1 conducted bench (${M.meta.drawing}) from the front right: the ${units}U rack (${devicesIn("rack")} devices) and the bench table (${devicesIn("table")} devices), with every device, every pad of the ${nStacks} pad stacks (${nPads}), every part in a port (${nPortParts}) and every one of the ${nCables} cables of the digital twin drawn at its twin place. Devices sit at their twin position and size (within ${Math.max(0.5, Math.ceil(devMm * 10) / 10)} mm); each cable ends on its two twin ports with its twin diameter, its centre line within ${Math.ceil(axisMm)} mm of the twin route where short lane jogs are eased, and within ${Math.ceil(bentMm)} mm where its corners are bent to the drawing's bend radius.`,
-  rear: `The same bench from the rear left: the rear of the rack with its power distribution and rear connectors, and the cabling between rack, wall and table. The lab wall is cut away: a section of it is kept behind its sockets, earth bar and arrestor, and where the GNSS lead comes down inside it from the roof antenna, with the skirting along the floor.${allTwice ? " Every item is drawn in both views." : ""}`,
+  front: `The PoC 1 conducted bench (${M.meta.drawing}) from the front right: the ${units}U rack (${devicesIn("rack")} devices) and the bench table (${devicesIn("table")} devices), with every device, every pad of the ${nStacks} pad stacks (${nPads}), every part in a port (${nPortParts}) and every one of the ${nCables} cables of the digital twin drawn at its twin place. Devices sit at their twin position and size (within ${Math.max(0.5, Math.ceil(devMm * 10) / 10)} mm${platforms.size ? `; a shelf's twin slot also holds the clear space above it for what stands on it (${clearU.join(" or ")}U), so the ${platforms.size} such shelves are drawn as their ${platU.join(" or ")}U platform with ${platU.join(" or ")}U ears at the bottom of the slot` : ""}${brackets.size ? `; the ${brackets.size} four-post shelves also show their rear brackets out to the rear posts, which the twin does not model: their height is schematic, kept below the cables the twin runs across them` : ""}); each cable ends on its two twin ports with its twin diameter, its centre line within ${Math.ceil(axisMm)} mm of the twin route where short lane jogs are eased, and within ${Math.ceil(bentMm)} mm where its corners are bent to the drawing's bend radius.${rearBars.length ? ` The vertical earth bar${rearBars.length > 1 ? "s" : ""} on the rack's ${[...new Set(rearBars.map(barSide))].join(" and ")} post (${rearBars.map((i) => i.id).join(", ")}) stand${rearBars.length > 1 ? "" : "s"} behind the rack in this view: when ${rearBars.length > 1 ? "their" : "its"} part number is selected ${rearBars.length > 1 ? "each" : "it"} shows as a dashed box; Fig 2 shows ${rearBars.length > 1 ? "them" : "it"}.` : ""}`,
+  rear: `The same bench from the rear left: the rear of the rack with its power distribution and rear connectors (some sit behind the rear posts, the vertical earth bar or the shelves; when their part number is selected each shows as a dashed box), and the cabling between rack, wall and table. The lab wall is cut away: a section of it is kept behind its sockets, earth bar and arrestor, and ${rearCut.length ? `where the GNSS lead comes down inside it from the roof antenna, only its foot with the lead going up into it: the rest of that section, the lead's run inside it and ${said(cutThings)} on the ceiling (all drawn in Fig 1) are cut away here, since they would stand in front of the rack's rear-left post, its vertical earth bar and the radio bonds, and on screen on top of the rack` : "where the GNSS lead comes down inside it from the roof antenna"}; the skirting runs along the floor.${allTwice ? " Every item is drawn in both views." : oneView.length ? ` Every item but ${said(oneView.map((i) => i.id))} is drawn in both views.` : ""}`,
 };
 const nMissing = M.parts.filter((p) => p.short > 1e-9).length;
 const contained = M.parts.filter((p) => p.in_stock_source === "contained");
@@ -180,6 +212,7 @@ for (const it of M.items) {
     painter_items: Object.fromEntries(per.map((x) => [x.view, x.d.n])),
     bbox_mm: { min: min.map(r1), max: max.map(r1) },
     red: Boolean(it.missing),
+    red_for: it.red_for?.length ? it.red_for : undefined,
     follows: it.follows ?? null,
   });
 }
@@ -189,7 +222,8 @@ const notDrawn = M.items.filter((it) => !drawnIds.has(it.id) && it.role !== "ass
 const manifest = {
   generated: new Date().toISOString(),
   inputs: { scene: scenePath, parts: partsPath, stock: stockPath, dates },
-  axes: M.axes,
+  // the axis note names the views as they are drawn (azimuth and elevation from VIEWS)
+  axes: { ...M.axes, views: VIEWS.map((v) => `${v.fig} (${v.key}): azimuth ${v.azimuth}, elevation ${v.elevation}, sees the ${Math.sin((v.azimuth * Math.PI) / 180) > 0 ? "+y faces (the rack front)" : "-y faces (the rack rear)"} and the ${Math.cos((v.azimuth * Math.PI) / 180) > 0 ? "+x faces (the rack's right side)" : "-x faces (the rack's left side)"}`).join("; ") },
   views: built.map((v) => ({
     key: v.key,
     fig: v.fig,
@@ -216,12 +250,15 @@ const manifest = {
     harnesses: v.harnesses,
     depth_breaks: v.depth_breaks,
     device_precision_mm: v.device_precision_mm,
+    shelf_rear_brackets: v.shelf_rear_brackets,
+    wall_cut_away: v.wall_cut_away,
     audit: v.audit,
   })),
   items,
   assemblies,
   not_drawn: notDrawn,
-  parts: M.parts.map((p) => ({ key: p.key, pn: p.pn, group: p.group, needed: p.needed, unit: p.unit, in_stock: p.in_stock, in_stock_source: p.in_stock_source, short: p.short, drawn: p.drawn, missing: p.missing, not_drawn: p.not_drawn, not_drawn_why: p.not_drawn_why || undefined, ceragon_pn: p.ceragon_pn || undefined })),
+  parts: M.parts.map((p) => ({ key: p.key, pn: p.pn, group: p.group, needed: p.needed, unit: p.unit, in_stock: p.in_stock, in_stock_source: p.in_stock_source, in_stock_bad: p.in_stock_bad || undefined, short: p.short, drawn: p.drawn, missing: p.missing, not_drawn: p.not_drawn, not_drawn_why: p.not_drawn_why || undefined, pack: p.expect.pack || undefined, bulk: p.expect.bulk || undefined, ceragon_pn: p.ceragon_pn || undefined })),
+  sheet_only: M.sheet_only,
   page: null,
   audit: auditing
     ? { units_mm: UNIT, crowd_depth_mm: CROWD_DEPTH_MM, failures: failed }
@@ -243,6 +280,8 @@ const pageViews = built.map((v) => {
     height: v.height,
     body: v.body,
     ids,
+    // items another view draws that this one cuts away (the roof antenna with the wall section in Fig 2): the page says so
+    gone: Object.fromEntries((v.wall_cut_away ?? []).flatMap((w) => (w.cut_away ?? []).filter((id) => !v.drawnMap.has(id)).map((id) => [id, "cut away here with the lab wall"]))),
     label: `${v.fig}, ${v.title}: the PoC 1 conducted bench, ${ids.length} items of the digital twin drawn, ${red} of them red (missing).`,
   };
 });
@@ -256,7 +295,7 @@ for (const theme of ["dark", "light"]) {
   console.log("wrote", name, `${(Buffer.byteLength(page) / 1024 / 1024).toFixed(2)} MB`);
 }
 manifest.page = { ...pageInfo, part_numbers: M.parts.length, part_numbers_short: nMissing, caption: CAPTION, rule: RULE, data_line: DATE_LINE };
-manifest.precision = { device_mm: devMm, route_axis_mm: axisMm, route_bent_mm: bentMm, note: "route_axis: the eased polyline before its bends against the twin polyline; route_bent: the drawn centre line with its bends; both two-sided (Hausdorff), per cable in views[].route_deviation_mm" };
+manifest.precision = { device_mm: devMm, route_axis_mm: axisMm, route_bent_mm: bentMm, note: "device: each device's drawn body against its twin box (a shelf against the platform part of its twin slot: views[].device_precision_mm platform_mm / clear_above_mm); route_axis: the eased polyline before its bends against the twin polyline; route_bent: the drawn centre line with its bends; both against the twin's own polyline (consecutive duplicate points dropped, its back-and-forth spikes kept, though the drawing drops them: route_spikes_removed), two-sided (Hausdorff), per cable in views[].route_deviation_mm; a lead cut away with the wall in a view (views[].wall_cut_away) against the same part of its twin polyline" };
 writeFileSync(join(outDir, "poc1_anatomy_manifest.json"), JSON.stringify(manifest, null, 1));
 console.log(`wrote poc1_anatomy_manifest.json · ${items.length} drawn items · ${M.items.filter((i) => i.missing).length} red in the model · ${M.parts.length} part numbers, ${nMissing} short`);
 console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)} s`);

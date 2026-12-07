@@ -1,16 +1,19 @@
 // Checks the PoC 1 Anatomy data model (model.mjs) against its inputs and prints:
 //   items by type and kind; parts whose drawn count differs from needed minus spares, each explained; every scene
 //   device or cable with no part number (must be explained); red / normal totals; the procurement-sheet matches; and
-//   the precision checks (cable ends on their ports, pads filling their stacks, port parts on cabled ports, devices
-//   at their exact twin boxes, the axis map).
+//   the precision checks (cable ends on their ports, drawn routes = the twin's polylines, twin polyline lengths =
+//   route_mm or explained, pads filling their stacks, port parts on cabled ports, devices at their exact twin boxes,
+//   the axis map), then stock rule cases: copies of the sheet with In-stock filled in ('yes' / 'all' / the Amount on
+//   an assembly's rows, an unreadable value, 'N pcs' for a part counted in single things), read again.
 //
 //   node figures/poc1_anatomy/model_check.mjs [--scene f] [--parts f] [--stock f] [--json out.json] [--quiet]
 // Defaults are the live out/ files. Exits 1 on any unexplained difference or failed precision check.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { load, toKit, boxToKit, naturalCompare } from "./model.mjs";
+import { load, toKit, boxToKit, naturalCompare, parseCsv, amountOf, MULTI } from "./model.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "..", "..", "out");
@@ -53,7 +56,7 @@ for (const p of M.parts) {
   let ok = false;
   if (p.not_drawn) { why.push(`not drawn: ${p.not_drawn_why}`); ok = true; }
   else if (p.unit === "m") {
-    why.push(`bulk sold by length: ${fmt(p.needed)} m bought (${p.qty_text}); ${p.drawn} runs drawn, ${fmt(p.drawn_m)} m of cut lengths`);
+    why.push(`bulk sold by length: ${fmt(p.needed)} m bought (${p.qty_text}); ${p.drawn} runs drawn, ${fmt(p.drawn_m)} m of cut lengths${p.expect.bulk ? `, ${fmt(p.expect.bulk.left)} m left (said on the page)` : ""}`);
     ok = p.drawn_m <= p.needed + 1e-6;
     if (!ok) why.push(`!! the drawn runs need more cable (${fmt(p.drawn_m)} m) than the list buys (${fmt(p.needed)} m)`);
   } else {
@@ -61,8 +64,8 @@ for (const p of M.parts) {
     if (p.expect.excluded.length) why.push(p.expect.excluded.map((e) => `line ${e.line} (${e.n}) not drawn: ${e.why}`).join("; "));
     if (p.spares) why.push(`${p.spares} spare${p.spares > 1 ? "s" : ""} in the qty`);
     if (p.spares_drawn) { why.push(`${p.spares_drawn} spare${p.spares_drawn > 1 ? "s are" : " is"} drawn (twin devices flagged spare)`); expect += p.spares_drawn; }
-    const packs = p.per > 1 && p.drawn < expect && expect - p.drawn < p.per;
-    if (packs) why.push(`bought in packs of ${p.per}: ${p.qty_text} = ${p.needed}; ${expect - p.drawn} left in the pack`);
+    const packs = Boolean(p.expect.pack) && p.expect.pack.left === expect - p.drawn;
+    if (packs) why.push(`bought in packs of ${p.per}: ${p.qty_text} = ${p.needed}; ${p.expect.pack.fitted} fitted, ${p.expect.pack.left} left in the pack (said on the page)`);
     if (p.contained_in) why.push(`inside the ${p.contained_in} items`);
     ok = p.drawn === expect || packs;
     if (!ok) why.push(`!! expected ${expect} drawn, ${p.drawn} drawn`);
@@ -106,11 +109,11 @@ for (const p of M.parts) {
   const s = p.sheet.length ? p.sheet.map((h) => `row ${h.row} '${h.mpn || h.desc}' x${h.mult} [${h.how}${h.score != null ? " " + h.score : ""}]${h.in_stock ? ` In-stock '${h.in_stock}'` : ""}`).join(" + ") : "-- no sheet row";
   if (!quiet || !p.sheet.length) say(`  ${p.key.padEnd(46).slice(0, 46)} ${s}${p.ceragon_pn ? `  Ceragon PN ${p.ceragon_pn}` : ""}`);
 }
-say(`sheet rows with no parts-list part: ${S.sheet.unmatched.length}${S.sheet.unmatched.length ? "\n" + S.sheet.unmatched.map((r) => `    row ${r.row}: ${r.desc} (${r.mpn || "no P/N"}, ${r.amount})`).join("\n") : ""}`);
+say(`sheet rows with no parts-list part: ${S.sheet.unmatched.length} (on the page in their own group)${M.sheet_only.length ? "\n" + M.sheet_only.map((r) => `    row ${r.row}: ${r.desc} (${r.mpn || "no P/N"}, ${r.amount}; In-stock ${r.in_stock_text ? `'${r.in_stock_text}' = ${r.in_stock}` : "not filled"}): ${r.drawn}`).join("\n") : ""}`);
 const conflict = M.parts.filter((p) => p.unit_conflict);
 if (conflict.length) { say(`parts merged from lines in different units: ${conflict.map((p) => p.key).join(", ")}`); fails.push("unit conflicts"); }
-const badStock = M.parts.filter((p) => p.in_stock_bad);
-if (badStock.length) { say(`In-stock values not understood: ${badStock.map((p) => p.key).join(", ")}`); fails.push("In-stock values not understood"); }
+const badStock = [...M.parts.filter((p) => p.in_stock_bad).map((p) => `${p.key} (${p.in_stock_how})`), ...M.sheet_only.filter((r) => r.in_stock_bad).map((r) => `sheet row ${r.row} (${r.in_stock_how})`)];
+if (badStock.length) { say(`In-stock values not understood: ${badStock.join("; ")}`); fails.push("In-stock values not understood"); }
 
 /* 6. precision */
 hr("6. precision");
@@ -125,19 +128,49 @@ for (const d of scene.devices) {
   if (!near(it.geom.min, b.min, 1e-9) || !near(it.geom.max, b.max, 1e-9) || JSON.stringify(it.twin.pos) !== JSON.stringify(d.pos) || JSON.stringify(it.twin.size) !== JSON.stringify(d.size)) { bad++; say(`  device ${d.id}: box differs from the twin`); }
 }
 say(`devices at their exact twin box: ${scene.devices.length - bad} of ${scene.devices.length}`);
-// cables: route ends on its two ports; length agrees with route_mm; diameter is the twin's
-let ends = 0, lens = 0, dias = 0, joints = 0;
+// cables: route ends on its two ports; the drawn route IS the twin's polyline (every point, so its length too);
+// diameter is the twin's. The twin's polyline length agrees with its route_mm (1 mm), except where the twin itself
+// draws a cable along a different path than the one that sized it (ARC below): each such cable is listed with the
+// reason, and any other difference fails.
+const plen = (pts) => pts.reduce((t, q, i) => (i ? t + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1], q[2] - pts[i - 1][2]) : 0), 0);
+// ARC: the hop's one SMA cable between the two rack pad stacks' OUTs on an IP-50 shelf. The twin draws it as the arc
+// the stock cable takes (a bow of the cable's own length), while its route_mm is the sizing route, the shortest easy
+// arc, which picks the stock length like every other cable (twin_model.shelf_arc: drawn=True / drawn=False). Explained
+// only when all of these hold: route_mm is no shorter than the straight line between the two ports; spec_mm is the
+// stock length that route_mm picks (the smallest SMA stock length in the scene that is at least route_mm); and the
+// twin's polyline lies between route_mm and spec_mm.
+const SMA_STOCK = [...new Set(scene.cables.filter((c) => /SMSM\+$/i.test(c.pn ?? "") && c.spec_mm > 0).map((c) => c.spec_mm))].sort((a, b) => a - b);
+const straightOf = (c) => { const a = P.get(c.a).pos, b = P.get(c.b).pos; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+const ARC = (c, L) => c.cls === "WG" && Array.isArray(c.pad_ends) && c.pad_ends.length === 2 &&
+  c.pad_ends.every((e) => D.get(e.pad)?.kind === "padstack" && D.get(e.pad)?.group === "rack") &&
+  c.spec_mm > 0 && c.route_mm >= straightOf(c) - 1e-6 && SMA_STOCK.find((s) => s >= c.route_mm) === c.spec_mm &&
+  L >= c.route_mm - 1 && L <= c.spec_mm + 1e-6;
+const ARC_WHY = "drawn as the twin draws it, the arc the stock cable takes (between its sizing route and its own length); route_mm is the twin's sizing route, the shortest easy arc, which picks the stock length";
+let ends = 0, paths = 0, lens = 0, dias = 0, joints = 0;
+const arcs = [];
 for (const c of scene.cables) {
   const it = byId.get(c.id);
   const r = it.geom.route;
   const a = toKit(P.get(c.a).pos), b = toKit(P.get(c.b).pos);
   if (!near(r[0], a) || !near(r[r.length - 1], b)) { ends++; say(`  cable ${c.id}: route does not end on ${c.a} / ${c.b}`); }
-  if (Math.abs(it.geom.length - c.route_mm) > 1) { lens++; say(`  cable ${c.id}: route length ${it.geom.length.toFixed(1)} vs route_mm ${c.route_mm}`); }
+  // the twin's polyline, consecutive duplicate points dropped (a zero-length flange joint keeps its one point)
+  const tw = [];
+  for (const q of c.route || []) if (!tw.length || Math.hypot(q[0] - tw[tw.length - 1][0], q[1] - tw[tw.length - 1][1], q[2] - tw[tw.length - 1][2]) > 1e-6) tw.push(q);
+  const twL = plen(c.route || []);
+  if (r.length !== tw.length || r.some((q, k) => !near(q, toKit(tw[k]), 1e-6)) || Math.abs(it.geom.length - twL) > 1e-3) {
+    paths++; say(`  cable ${c.id}: drawn route is not the twin's polyline (${r.length} vs ${tw.length} points, ${it.geom.length.toFixed(1)} vs ${twL.toFixed(1)} mm)`);
+  }
+  if (Math.abs(twL - c.route_mm) > 1) {
+    if (ARC(c, twL)) arcs.push(`${c.id} ${twL.toFixed(1)} mm vs route_mm ${c.route_mm} (straight ${straightOf(c).toFixed(1)} mm; stock ${c.spec_mm} mm, the smallest of ${SMA_STOCK.join(" / ")} mm that covers route_mm)`);
+    else { lens++; say(`  cable ${c.id}: twin polyline ${twL.toFixed(1)} mm vs route_mm ${c.route_mm}: unexplained`); }
+  }
   if (it.geom.dia !== c.dia) dias++;
   if (it.hints.joint) joints++;
 }
-say(`cables ending on their two ports: ${scene.cables.length - ends} of ${scene.cables.length}; route length = route_mm (1 mm): ${scene.cables.length - lens}; twin diameter: ${scene.cables.length - dias}; zero-length flange joints: ${joints}`);
-bad += ends + lens + dias;
+say(`cables ending on their two ports: ${scene.cables.length - ends} of ${scene.cables.length}; drawn route = the twin's polyline (every point, 1e-6 mm): ${scene.cables.length - paths}; twin diameter: ${scene.cables.length - dias}; zero-length flange joints: ${joints}`);
+say(`twin polyline length = route_mm (1 mm): ${scene.cables.length - arcs.length - lens} of ${scene.cables.length}; explained: ${arcs.length}; unexplained: ${lens}`);
+if (arcs.length) say(`  explained (${ARC_WHY}):\n    ${arcs.join("\n    ")}`);
+bad += ends + paths + lens + dias;
 // pads fill their stacks exactly, from IN to OUT
 let padBad = 0;
 for (const s of M.items.filter((i) => i.kind === "padstack")) {
@@ -196,6 +229,64 @@ say(`parts drawn in id order, first min(in_stock, drawn) normal: ${ruleBad ? "FA
 const asm = M.items.filter((i) => i.role === "assembly");
 say(`pad stacks red when any pad is: ${asm.filter((s) => s.missing === s.members.some((m) => byId.get(m).missing)).length} of ${asm.length}`);
 if (ruleBad || followBad.length) fails.push("missing rule");
+
+/* 8. stock rule cases: the same inputs with In-stock cells filled in, read again */
+// What a user may type must give the user's rule: 'yes' / 'all' / 'on hand' on a row is that row's whole Amount (on
+// the rows an assembly is built from too: the rectifier shelf and module rows), the Amount as a number reads the same,
+// a value the model cannot read is flagged (never a silent 0), and 'N pcs' counts a part bought as single things
+// (ferrules, cartridges, a roll).
+hr("8. stock rule cases (In-stock filled in on a copy of the sheet)");
+let caseBad = 0;
+{
+  const grid = parseCsv(readFileSync(stockPath, "utf8"));
+  const hi = grid.findIndex((r) => r.some((c) => /^part number$/i.test(c.trim())) && r.some((c) => /^in-stock$/i.test(c.trim())));
+  const sc = grid[hi].findIndex((c) => /^in-stock$/i.test(c.trim()));
+  const cell = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const tmp = mkdtempSync(join(tmpdir(), "poc1-stock-"));
+  const withStock = (name, set) => {
+    const g = grid.map((r) => [...r]);
+    for (const [row, v] of set) { const r = g[row - 1]; while (r.length <= sc) r.push(""); r[sc] = v; }
+    const f = join(tmp, `${name}.csv`);
+    writeFileSync(f, g.map((r) => r.map(cell).join(",")).join("\n") + "\n");
+    return load(scenePath, partsPath, f);
+  };
+  const check = (label, ok, detail) => { if (!ok) caseBad++; say(`  ${ok ? "ok" : "XX"} ${label}${detail ? `: ${detail}` : ""}`); };
+  // assemblies (a part built from several sheet rows) and their rows; the rows' Amounts must cover them for 'all'
+  const asmParts = M.parts.filter((p) => p.sheet.length > 1 && p.sheet.every((h) => h.how === "assembly term"));
+  const asmRows = [...new Map(asmParts.flatMap((p) => p.sheet.map((h) => [h.row, grid[h.row - 1]]))).keys()];
+  const use = new Map();
+  for (const p of asmParts) for (const h of p.sheet) use.set(h.row, (use.get(h.row) || 0) + h.mult * p.needed);
+  const amt = (row) => amountOf({ amount: grid[row - 1][grid[hi].findIndex((c) => /^amount for poc 1$/i.test(c.trim()))] });
+  const covered = asmRows.every((row) => amt(row) >= use.get(row));
+  const drawnOf = (N, key) => N.items.filter((i) => i.counts?.some((c) => c.pn === key));
+  if (!asmParts.length) say("  no assembly parts in the parts list: assembly cases skipped");
+  else if (!covered) say(`  the sheet's Amounts do not cover the assemblies (${asmRows.map((r) => `row ${r}: ${amt(r)} for ${use.get(r)}`).join(", ")}): 'all' cases skipped`);
+  else {
+    for (const v of ["yes", "all", "on hand", "<Amount>", "<Amount> pcs"]) {
+      const N = withStock(`asm_${v.replace(/\W+/g, "_")}`, asmRows.map((row) => [row, v.replace("<Amount>", String(amt(row)))]));
+      for (const p of asmParts) {
+        const q = N.parts.find((x) => x.key === p.key);
+        const red = drawnOf(N, p.key).filter((i) => i.red_for?.includes(p.key)).map((i) => i.id);
+        check(`'${v}' on sheet rows ${p.sheet.map((h) => h.row).join(" + ")}: ${p.key}`, q.in_stock === p.needed && !q.in_stock_bad && !red.length, `in stock ${q.in_stock} of ${p.needed}, ${red.length ? `red ${red.join(", ")}` : `drawn ${q.drawn}, all normal`}`);
+      }
+    }
+    const row = asmRows[0];
+    const N = withStock("asm_tbc", [[row, "TBC"], ...asmRows.slice(1).map((r) => [r, String(amt(r))])]);
+    for (const p of asmParts.filter((x) => x.sheet.some((h) => h.row === row))) {
+      const q = N.parts.find((x) => x.key === p.key);
+      check(`'TBC' on sheet row ${row}: ${p.key} flagged not understood`, q.in_stock === 0 && q.in_stock_bad === true, `in stock ${q.in_stock}, ${q.in_stock_bad ? "flagged" : "NOT flagged"} (${q.in_stock_how})`);
+    }
+  }
+  // 'N pcs' for parts counted in single things, on their one sheet row
+  const single = M.parts.filter((p) => p.sheet.length === 1 && !["pcs", "piece"].includes(p.unit) && !MULTI.has(p.unit));
+  for (const p of single) {
+    const N = withStock(`pcs_${p.sheet[0].row}`, [[p.sheet[0].row, `${p.needed} pcs`]]);
+    const q = N.parts.find((x) => x.key === p.key);
+    check(`'${p.needed} pcs' on sheet row ${p.sheet[0].row}: ${p.key} (counted in ${p.unit})`, q.in_stock === p.needed && !q.in_stock_bad, `in stock ${q.in_stock} (${q.in_stock_how})`);
+  }
+  rmSync(tmp, { recursive: true, force: true });
+}
+if (caseBad) fails.push(`${caseBad} stock rule cases`);
 
 const json = arg("--json", null);
 if (json) writeFileSync(json, JSON.stringify(M, null, 1));
