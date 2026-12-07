@@ -1,0 +1,34 @@
+PoC 1 (splitter bench): questions to find out before ordering
+================================================================
+Kept up to date as the Ceragon database search goes on. Each question says why it matters.
+
+1. IP-50CX radios: which frequency band, and ETSI (E) or FCC (F)?
+   - Found in Ceragon PDM so far: 50-R003L-0 = IP-50CX-E-18w-H-L (18 GHz ETSI), 50-R018H-0 = IP-50CX-F-18w-H
+     (18 GHz FCC), 50-R010H-0 = IP-50CX-E-23w-H (23 GHz ETSI).
+   - Why it matters: the bench RF chain is rated up to 18 GHz only (PEWCA1003 waveguide transition WR-62,
+     12.4-18 GHz; SA18S10W-30, BW-S10W2+ and CBL-1FT-SMSM+ DC-18 GHz). A 15 GHz radio fits it as designed;
+     18 GHz (17.7-19.7 GHz) and 23 GHz radios need other transitions, 30 dB pads and SMA cables.
+   - Each link needs one Tx-high and one Tx-low radio: 4 + 4 of the chosen band.
+   - Does the lab already have IP-50CX radios? If so, the label on one gives the full code.
+
+2. IP-50CX in the rack: may it run indoors lying flat (one radio of each pair upside down), with little air above
+   it, and what cooling does it need?
+   - Datasheet size 270 x 230 x 98 mm, 5.3 kg (the PDM's 41 x 36.5 x 17.5 cm, 6 kg looks like the carton).
+   - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
+     routed sideways.
+
+3. Spider node: N366 or N367?
+   - PDM: GTST002B = "1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER" (rev A16 Active). GTST002 (no B) is the
+     same description but "Not to Use". Our parts list says N367.
+
+4. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
+   67 GHz cables)? It decides every pad and cable on the Spider side.
+
+5. Do the Spider boxes need an external GNSS feed? (The GNSS antenna, splitter and leads are bought only if so.)
+
+6. The PDU model, and which parts the lab already has (fills the In-stock column; the Anatomy figure then shows
+   those parts in normal colour instead of red).
+
+7. Do the Mini-Circuits and Fairview pad bodies have 5/16 in wrench flats? (Decides the backing wrenches.)
+
+8. StarTech ADJSHELFHDV: the real platform depth and load rating (two radios front and back per shelf).
