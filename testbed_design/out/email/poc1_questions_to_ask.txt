@@ -21,7 +21,8 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
 
 3. IP-50CX in the rack: may it run indoors lying flat (one radio of each pair upside down), with little air above
    it, and what cooling does it need?
-   - Datasheet size 270 x 230 x 98 mm, 5.3 kg (the PDM's 41 x 36.5 x 17.5 cm, 6 kg looks like the carton).
+   - Datasheet size 270 x 230 x 98 mm, 5.3 kg (the PDM's 41 x 36.5 x 17.5 cm, 6 kg is the packed size: box GB-0264-3,
+     380 x 290 x 185 mm).
    - At 98 mm thick a 3U shelf slot is tight for the SMA cable loop above the radio: 4U slots, or the loop
      routed sideways.
 

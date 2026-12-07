@@ -20,7 +20,8 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 # Ceragon part numbers already known (from the lab's earlier rack sheet), keyed by manufacturer part number or item
 KNOWN = {
-    "AX-SFP+10G-MM": ("VSFP020", "VSFP020 = AX-SFP+10G-MM in the earlier rack sheet"),
+    "AX-SFP+10G-MM": ("VSFP020", "PDM: VSFP020 = AX-SFP+10G-MM-cert (A00 Active), as in the earlier rack sheet; also "
+                                 "VSFP018 = AX-SFP+10G-MM-cert-FIN (Active); VSFP014 = AX-SFP+10G-MM is Not to Use"),
     "GTST002B (lab label)": ("GTST002B", "found in Ceragon PDM: '1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER', "
                                          "rev A16 Active, family Siklu, purchased; this list says N367: confirm which "
                                          "node the boxes need"),
@@ -32,12 +33,19 @@ CANDIDATE = {
                "Active). Choose the band first: the bench RF chain (PEWCA1003 WR-62 12.4-18 GHz; SA18S10W-30, BW-S10W2+, "
                "CBL-1FT-SMSM+ all DC-18 GHz) carries a band up to 18 GHz only, so 18 GHz (17.7-19.7) and 23 GHz need other "
                "transitions, pads and cables. Each hop needs a Tx-high and a Tx-low radio (4 + 4). Unit 270 x 230 x 98 mm, "
-               "5.3 kg (datasheet Rev F); PDM's 41 x 36.5 x 17.5, 6 kg is likely the carton. BOM of 50-R003L-0: basic ODU "
+               "5.3 kg (datasheet Rev F); PDM's 41 x 36.5 x 17.5, 6 kg is the packed size (box GB-0264-3, 380 x 290 x 185 ext.). BOM of 50-R003L-0: basic ODU "
                "50-B18DR-0 (18 GHz, TRX EB-1555), 2 x diplexer ED-B021-2 (DX18-0), accessories kit 03-7092-1 (top radio + "
                "diplexers, ROW), labels kit MP-7951-0: the diplexers come with the radio (dual core: 2 RF ports per "
                "radio, see questions)",
     "AX-IN-10G-60W-AC-PoE-xx": "candidate VPSU102 'PoE for spider G0566-550-109-10G' (earlier rack sheet): confirm it "
                                "is a 60 W 10G injector",
+}
+# notes for rows without a manufacturer part number, keyed by the item text
+ITEM_NOTE = {
+    "IP-50 DC power cable / connector": "not in the radio's kits: accessories kit 03-7092-1 is packing, labels, 2 x M28 "
+                                        "IP68 cable glands and the install guide. Order the DC connector separately: "
+                                        "marketing model 'IP-20C_DC_Conn' in the IP-50CX installation guide Rev B01 "
+                                        "(search it in PDM); the cable is the 2 x 18 AWG Belden 8461 listed elsewhere",
 }
 # the database searches, in the order we run them: (what to type, what it covers); a row joins the first search whose
 # test matches its item text or manufacturer part number
@@ -85,6 +93,8 @@ for sec, _, rows in bom.SECTIONS:
         ceragon, remark = KNOWN.get(pn, ("", ""))
         if not remark and pn in CANDIDATE:
             remark = CANDIDATE[pn]
+        if not remark:
+            remark = ITEM_NOTE.get(r["item"], "")
         hit = next((k for k, (_, _, test) in enumerate(SEARCHES, 1) if test(r["item"], pn)), None)
         origin = "Ceragon Property" if r["mk"] in CERAGON_MAKERS or ceragon else ("Lab" if on_hand else "Local vendor")
         status = "on hand" if on_hand else ("to confirm" if "TBC" in r["note"] else "to order")
