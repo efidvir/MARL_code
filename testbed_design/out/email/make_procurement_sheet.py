@@ -30,8 +30,10 @@ KNOWN = {
 CANDIDATE = {
     "GTS003 (lab label)": "no item 'GTS003' in Ceragon PDM. Candidate: GTST023 = '1U, RPI, N8xx (BU)x2, 4RF, 4 ports, "
                           "(FALCON) Spider TESTER' (A07 Active): 2 nodes, 4 RF, the 2 nodes x 2 sectors layout, but N8xx "
-                          "(Falcon) nodes, not N366 (see questions). Not a fit: GTST009 = T260 cTU x4 (client "
-                          "terminals); GTST022 = one N8xx node, 4 RF (a Falcon hub box)",
+                          "(Falcon) nodes, not N366 (see questions). No 2-node N366 box found: GTST001B = '3U, RPI, N366 "
+                          "(BU), 4RF_circle, 18 ports' (A10 Active) and GTST002B are one node each; GTST001A is Not to "
+                          "Use. Not a fit: GTST009 = T260 cTU x4 (client terminals); GTST022 = one N8xx node, 4 RF (a "
+                          "Falcon hub box)",
     "GTST003 (lab label)": "PDM: GTST003 = '1U, RPI, N366 (BU), 3RF, 4 ports & 1RF, 18 ports, Spider TESTER', rev A03, "
                            "Not to Use (a different layout from the assumed 2 nodes x 2 sectors). Candidate: GTST023 (N8xx x2, "
                            "4RF, Falcon, Active), as for the GTS003 boxes",
@@ -63,7 +65,8 @@ SEARCH_RESULT = {
     2: "searched: found NM-0084-0 (IP-20C_DC_Conn)",
     3: "searched PEWCA1003: not in PDM, buy from the maker",
     4: "searched SA18S10W-30: not in PDM, buy from the maker",
-    9: "searched GTS003: not found; GTST003: Not to Use; GTST002B, GTST009, GTST022, GTST023: Active",
+    9: "searched GTS003: not found; GTST003, GTST001A: Not to Use; GTST002B, GTST001B, GTST009, GTST022, GTST023: "
+       "Active",
     5: "searched BW-S10W2+: not in PDM; keyword 'attenuator': only obsolete records (e.g. 87R142-xA = Huber+Suhner "
        "66xx.19.AC SMA 2 W, 87R52-xx Weinschel / Narda / JFW); buy from the maker",
 }

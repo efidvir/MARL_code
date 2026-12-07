@@ -34,9 +34,15 @@ Kept up to date as the Ceragon database search goes on. Each question says why i
    - Searched in PDM (all Active): GTST009 = "1U, RPI, T260 (cTU), 4BB, 4RF, 4 ports" (4 client terminals: not a fit);
      GTST022 = "1U, RPI, N8xx (BU), 4RF, 4 ports, (FALCON)" (one node, 4 RF: a Falcon hub box);
      GTST023 = "1U, RPI, N8xx (BU)x2, 4RF, 4 ports, (FALCON)" (two nodes, 4 RF: fits the 2-node boxes).
-   - So either all N366 (hub GTST002B + 2-node N366 boxes, if they exist: GTST001A/B?) or all Falcon (hub GTST022 +
-     3 x GTST023). Can N366 and N8xx (Falcon) nodes run in one Terragraph network? The lab's earlier sheet had
-     2 x GTST022 delivered and GTST023 "not received".
+   - No 2-node N366 box found: GTST001B = "3U, RPI, N366 (BU), 4RF_circle, 18 ports" (Active) is one node;
+     GTST001A (same, 4RF) is "Not to Use".
+   - So the choice is:
+     a) all Falcon: hub GTST022 + 3 x GTST023, the design's 4 boxes as drawn (N8xx nodes);
+     b) all N366: one single-node box per node (GTST002B type), 7 boxes instead of 4 (3U more rack, more cables);
+     c) mixed N366 hub + Falcon 2-node boxes, only if N366 and N8xx nodes can share one Terragraph network.
+   - Is the Falcon N8xx Terragraph (Qualcomm) based like the N366? The port-check MCS thresholds assume Terragraph
+     firmware defaults.
+   - The lab's earlier sheet had 2 x GTST022 delivered and GTST023 "not received".
 
 5. Spider tile RF connector: SMA (IF), or 1.85 mm at 60 GHz (the lab's earlier sheet lists CBL 074-076, 1.85 mm
    67 GHz cables)? It decides every pad and cable on the Spider side.
