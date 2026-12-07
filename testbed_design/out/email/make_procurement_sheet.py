@@ -21,8 +21,9 @@ with contextlib.redirect_stdout(io.StringIO()):
 # Ceragon part numbers already known (from the lab's earlier rack sheet), keyed by manufacturer part number or item
 KNOWN = {
     "AX-SFP+10G-MM": ("VSFP020", "VSFP020 = AX-SFP+10G-MM in the earlier rack sheet"),
-    "GTST002B (lab label)": ("GTST002B", "the earlier rack sheet calls GTST002B 'Spider N366 DN'; this list says N367: "
-                                         "confirm"),
+    "GTST002B (lab label)": ("GTST002B", "found in Ceragon PDM: '1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER', "
+                                         "rev A16 Active, family Siklu, purchased; this list says N367: confirm which "
+                                         "node the boxes need"),
 }
 # candidates to confirm in the database
 CANDIDATE = {

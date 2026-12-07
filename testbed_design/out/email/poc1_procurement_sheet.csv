@@ -1,7 +1,7 @@
 UNITY-6G POC 1 SPLITTER BENCH (TENTATIVE),,,,,,,,,,,,,,
 Part Number,status,Description,Manufacturer,Manufacturer P/N,Amount for PoC 1,Need to order,length,Comment,orgin,Category,Group,Search in Ceragon DB,In-stock,Remark
 ,on hand,"Spider box, 2 N367 nodes x 2 sectors",Siklu,GTS003 (lab label),2,0,,,Ceragon Property,Ceragon,On hand in the lab (no purchase; please confirm),9: GTST,,
-GTST002B,on hand,"Spider box, 1 N367 node x 4 sectors (hub)",Siklu,GTST002B (lab label),1,0,,,Ceragon Property,Ceragon,On hand in the lab (no purchase; please confirm),9: GTST,,the earlier rack sheet calls GTST002B 'Spider N366 DN'; this list says N367: confirm
+GTST002B,on hand,"Spider box, 1 N367 node x 4 sectors (hub)",Siklu,GTST002B (lab label),1,0,,,Ceragon Property,Ceragon,On hand in the lab (no purchase; please confirm),9: GTST,,"found in Ceragon PDM: '1U, RPI, N366 (BU), 4RF, 4 ports, Spider TESTER', rev A16 Active, family Siklu, purchased; this list says N367: confirm which node the boxes need"
 ,on hand,"Spider box, 2 N367 nodes x 2 sectors (assumed)",Siklu,GTST003 (lab label),1,0,,sector layout assumed,Ceragon Property,Ceragon,On hand in the lab (no purchase; please confirm),9: GTST,,
 ,on hand,IP-50CX radio,Ceragon,IP-50CX,8,0,,TBC: frequency band,Ceragon Property,Ceragon,On hand in the lab (no purchase; please confirm),1: IP-50CX,,
 ,on hand,"MARL agent PC (mini PC, 2 x 1G NIC)",,,6,0,,,Lab,IT,On hand in the lab (no purchase; please confirm),no,,
