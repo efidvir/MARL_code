@@ -27,6 +27,12 @@ KNOWN = {
 }
 # candidates to confirm in the database
 CANDIDATE = {
+    "IP-50CX": "Ceragon PDM (searched by exact model): 50-R003L-0 = IP-50CX-E-18w-H-L (18 GHz ETSI, K4L Active); "
+               "50-R018H-0 = IP-50CX-F-18w-H (18 GHz FCC, H29 Active); 50-R010H-0 = IP-50CX-E-23w-H (23 GHz ETSI, J3K "
+               "Active). Choose the band first: the bench RF chain (PEWCA1003 WR-62 12.4-18 GHz; SA18S10W-30, BW-S10W2+, "
+               "CBL-1FT-SMSM+ all DC-18 GHz) carries a band up to 18 GHz only, so 18 GHz (17.7-19.7) and 23 GHz need other "
+               "transitions, pads and cables. Each hop needs a Tx-high and a Tx-low radio (4 + 4). Unit 270 x 230 x 98 mm, "
+               "5.3 kg (datasheet Rev F); PDM's 41 x 36.5 x 17.5, 6 kg is likely the carton",
     "AX-IN-10G-60W-AC-PoE-xx": "candidate VPSU102 'PoE for spider G0566-550-109-10G' (earlier rack sheet): confirm it "
                                "is a 60 W 10G injector",
 }
