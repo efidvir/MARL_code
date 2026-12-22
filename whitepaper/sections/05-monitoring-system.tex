@@ -13,27 +13,30 @@ One boundary governs the whole chapter: the Monitoring System produces evidence,
 \hypertarget{sec:ms-position}{%
 \subsubsection{Position in the loop}\label{sec:ms-position}}
 
-The Monitoring System occupies the first position of the loop and holds two relationships with the rest of the framework. Toward the network it is a consumer of management services, telemetry interfaces and data products, bound to the sources its descriptor declares. Toward the agent it is a producer of observations, delivered over the local runtime binding where the capabilities are co-located, or through the Data Continuum where they are not. The management bus carries control, and observations travel on the data plane.
+The Monitoring System occupies the first position of the loop and holds two relationships with the rest of the framework. Toward the network it is a consumer of management services, telemetry interfaces and data products, bound to the sources its descriptor declares. Toward the agent it is a producer of observations, delivered over the local runtime binding where the capabilities are co-located, or through the Data Continuum where they are not. The management bus carries control, and observations travel on the Data Continuum.
 
-The Monitoring System also serves the Actuator. Where the verification method of an action type reads the network back after an action has been applied, that read is performed through the Monitoring System of the same agent, against the same scope and under the same quality rules as any other observation. Verification evidence is therefore of the same kind and the same provenance as the evidence on which the decision was taken.
+The Monitoring System also serves the Actuator. Where the verification method of an action type reads the network back after an action has been applied, that read is performed through the Monitoring System of the same agent, against the same scope and under the same quality rules as any other observation, and what it reads is the device's own current state at the moment of the read. Verification evidence is therefore of the same kind and the same provenance as the evidence on which the decision was taken.
+
+The Monitoring System serves the Decision Engine of its agent as well. The Decision Engine reads the current state of its targets --- their metrics, and the current value of each control parameter whose catalog entry reads it back by observation --- through the Monitoring System of its own agent, by a read like the verification read. The Monitoring System answers at once with the latest reading it holds of each target and keeps the read unpublished, because what the Decision Engine decides on reaches the Data Continuum as the rationale of its intent and its events. A target of which it holds no reading is answered as unknown, and the checks of the Decision Engine that need the state of that target fail closed (Section~\ref{sec:de-state}).
 
 \hypertarget{sec:ms-travel}{%
 \subsubsection{How evidence reaches the agent}\label{sec:ms-travel}}
 
-Each domain keeps a live store of its own latest state, a context broker, which runs beside its DMO and is operated by the domain. Sources write into the broker, consumers query it or subscribe to its changes, and the domain decides who may read what. Linked together, the brokers of the domains form the Data Continuum (Figure~\ref{fig:mstravel}): a query is answered where the data lives, a subscriber receives each change as it occurs, and evidence published once can be read wherever it is authorized, while the fastest loops keep their Monitoring System beside its sources and close locally. The descriptor names no address or topic. It declares the scope, the metrics, the windows and the sources; admission checks the declaration against the type catalog; and the DMO creates the subscription, read-only and limited to the granted scope, choosing a channel that meets the declaration.
+Each domain keeps a live store of its own latest state, a context broker, which runs beside its DMO and is operated by the domain. Sources and controllers write the domain's live state into the broker, consumers query it or subscribe to its changes, and the domain decides who may read what. Linked together, the brokers of the domains form the Data Continuum (Figure~\ref{fig:mstravel}): a query is answered where the data lives, a subscriber receives each change as it occurs, and evidence published once can be read wherever it is authorized, while the fastest loops keep their Monitoring System beside its sources and close locally. The Monitoring System is the only publisher of a domain's observations on the Data Continuum. It reads the live state of the broker as one of its sources, and a controller's telemetry reaches the Data Continuum through a Monitoring System alone, published as observations with their envelopes, so that every consumer receives them with the guarantees of this chapter: scope, coverage, loss, flags and provenance. The descriptor names no address or topic. It declares the scope, the metrics, the windows and the sources; admission checks the declaration against the type catalog; and the DMO creates each subscription through read-only source adapters, limited to the granted scope and meeting the declaration.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/monitoring.pdf}
-\caption{How an agent's Monitoring System obtains its evidence, illustrated for a
-transport domain}
+\caption{The Monitoring System: sources bound under acquisition patterns, quality
+computed by the runtime, and evidence published with its envelope on the
+local binding and the Data Continuum}
 \label{fig:mstravel}
 \end{figure}
 
 \hypertarget{sec:ms-scope}{%
 \subsubsection{Observation scope}\label{sec:ms-scope}}
 
-An agent observes the objects named by its observation scope. The scope is declared in the descriptor, resolved at admission against the managed objects the assigned domain exposes, and held by the platform as a versioned view. The Monitoring System runtime enforces it: an observation whose subject lies outside the resolved scope is rejected at the binding boundary, and the rejection is recorded.
+An agent observes the objects named by its observation scope. The scope is declared in the descriptor, resolved at admission against the managed objects the assigned domain exposes, and held by the DMO as a versioned view. The Monitoring System runtime enforces it: an observation whose subject lies outside the resolved scope is rejected at the binding boundary, and the rejection is recorded.
 
 The view of the scope carries a version issued by the DMO of the assigned domain. When the domain's inventory changes --- an object is added, removed or re-parented --- the DMO issues a new version, and observations published against a superseded version are marked as such. The version makes the difference between an object that was not observed and an object that did not exist at the time determinate.
 
@@ -168,7 +171,7 @@ The Monitoring System's behavior under failure is declared in advance, because t
 \begin{itemize}
 \tightlist
 \item
-  \textbf{the response to the loss of a source}: reduced sampling, publication of a gap indicator only, degradation to cached values explicitly marked as cached, or halting publication; where no response is declared, publication of the gap indicator applies;
+  \textbf{the response to the loss of a source}: reduced sampling, publication of a gap indicator only, degradation to cached values explicitly marked as cached, or halting publication, one of which is always declared, since every value of the failure policy comes from its declaration;
 \item
   \textbf{the staleness threshold} beyond which an observation is marked stale;
 \item
@@ -229,6 +232,15 @@ The requirements of this section apply to every agent that declares a Monitoring
 increments, events, states, declared threshold crossings and log
 records. Admission shall reject an observation contract whose schema
 carries model outputs, scores or confidence fields.}
+\reqitem{Sole publisher of observations}{The Monitoring System shall be the only publisher of its domain's
+observations on the Data Continuum: a controller's telemetry shall reach
+the Data Continuum through a Monitoring System alone, and the live state
+that sources and controllers write into the domain's context broker
+shall be read by the Monitoring System as a source.}
+\reqitem{Current state for its own Decision Engine}{Where the Decision Engine of the same agent reads the current state of
+its targets, the Monitoring System shall answer at once with the latest
+reading it holds of each target and shall keep the read unpublished; a
+target without a reading shall be answered as unknown.}
 \end{reqgroup}
 
 \begin{reqgroup}{Measured sources}

@@ -23,16 +23,19 @@ The bus is organized into topics, each with a lifetime of its own (Figure~\ref{f
 
 A topic per service request is created by the IDMO before it dispatches the first instantiation command, and each domain involved in realizing the request subscribes to it on receiving the command for its part of the service. It carries coordination and synchronization among the domains for the life of the service, including its termination, and the IDMO deletes it, with its subscriptions, once every participating domain has confirmed deactivation. It lives as long as the service instance.
 
-A topic per agent instance is opened by the orchestrator that runs the agent --- the owning AI/ML domain for a global agent, the DMO for a local one --- before the first instantiation command, and each participating domain subscribes to it on receiving its delegation or its part of the service tree. It carries the agent's lifecycle and authority events: its instantiation status, the results of its activation, its changes of authority state, such as a suspension or a lowered authority, and its termination. It disappears with its subscriptions when the instance is terminated, and it is distinct from the topic of any service.
+A topic per agent instance is opened by the orchestrator that runs the agent --- the owning AI/ML domain for a global agent, the DMO for a local one --- before the first instantiation command, and each participating domain subscribes to it on receiving its delegation or its part of the service tree. It carries the agent's lifecycle and authority events --- its instantiation status, the results of its activation, its changes of authority state, such as a suspension or a lowered authority, and its termination --- and the reports of its assurance (Section~\ref{sec:lc-assurance}). It disappears with its subscriptions when the instance is terminated, and it is distinct from the topic of any service. An instantiation that ends without an instance closes the agent's topic together with everything else opened for it, so its diagnosis goes back on the domain's own pair of topics.
+
+The framework uses the bus as the architecture structures it: its lifecycle, activation and assurance messages travel inside the architecture's own message structure, as message types of the framework beside those of the IDMO, on the topics described here, and its additions to the bus are these message types and the topic per agent instance.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/topics.pdf}
-\caption{Topics and bindings, each living as long as what it serves}
+\caption{Topics and bindings, each living as long as what it serves, and the four
+kinds of binding the DMO selects from}
 \label{fig:ictopics}
 \end{figure}
 
-The hierarchy matters to agents because it determines what an agent can be addressed by. An agent is reachable over the bindings of its own loops and on the topic of its own instance, and beyond these it is not addressable across the system. A framework in which any agent could message any other would have no containment at the layer of communication, whatever its declarations of action spaces said.
+The hierarchy matters to agents because it determines what an agent can be addressed by. An agent is addressable over the bindings of its own loops and on the topic of its own instance, which keeps containment at the layer of communication: the declarations of action spaces hold because no other route reaches the agent.
 
 \hypertarget{sec:ic-platformtopics}{%
 \subsubsection{Topics and bindings are opened and closed for the agent}\label{sec:ic-platformtopics}}
@@ -40,6 +43,8 @@ The hierarchy matters to agents because it determines what an agent can be addre
 Agents open no topics or bindings themselves. The DMO, or the owning AI/ML domain for a global agent, opens and closes every one through its service adapter, and the IDMO does the same for the topic of a service. An agent declares the flows its capabilities require, and the DMO binds those flows at activation and releases them at deactivation. An agent that opened a connection of its own would outlive its own containment, because the connection would survive a lifecycle action taken against the agent.
 
 The mechanism is a record. Each topic and binding opened for an agent is entered in the agent's resolved configuration in the registry as it is opened. At termination the DMO closes each one and checks its entry off, so that the record ends empty, and the agent's generation is retired, so that a late message addressed to it is refused. Clean-up is therefore a duty of the platform, independent of the agents' hygiene, which prevents the leakage of resources that accumulates when teardown depends on well-behaved participants.
+
+A binding may be realized more than once within a generation. The DMO records each realization of a flow's binding under a version above every earlier one of the instance, and each runtime follows the set of bindings realized for its capability --- the kind of each binding, its endpoint or stream, and the identity of its peer --- opening, re-opening and closing its end of each binding as the set changes. A binding realized again for the same flow therefore reaches the runtime under a new version of its realization, within the same generation; the generation increases when what a flow is bound to changes (Section~\ref{sec:definitions}). Each binding is probed from its calling end with an authenticated message naming the version of its realization, and a runtime is ready, and emits, only while every binding its configuration names is realized and open (Section~\ref{sec:running}).
 
 \hypertarget{sec:ic-unreachable}{%
 \subsubsection{Unreachability and deregistration}\label{sec:ic-unreachable}}
@@ -54,19 +59,19 @@ What the platform does is report. The domain is reported as unreachable, a globa
 
 Each agent declares the operational timeout within which it expects its own exchanges to complete, set against the operations it performs, so that an agent whose work legitimately takes long windows declares long ones. An agent that passes its declared timeout without obtaining what it needs is declared unhealthy by the DMO, on the platform's evidence of the exchanges that did not complete, as the activation gate relies on platform evidence (Chapter~\ref{sec:lc}); an agent that can recover its own services does so without any action of the platform.
 
-The platform's recovery window is therefore the outer clock, set wider than the agents' declared timeouts because it already accounts for them. It governs the cases an agent cannot resolve: the agent's own resolution has failed, or the agent is unreachable and cannot report at all. Uncertainty is always resolved. The window ends in one of two outcomes: the domain returns and its agents are re-confirmed, or the window expires and deregistration proceeds. The window is longer than the heartbeat tolerance. When it expires, the topics of the domain's agents are torn down and their generations retired, so that a late message is refused; the deregistration of the domain itself belongs to the architecture. The two parameters are values of the deployment: the tolerance states how long silence is treated as transient, and the window how long the platform holds a place for a domain that may return.
+The platform's recovery window is therefore the outer clock, set wider than the agents' declared timeouts because it already accounts for them. It governs the cases an agent cannot resolve: the agent's own resolution has failed, or the agent is unreachable and cannot report at all. Uncertainty is always resolved. The window ends in one of two outcomes: the domain returns and its agents are re-confirmed, or the window expires and deregistration proceeds. The window is longer than the heartbeat tolerance. When it expires, the topics of the domain's agents are torn down and their generations retired, so that a late message is refused; the deregistration of the domain itself belongs to the architecture. The two parameters are values of the deployment: the tolerance states how long silence is treated as transient, and the window how long the IDMO holds a place for a domain that may return.
 
 \hypertarget{sec:ic-return}{%
 \paragraph{Return}\label{sec:ic-return}}
 
-When heartbeats return within the recovery window, the platform re-confirms the agents of the domain. It checks the generation and the digest of the descriptor of each agent against the registry, and where both are unchanged the agents resume under the authority they already held.
+When heartbeats return within the recovery window, the DMO re-confirms the agents of the domain. It checks the generation and the digest of the descriptor of each agent against the registry, and where both are unchanged the agents resume under the authority they already held.
 
 A full run of the activation gate is required in three cases: the generation has changed, the digest of the descriptor differs from the one registered, or the agent missed evaluation cycles while unreachable such that its conformance is no longer established. Each of these is a change in what the agent is or in what is known about it, which is what the gate exists to assess. In their absence, a new gate would cost the service an outage and establish nothing new: the purpose of the gate is to prove that conditions hold before authority is granted, and where authority was retained and no condition changed, there is nothing to prove again.
 
 \hypertarget{sec:ic-data}{%
-\subsection{The data plane}\label{sec:ic-data}}
+\subsection{The Data Continuum}\label{sec:ic-data}}
 
-Data travels the Data Continuum: the measurements published by a Monitoring System and the observations an Analytics Engine consumes, the read-back evidence an Actuator relies on, the outcomes of actuation that the DMO and assurance consume as data, and the data products one agent offers another, such as a forecast. They are distributed by the substrate the platform provides for that purpose.
+Data travels the Data Continuum: the measurements published by a Monitoring System and the observations an Analytics Engine consumes, the read-back evidence an Actuator relies on, the outcomes of actuation that the DMO and assurance consume as data, and the data products one agent offers another, such as a forecast. They are distributed by the Data Continuum of the architecture, whose streams carry them, and the framework adds to it only the agents' subscriptions, which the DMO makes for them, and the agents' data products. The Monitoring System is the only publisher of a domain's observations on the Data Continuum, so that every consumer receives them with the guarantees of their envelope; the domain's sources and controllers write its live state into the domain's context broker, which the Monitoring System reads as a source (Section~\ref{sec:ms-travel}).
 
 The framework defines that substrate by its properties. The unification of monitoring across domains is expected to define a broader capability for managing monitoring across the Data Continuum and other sources, and a chapter that fixed a product would either constrain that capability or be overtaken by it. What the framework does fix are the properties every data path satisfies: measurements carry the observation envelope of Chapter~\ref{sec:ms} unchanged, ordering is preserved within each metric and object, and delivery latency is observable, so that freshness is measured as well as declared.
 
@@ -115,6 +120,8 @@ A declared delivery guarantee is a property the platform enforces. Three guarant
 
 The agent picks one guarantee for each flow in its declaration, and the platform enforces it.
 
+On a local runtime binding and on a direct binding, delivery takes two forms. A flow of observations, insight or feedback is a stream to which the consumer subscribes, resumed after the last message the consumer processed where the flow is delivered at least once, and from the moment of subscription otherwise. An intent is a call answered by a receipt --- accepted; duplicate, where its identity is already taken; or refused, naming the check that failed --- and the Decision Engine's runtime sends it again with its identity until it is answered, and reports a binding fault where its validity ends first. The receiving end takes each identity once and reports each loss of a stream once.
+
 The interaction between delivery semantics and the actuation outcomes of Chapter~\ref{sec:act} deserves to be stated plainly, because it is where a property of messaging becomes a property of safety. A control flow with at-least-once delivery may deliver an instantiation or an intent twice; the declared idempotency of the receiving capability is what makes that safe, and an action type that is not idempotent, reached by such a flow, is a declaration error that admission rejects.
 
 Where a flow's binding fails, the capability's declared failure behavior applies as described in the chapter for its role, and the platform raises a flow fault against the binding, distinct from any fault of the agent's logic. The distinction matters for evaluation: an agent starved of input by a broken binding is behaving as declared, and conflating the two would penalize participants for infrastructure they do not control.
@@ -124,7 +131,7 @@ Where a flow's binding fails, the capability's declared failure behavior applies
 
 Every flow declares the schema of its payload and its version, and the platform checks compatibility at activation, before any traffic flows. A change that adds an optional field, widens a range or adds a value a consumer may ignore is compatible, and existing bindings survive it. A change that removes a field, narrows a range, changes a unit or changes the meaning of an existing value is incompatible: it requires a new version of the schema and a rebinding of every affected flow.
 
-A consumer bound to an incompatible version of its producer keeps the agent at the activation gate, and the refusal is reported to the requester of the instantiation as a diagnosis naming the flow, the two versions of the schema and the specific incompatibility between them. A refusal that explained nothing would be of no use to the contributor holding the descriptor, who is the only party able to correct it. The alternative, in which the platform binds and the mismatch surfaces at runtime as malformed payloads, produces failures attributed to the wrong component, which is how a problem of versioning becomes a week of misdirected debugging.
+A consumer bound to an incompatible version of its producer keeps the agent at the activation gate, and the refusal is reported to the requester of the instantiation as a diagnosis naming the flow, the two versions of the schema and the specific incompatibility between them. A refusal that explained nothing would be of no use to the contributor holding the descriptor, who is the only party able to correct it. The alternative, in which the DMO binds and the mismatch surfaces at runtime as malformed payloads, produces failures attributed to the wrong component, which is how a problem of versioning becomes a week of misdirected debugging.
 
 \hypertarget{sec:ic-reqs}{%
 \subsection{Requirements}\label{sec:ic-reqs}}
@@ -166,12 +173,26 @@ feedback shall be exchanged only through the platform's routes.}
 \end{reqgroup}
 
 \begin{reqgroup}{Topics and bindings}
+\reqitem{The bus as the architecture structures it}{The framework's messages shall travel inside the architecture's own
+message structure and on its topics, as message types of the framework
+beside those of the IDMO, and the framework's additions to the bus shall
+be these message types and one topic per agent instance. An
+instantiation that ends without an instance shall be answered on the
+domain's own pair of topics.}
 \reqitem{Topics and bindings opened and closed for the agent}{The topics and bindings of an agent shall be opened and closed by the
 DMO, or by the owning AI/ML domain for a global agent, and the topic of
 a service by the IDMO, through their service adapters; each shall be
 recorded in the agent's resolved configuration and closed when the
 lifecycle of what it serves ends, and the agent's generation shall be
 retired at termination.}
+\reqitem{Bindings versioned within a generation}{Each realization of a flow's binding shall be recorded under a version
+above every earlier one of the instance, and each runtime shall follow
+the bindings realized for its capability, so that a binding realized
+again for the same flow reaches the runtime under its new version within
+the same generation. Each binding shall be probed from its calling end
+with an authenticated message naming the version of its realization, and
+a runtime shall be ready only while every binding its configuration
+names is realized and open.}
 \end{reqgroup}
 
 \begin{reqgroup}{External interfaces}
@@ -188,7 +209,13 @@ sources, and shall drop anything undeclared as a conformance fault.}
 \reqitem{Delivery guarantees enforced and constrained}{The platform shall enforce the declared delivery guarantee; exactly-once
 delivery shall be reserved for messaging other than observation flows,
 and a declaration in which an action type that is not idempotent is
-reached by an at-least-once flow shall be rejected at admission.}
+reached by an at-least-once flow shall be rejected at admission. On a
+local runtime or direct binding, a stream delivered at least once shall
+resume after the last message its consumer processed, and an intent
+shall be answered by a receipt and sent again with its identity until it
+is answered, a binding fault being reported where its validity ends
+first; the receiving end shall take each identity once and report each
+loss of a stream once.}
 \reqitem{Schema compatibility checked at activation}{The platform shall check the compatibility of payload schemas at
 activation; a consumer bound to an incompatible version of its producer
 shall keep the agent at the activation gate, and the refusal shall name

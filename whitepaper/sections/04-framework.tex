@@ -71,7 +71,7 @@ The following terms carry the meaning given here throughout this document. Three
 \item
   \textbf{Effective latency class} --- the latency class assigned at admission from the computed effective loop latency (Section~\ref{sec:assign}).
 \item
-  \textbf{Generation} --- a number identifying one deployment of an agent instance, assigned by the DMO for a local agent and by the IDMO for a global agent, on the request of its owning AI/ML domain before the new deployment goes live. It increases with every placement, restart, migration, model update and change of binding, and with the migration or termination of the underlying domain service.
+  \textbf{Generation} --- a number identifying one deployment of an agent instance, assigned by the DMO for a local agent and by the IDMO for a global agent, on the request of its owning AI/ML domain before the new deployment goes live. It increases with every placement, restart, migration, model update and change of what a flow is bound to, and with the migration or termination of the underlying domain service. A binding realized again for the same flow carries a new version of its realization and leaves the generation unchanged.
 \item
   \textbf{Insight} --- the semantic object produced by the Analytics Engine.
 \item
@@ -111,7 +111,7 @@ The following terms carry the meaning given here throughout this document. Three
 \hypertarget{sec:identity}{%
 \subsubsection{Identity, generations and isolation}\label{sec:identity}}
 
-Every party to the framework refers to agents through a small set of identities. A descriptor has a stable identity across its versions, and each version is immutable once admitted. An agent instance has its own identity for its whole life, and a global agent has an identity that is also carried in the provenance of every message of the local agents that realize its delegations, together with the identity of the delegation. Each deployment of an instance carries a generation that only increases, each value used once, and every message carries the generation of the instance that produced it.
+Every party to the framework refers to agents through a small set of identities. A descriptor has a stable identity across its versions, and each version is immutable once admitted. An agent instance has its own identity for its whole life, and a global agent has an identity that is also carried in the provenance of every message of the local agents that realize its delegations, together with the identity of the delegation. Each deployment of an instance carries a generation that only increases, each value used once, and every message carries the generation of the instance that produced it. Each capability runtime of an instance carries an identity of its own, by which it is authenticated on every binding beyond the local runtime: the DMO creates it when it realizes the instance and removes it at termination, so that an identity lives exactly as long as what it names. The identity belongs to the runtime, which performs every exchange of its capability (Section~\ref{sec:runtime}).
 
 The identity of the descriptor, the domain to which the instance is assigned and the identity of the instance together form the unit of isolation. Two agent instances that differ in any of the three share no policy state, model state, decision history, action correlation, evaluation window or lifecycle, even where they execute on the same infrastructure.
 
@@ -165,14 +165,16 @@ The \textbf{Actuator} translates intent into commands of the authoritative contr
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/anatomy.pdf}
-\caption{Anatomy of an agent instance}
+\caption{Anatomy of an agent instance: four capabilities, each with its
+contributed logic inside a platform runtime, joined in one order by the
+loop's bindings}
 \label{fig:anatomy}
 \end{figure}
 
 \hypertarget{sec:flows}{%
 \subsubsection{Logical flows and semantic objects}\label{sec:flows}}
 
-Four logical flows connect the capabilities: observation from the Monitoring System to the Analytics Engine, insight from the Analytics Engine to the Decision Engine, intent from the Decision Engine to the Actuator, and outcome from the Actuator to the Decision Engine, and onto the Data Continuum for the DMO. Where an agent has no Analytics Engine, observations flow from the Monitoring System to the Decision Engine. A logical flow is the semantic obligation between two capabilities and is the same in every deployment. The binding that realizes it --- an in-process call, a direct binding between instances, a governed stream of the Data Continuum or a controller interface --- is selected for each edge at realization (Chapter~\ref{sec:ic}), and it leaves the content of the flow, its validation and its audit unchanged.
+Four logical flows connect the capabilities: observation from the Monitoring System to the Analytics Engine, insight from the Analytics Engine to the Decision Engine, intent from the Decision Engine to the Actuator, and outcome from the Actuator to the Decision Engine, and onto the Data Continuum for the DMO. Where an agent has no Analytics Engine, observations flow from the Monitoring System to the Decision Engine. A logical flow is the semantic obligation between two capabilities and is the same in every deployment. The binding that realizes it --- an in-process call, a direct binding between instances, a governed stream of the Data Continuum or a controller interface --- is selected for each edge at realization (Chapter~\ref{sec:ic}), and it leaves the content of the flow, its validation and its audit unchanged. A semantic object crosses every binding exactly as its producer wrote it, so that a digest taken of it where it is produced, such as the one a conflict-resolution token binds (Section~\ref{sec:cg-token}), holds wherever it is consumed.
 
 Each flow carries one semantic object, part of which is supplied by the contributed logic and part computed by the capability runtime. A field computed by the platform is accepted only from the platform, and an object carrying content prohibited for its type is rejected at the binding boundary.
 
@@ -188,7 +190,7 @@ Each flow carries one semantic object, part of which is supplied by the contribu
   An \textbf{outcome} states which of the four results an actuation reached, whether it is provisional or final, the configuration applied where it is known, the read-back evidence, the timing, a reason code and the correlation with the intent. Every field of an outcome is computed by the platform.
 \end{itemize}
 
-Every message on every binding also carries the message envelope, made of five structures: the time of the event at its source and the time of ingest; the scope, as the domain and the values of the scope tags, pseudonymized across trust boundaries; the provenance, as the producing descriptor and its version, the instance and, where the message realizes a delegation, the global agent and the delegation; the control information, as the message identity, validity window, priority, required acknowledgements, rollback handle and correlation; and the generation of the producing instance. The runtime populates every structure, from the source, the granted scope and the registry. A message that lacks a mandatory structure is rejected at the binding boundary.
+Every message on every binding also carries the message envelope, made of five structures: the time of the event at its source and the time of ingest; the scope, as the domain and the values of the scope tags, pseudonymized across trust boundaries; the provenance, as the producing descriptor and its version, the instance and, where the message realizes a delegation, the global agent and the delegation; the control information, as the message identity, validity window, priority, required acknowledgements, rollback handle, correlation and the trace context of the cycle; and the generation of the producing instance. The runtime populates every structure, from the source, the granted scope and the registry. The Monitoring System's publication of an observation opens the trace context, each later stage continues the context of the message it consumed and the outcome closes it, so that one decision cycle is one trace from end to end. A message that lacks a mandatory structure is rejected at the binding boundary. Because the platform fills the envelope, the party whose conformance is assessed leaves the assessment to the platform, for every capability alike.
 
 Beyond the four flows, an agent takes part in control exchanges that are not flows between its own capabilities: submission, verdict and notification between the Decision Engine and the conflict fabric (Chapter~\ref{sec:cg}); lifecycle, health and conformance events between each capability runtime and the DMO (Chapter~\ref{sec:lc}); and, for a global agent, the delegation requests its Actuator sends to the IDMO, which issues the resulting delegations to the DMOs (Chapter~\ref{sec:ic}).
 
@@ -343,7 +345,8 @@ An objective spanning several domains is served either by independent local agen
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/scopes.pdf}
-\caption{Local, global and hybrid agents}
+\caption{Local, global and hybrid agents: one domain under its DMO; the
+inter-domain level through delegations; one logical agent across both}
 \label{fig:scopes}
 \end{figure}
 
@@ -410,7 +413,7 @@ Contributed logic declares its technique class for each capability. The techniqu
 \item
   \textbf{Reinforcement learning} is admissible in the Analytics Engine as a predictor, under the conditions of that capability, and in the Decision Engine, where exploration takes place only through ordinary intents, subject to every bound, and changes of weights follow the rules on adaptation below.
 \item
-  \textbf{Generative techniques}, based on language models and including tool use and multi-step planning, are admissible in the Monitoring System as an interface for queries and observability, with every output traceable to collected data and kept apart from measured values; in the Analytics Engine with declared uncertainty and validity conditions that machines can evaluate; and in the Decision Engine with output confined to the registered action space, entry at the advisory state and declared read-only tools.
+  \textbf{Generative techniques}, based on language models and including tool use and multi-step planning, are admissible in the Monitoring System as an interface for queries and observability, with every output traceable to collected data and kept apart from measured values; in the Analytics Engine with declared uncertainty, validity conditions that machines can evaluate and declared read-only tools; and in the Decision Engine with output confined to the registered action space, entry at the advisory state and declared read-only tools.
 \item
   \textbf{Digital-twin evaluation} is admissible in the Analytics Engine, with its insights labeled as simulated, and in the Decision Engine as evaluation within the decision; a twin's validation confers no authority. Simulated values are kept out of the Monitoring System, where every value is a measurement.
 \end{itemize}
@@ -424,7 +427,7 @@ Adaptation during operation is declared in the model hooks (Section~\ref{sec:mod
 
 The capabilities realized for an agent are those its descriptor declares, and the composition class they form sets the first of its authority ceilings; a service request leaves them as declared. A domain in which no agent is instantiated runs without one, so an end-to-end service may span agent-managed and conventionally managed domains (Section~\ref{sec:coexist}).
 
-The authority ceiling of an instance is the lowest of four ceilings: that of its composition class; that permitted by the authority mode its descriptor declares; that set by the interpretability of its decision logic; and, for an agent of extension conformance until its promotion, advisory. Ceilings are ordered, from lowest to highest, monitoring only, advisory, closed loop with reduced authority and closed loop with full authority. The authority mode \emph{automatic execution} permits the closed loop with full authority, \emph{guarded automatic execution} permits the closed loop with reduced authority, and \emph{human approval required} and \emph{advisory} permit the advisory state. Only closed-loop agents declare an authority mode. An instance whose descriptor does not declare its decision logic interpretable, in the sense of Chapter~\ref{sec:de}, has the closed loop with reduced authority as its ceiling: authority over the network comes together with an account of why each individual decision was taken.
+The authority ceiling of an instance is the lowest of five ceilings: that of its composition class; that permitted by the authority mode its descriptor declares; that set by the interpretability of its decision logic; for an agent of extension conformance until its promotion, advisory; and, where the trust evaluation at admission sets the highest authority state it allows the agent, that trust limit. A trust limit below monitoring only refuses the agent, because even the lowest ceiling lies above it. Ceilings are ordered, from lowest to highest, monitoring only, advisory, closed loop with reduced authority and closed loop with full authority. The authority mode \emph{automatic execution} permits the closed loop with full authority, \emph{guarded automatic execution} permits the closed loop with reduced authority, and \emph{human approval required} and \emph{advisory} permit the advisory state. Only closed-loop agents declare an authority mode. An instance whose descriptor does not declare its decision logic interpretable, in the sense of Chapter~\ref{sec:de}, has the closed loop with reduced authority as its ceiling: authority over the network comes together with an account of why each individual decision was taken.
 
 Two of these modes carry a meaning wider than their names suggest, and the framework fixes that meaning here. The mode \emph{advisory} constrains the agent and leaves its recipient free: the agent does not actuate, and what it emits is a recommendation. The party that consumes the recommendation and decides whether anything follows from it lies outside the agent and outside the descriptor --- a human approver registered for the domain, another agent, a supervising service, or a tool through which an operator acts. That consumption may be iterative: recommendations arrive over successive cycles, and the consumer may act on none of them, on one, or on a sequence. The descriptor therefore declares neither the identity nor the class of the consumer, and the framework places no requirement on it beyond those on the contract through which recommendations are published (Section~\ref{sec:interfaces}).
 
@@ -437,15 +440,15 @@ An agent instance occupies exactly one of seven authority states at any time (Fi
 \item
   \textbf{Admitted but not active} --- admission has passed and the activation gate is not yet satisfied. No decision is emitted, and actuation is limited to the dry run of the gate.
 \item
-  \textbf{Monitoring only} --- the Decision Engine is not invoked and actuation is inhibited. The state is entered where the ceiling is monitoring only, where the gate's outcome is observation only, or by demotion.
+  \textbf{Monitoring only} --- the Decision Engine is not invoked and actuation is inhibited. The state is entered where the ceiling is monitoring only, where the gate's outcome is observation only, or by demotion on a declared threshold.
 \item
-  \textbf{Advisory} --- intents are published as recommendations; an approved recommendation proceeds as an intent carrying the reference of the approval, and is actuated after mediation. The state is entered by extension agents, where the ceiling is advisory, where the gate's outcome is advisory, or by demotion.
+  \textbf{Advisory} --- intents are published as recommendations; an approved recommendation proceeds as an intent carrying the reference of the approval, and is actuated after mediation. The state is entered by extension agents, where the ceiling is advisory, where the gate's outcome is advisory, or by demotion, on a declared threshold or through evaluation.
 \item
-  \textbf{Closed loop with reduced authority} --- intents within a narrowed control scope, tightened bounds and a lower priority band, with actuation active. The state is entered where the gate's outcome is restricted, or by demotion through evaluation.
+  \textbf{Closed loop with reduced authority} --- intents within a narrowed control scope, tightened bounds and a lower priority band, with actuation active. The state is entered where the gate's outcome is restricted, or by demotion, on a declared threshold or through evaluation.
 \item
   \textbf{Closed loop with full authority} --- intents within the full granted authority, with actuation active, once the gate has passed at full authority.
 \item
-  \textbf{Suspended} --- decision emission is withdrawn and actuation is inhibited, except to complete the verification and permitted rollback of transactions already in flight. The state is entered on a binding fault, on a migration or termination initiated by orchestration, on an operator's intervention, or on loss of the connection to mediation.
+  \textbf{Suspended} --- decision emission is withdrawn and actuation is inhibited, except to complete the verification and permitted rollback of transactions already in flight. The state is entered on a migration or termination initiated by orchestration, on an operator's intervention, on a demotion threshold declared to lower to it, or on a binding fault other than the loss of mediation, which leaves the state as it is.
 \item
   \textbf{Terminated} --- the end state, in which the generation is retired.
 \end{itemize}
@@ -453,12 +456,15 @@ An agent instance occupies exactly one of seven authority states at any time (Fi
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/states.pdf}
-\caption{The seven authority states: up through the gate and review, down
-automatically}
+\caption{The seven authority states: authority rises through the activation gate
+and evaluation, falls at once beside the loop on declared thresholds,
+and falls one state per window, down to advisory, on divergence}
 \label{fig:states}
 \end{figure}
 
-The state is held in the registry --- in its authority records in the AI/ML domain, and in the enforced copy held by the DMO for local agents and by the owning AI/ML domain for global agents --- and the capability runtimes consult the enforced copy in every cycle. Promotion requires the activation gate and is decided in the AI/ML domain. Demotion is automatic on the thresholds declared for it, takes effect at once in the enforced copy, is then reported to the authority records and requires no human step. Every transition is a lifecycle event and is reported in assurance; the transitions are specified in Chapter~\ref{sec:lc}.
+The state is held in the registry --- in its authority records in the AI/ML domain, and in the enforced copy held by the DMO for local agents and by the owning AI/ML domain for global agents --- and the capability runtimes consult the enforced copy in every cycle. Promotion requires the activation gate and is decided in the AI/ML domain. Demotion is automatic on the thresholds the grant declares for it, takes effect at once in the enforced copy, is then reported to the authority records and requires no human step. Demotion on divergence from an objective is decided in the admitting AI/ML domain by evaluation: an objective not met over evaluation's whole window lowers authority one state, from full to reduced and from reduced to advisory, the lowest a divergence reaches, through a signed authority record that the enforced copy applies (Section~\ref{sec:lc-evaluation}). Every transition is a lifecycle event and is reported in assurance; the transitions are specified in Chapter~\ref{sec:lc}.
+
+The loss of mediation, of the state store or of the enforced copy is a fault of what the agent depends on, and it leaves the authority state as it is. The capability runtime concerned stops its decisions at once, failing closed (Section~\ref{sec:runtime}), and reports the cause, the loss of mediation also as a binding fault; decisions resume when the dependency returns, with nothing to restore.
 
 In the advisory state a recommendation becomes an intent only when an approver registered for the domain approves it. Where the descriptor declares the authority mode advisory, the recommendation leaves the platform through its published contract, and any action that follows is taken outside the agent's authority. An approved intent is mediated, bounded and executed exactly as any other intent, and carries the reference of the approval in its rationale. Whatever the state, an action type declared unverifiable executes only under the restrictions of Section~\ref{sec:actionspace}.
 
@@ -475,7 +481,8 @@ Each document is owned by a different party --- the contributor, the catalog and
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/chain.pdf}
-\caption{The descriptor chain at the global and local levels}
+\caption{The descriptor chain: each document narrows the one before it, at the
+global and the local level}
 \label{fig:chain}
 \end{figure}
 
@@ -490,6 +497,10 @@ A third document, the \emph{delegation}, is distinct from an agent descriptor. I
 \subsubsection{Structure of the descriptor}\label{sec:structure}}
 
 An agent descriptor is organized in parts, each answering one question about the agent, and the composition class that the platform derives from the tuple decides which parts apply. Every descriptor states the version of the descriptor structure it follows and whether it is a local or a global agent descriptor, and carries its identity, its tuple, its scope, the functions of its capabilities, its interfaces, its operations, its physical deployment, its failure policy, its ownership and integrity, and its service tree. Closed-loop and open-loop agents also declare objectives; closed-loop and open-loop agents and actuation services declare an action space; closed-loop agents declare their policies; agents that use models declare model hooks; and any descriptor may carry extension fields. The parts are described in turn below.
+
+Every value that a document of the platform requires is supplied by the party that writes the document. A field the descriptor structure requires is present, as an empty list or map where nothing applies, and the same holds for every document the platform exchanges or keeps --- semantic objects and their envelopes, configurations, events and requests. A document that lacks a required value is refused, with every problem named to the party that supplied it, so that every value in force has a party that answers for it.
+
+Conditions follow one fixed structure throughout the descriptor, from the validity conditions of a model to the constraints a Decision Engine holds itself to: a comparison of one declared operand, or a group that combines conditions as all, any or the negation of one, nested to a bounded depth. They are evaluated in three-valued logic. A missing value, or values that cannot be ordered, make a comparison unknown; groups combine unknown results by the rules of that logic; and every caller acts only on a condition that holds, so that a validity condition whose values are missing places the input outside the model's validity, and a constraint whose values are missing forbids the decision. A result decided while values were missing stays the same when they arrive.
 
 \hypertarget{sec:identitypart}{%
 \subsubsection{Identity}\label{sec:identitypart}}
@@ -508,7 +519,7 @@ A delegation thus pins the provider's interface profile and a range of accepted 
 
 Objectives are declared as templates over objective KPIs of the catalog, each with its unit and measurement methodology. Each objective names its KPI and its direction --- minimize, maximize, hold below, hold above or hold within --- and its target, either bound by the request when the descriptor is issued for instantiation or fixed in the descriptor. It declares the window over which its status is evaluated for assurance and the margin within which the status counts as at risk, and it may carry a rank among the agent's own objectives, which the agent's Decision Engine uses and which has no effect on arbitration. Targets bound by the request are supplied once, when the descriptor is issued for instantiation, and are fixed for the life of the instance; a change of target values is made by a new agent (Section~\ref{sec:servicetree}). At admission the platform registers the KPIs of the agent's objectives with the conflict fabric as the KPI side of the agent's registration (Chapter~\ref{sec:cg}).
 
-Objective status is evaluated over the evaluation window. For an objective that holds a KPI below a target \emph{T} with an at-risk margin \emph{m}, the status is \emph{met} while the KPI stays at or below \emph{T}(1 − \emph{m}), \emph{at risk} while it lies above \emph{T}(1 − \emph{m}) and at most \emph{T}, and \emph{not met} above \emph{T}. An objective that holds a KPI above a target is evaluated symmetrically, and one that holds it within a range applies both conditions to its two targets. An objective to minimize or maximize a KPI with a target is evaluated as holding it below or above that target; without a target it has no status and serves only the agent's own Decision Engine.
+Objective status is evaluated over the evaluation window, from the samples of the objective's KPI that its catalog entry defines, and the worst sample among the objects of the agent's scope decides. For an objective that holds a KPI below a target \emph{T} with an at-risk margin \emph{m}, the status is \emph{met} while the KPI stays at or below \emph{T}(1 − \emph{m}), \emph{at risk} while it lies above \emph{T}(1 − \emph{m}) and at most \emph{T}, and \emph{not met} above \emph{T}. An objective that holds a KPI above a target is evaluated symmetrically, and one that holds it within a range applies both conditions to its two targets. An objective to minimize or maximize a KPI with a target is evaluated as holding it below or above that target; without a target it has no status and serves only the agent's own Decision Engine. An objective is \emph{unknown} where no sample falls within its window, where the catalog entry of its KPI defines no samples, or where its target, bound at instantiation, has yet to reach evaluation. An objective at risk or unknown leaves the agent's authority as it is; a status of not met lowers it as Section~\ref{sec:lc-evaluation} describes.
 
 \hypertarget{sec:scope}{%
 \subsubsection{Scope}\label{sec:scope}}
@@ -554,7 +565,7 @@ For each capability performed in full or in part, the descriptor declares how it
 \item
   The \textbf{Monitoring System} declares its observation contract, whose schema carries measurements only; its metrics, each with its catalog entry, its kind, its unit, its sampling and its aggregation over the window; its sources, in order of precedence, each with its kind --- such as the key performance measurements of the radio access network, controller telemetry, network management protocols, monitoring stacks or context brokers --- and its acquisition pattern; its trigger, periodic, on events, on a schedule or on request through an exposed contract; and the quality signals it produces, among them loss and delivery latency.
 \item
-  The \textbf{Analytics Engine} declares the insight types it produces, each with its schema; the observations or data products it consumes and the feature set it requires; its serving mode, streaming through an endpoint or batch as a job; where a model is used, its validity conditions and its models; any fallback heuristic, used only where its failure policy selects it; and its trigger.
+  The \textbf{Analytics Engine} declares the insight types it produces, each with its schema; the observations or data products it consumes and the feature set it requires; its serving mode, streaming through an endpoint or batch as a job; where a model is used, its validity conditions and its models; any fallback heuristic, used only where its failure policy selects it; for a generative technique, the read-only tools it may call; and its trigger.
 \item
   The \textbf{Decision Engine} declares the insight types it consumes, or the metrics it observes where it has no Analytics Engine; the input coverage below which its degraded-evidence behavior applies and the confidence below which its low-confidence behavior applies; whether its logic is interpretable; the reason codes it may use in a rationale; the constraints it holds itself to; the longest validity an intent may carry; for a generative technique, the read-only tools it may call; its models; and its triggers, which include outcomes, the expiry of verdicts and notifications of the conflict fabric.
 \item
@@ -615,7 +626,7 @@ The failure policy declares, for every capability that is present, the behavior 
 \item
   For the \textbf{Monitoring System}: the response to loss of a source --- reduced sampling, publication of a gap indicator only, degradation to cached values marked as cached, or halting publication; the staleness threshold beyond which observations are marked stale; the cadence at which it publishes its own health, independently of the flow of data; and, on partial loss of scope, publication with coverage, which is the only behavior permitted, so that every narrowing of scope is visible.
 \item
-  For the \textbf{Analytics Engine}: the response to stale input --- reporting that no insight is available, lowering the reported confidence, or a declared fallback; the input coverage below which it reports that no insight is available; the response to input outside the model's validity --- reporting that no insight is available, or publishing with the validity flag; the response to an unavailable model --- reporting that no insight is available, a declared fallback, or the previous model; and the response to drift, which signals it at the least and may add a fallback or withdraw the insight.
+  For the \textbf{Analytics Engine}, in the order its runtime takes them: the input coverage below which it reports that no insight is available; the response to an unavailable model --- reporting that no insight is available, a declared fallback, or the previous model; the response to drift, which signals it at the least and may add a fallback or withdraw the insight; the response to stale input, input older than the freshness its input flow declares --- reporting that no insight is available, lowering the reported confidence, or a declared fallback; and the response to input outside the model's validity --- reporting that no insight is available, or publishing with the validity flag.
 \item
   For the \textbf{Decision Engine}: the responses to low confidence, to degraded evidence and to unavailable insight --- a declared safe intent, no action, or for low confidence a request for arbitration, and for degraded evidence the advisory path; the response to an unresolved conflict --- deferral, a safe intent, or abandonment; the response to a failed actuation --- deciding again, holding or abandoning, with the largest number of re-decisions per objective in a window; and, where any response selects it, the safe intent itself, within the action space.
 \item
@@ -634,7 +645,7 @@ A model is bound by its pinned identity and digest, so that the model serving is
 
 The ownership part names the party accountable for the agent in operation; its stakeholder role --- infrastructure operator, service provider, vertical tenant or end user; its trust domain, which bounds its scopes and keys the pseudonymization of its data; the policy governing access to its observations and exposed data; and an operational contact. An agent whose stakeholder role is a vertical tenant or an end user includes the tenant among its scope selectors.
 
-The integrity part carries a hash of the descriptor's content in a canonical form, which excludes the signature, so that a descriptor yields one digest however it was written; the publisher's signature over that hash; a software bill of materials for every artifact, pinning each software dependency by version and digest; attestations of the artifacts where the trust domain requires them; and the platform services the agent requires, each with a minimum version. The signature is verified at admission against the key registered for the publisher in the agent's trust domain, and a descriptor whose hash or signature fails to verify is rejected before any other check is made.
+The integrity part carries a hash of the descriptor's content in a canonical form, which excludes the signature, so that a descriptor yields one digest however it was written; the publisher's signature over that hash; a software bill of materials for every artifact, pinning each software dependency by version and digest; attestations of the artifacts where the trust domain requires them; and the platform services the agent requires, each with a minimum version. The signature is verified at admission against the key registered for the publisher in the agent's trust domain, and a descriptor whose hash or signature fails to verify is rejected before any other check is made. Contributed logic and capability runtimes also carry signatures of their own --- the publisher's on the logic, the platform's on a runtime --- which admission verifies when it fetches the agent.
 
 \hypertarget{sec:extensions}{%
 \subsubsection{Extensions}\label{sec:extensions}}
@@ -665,7 +676,7 @@ A descriptor is valid when it satisfies every validity rule. The rules can be ch
 \item
   \textbf{mediation and actuation} --- every action type on the envelope path is covered by the requested envelope and every action type on the policy path by a request for a distributed policy, a direct retry is declared only for idempotent action types, and the Actuator's technique is deterministic;
 \item
-  \textbf{techniques and models} --- a generative Decision Engine declares only read-only tools that resolve in the catalog, and every model is pinned by version and digest;
+  \textbf{techniques and models} --- a generative Analytics Engine or Decision Engine declares only read-only tools that resolve in the catalog, and every model is pinned by version and digest;
 \item
   \textbf{extensions, bindings and references} --- extension fields appear only where they are permitted and carry their publisher's prefix, the permitted bindings of every flow lie within those allowed for it, and every reference to the catalog resolves to an existing entry version;
 \item
@@ -681,20 +692,20 @@ Checks that depend on the registry, the placement or the service request belong 
 \hypertarget{sec:versioning}{%
 \subsubsection{Versioning, immutability and compatibility}\label{sec:versioning}}
 
-A descriptor is identified by its identity and its version. An admitted version is immutable: any change to its content, including its artifacts, models or parameters, produces a new version, which is admitted as a new descriptor. The registry records the content hash of every admitted version, and every instance refers to exactly one version.
+A descriptor is identified by its identity and its version. An admitted version is immutable: any change to its content, including its artifacts, models or parameters, produces a new version, which is admitted as a new descriptor. The registry records the content hash of every admitted version, and every instance refers to exactly one version. The catalog keeps a register of the published versions of every descriptor, and registers a version once its artifact, fetched by its digest, holds a valid descriptor of that identity and version whose hash and signature verify against the keys of its trust domain and whose every catalog reference resolves. A registered version stays as registered: the same artifact registered again is answered as it stands, and another artifact under a registered version is refused.
 
 The version number conveys compatibility to the consumers of the agent's exposed contracts: its major part increases where an exposed contract changes incompatibly, its minor part where one is extended compatibly, and its patch part where every exposed contract is unchanged. Consumers of delegated capabilities declare the provider versions they accept as a range, and a provider outside that range raises a binding fault at the consumer. Moving a running instance to a new version of its descriptor is an update controlled by generation (Chapter~\ref{sec:lc}). Every descriptor states the version of the descriptor structure it follows, and the registry lists the versions that admission supports.
 
 \hypertarget{sec:servicetree}{%
 \subsubsection{The agent service tree}\label{sec:servicetree}}
 
-An agent is requested through its descriptor, which carries a service tree declaring the services each of its tuples requires in order to function; instantiating the agent instantiates those services. A Monitoring System tuple raises a service for the observations it collects, an Actuator tuple raises a service for the controller path it drives, and the tuples interconnect to constitute the agent. Each service is of one of four kinds --- a subscription to a data product, a controller binding, a model endpoint or a platform service --- is bound by its contract, with no address, and is exclusive, except that a collection service of a Monitoring System may be declared shared and read-only. The tree also declares the bindings between tuples that close the loop, the operational timeout within which the agent expects its own exchanges to complete, and, for a global agent, the domains it spans.
+An agent is requested through its descriptor, which carries a service tree declaring the services each of its tuples requires in order to function; instantiating the agent instantiates those services. A Monitoring System tuple raises a service for the observations it collects, an Actuator tuple raises a service for the controller path it drives, and the tuples interconnect to constitute the agent. Each service is of one of four kinds --- a subscription to a data product, a controller binding, a model endpoint or a platform service --- is bound by its contract, with no address, and is exclusive, except that a collection service of a Monitoring System may be declared shared and read-only. The tree also declares the bindings between tuples that close the loop, the operational timeout within which the agent expects its own exchanges to complete, and, for a global agent, the domains it spans. It may also ask the AI/ML domain for the pipelines the agent's models need --- training, serving and other operations on them, or serving alone where a model needs no training --- which the AI/ML domain instantiates with the agent.
 
 The descriptor passes through the shared platform pipeline of an AI/ML domain and is then issued to the orchestrator that its level designates, together with the values it leaves to instantiation: the target values of the objectives bound at that time and the concrete identities of its scopes. A global agent descriptor, describing an agent that spans more than one domain, stays with the AI/ML domain that admitted it, its owning AI/ML domain, which realizes the agent's own tuples and registers the agent with the IDMO; the IDMO resolves the service tree into the delegations it implies, one per domain, and issues each to the DMO of the domain concerned. A local agent descriptor, describing an agent confined to one domain, is issued directly to that domain's DMO. Each DMO executes the part of the tree that falls to it as orchestration internal to the domain, which is what a DMO does for any service scoped to its domain.
 
 This is distinct from the service orchestration pipeline, in which a customer-facing service is decomposed into one resource-facing service per domain and dispatched after a check of feasibility across the participating domains. That pipeline is deterministic and runs in parallel with the agent framework; the two work independently, and where both contend for the same resource the orchestration pipeline holds a marginal priority, because its behavior is deterministic. A resource-facing service carries no agent content, and the monitoring flag it may carry provisions a monitoring capability in a domain without declaring, requesting or configuring an agent.
 
-Where a service in the tree cannot be instantiated, the agent stays down: a tuple whose required service is absent cannot perform its capability, and an agent assembled from such tuples would hold resources while failing its objective. For a global agent the IDMO issues the delegations all or none on the same reasoning: where a domain refuses a delegation that the agent's activation requires, the IDMO withdraws the others.
+Where a service in the tree cannot be instantiated, the agent stays down: a tuple whose required service is absent cannot perform its capability, and an agent assembled from such tuples would hold resources while failing its objective. For a global agent the IDMO issues the delegations all or none on the same reasoning: in the two steps of Section~\ref{sec:delegations}, where a domain refuses a delegation that the agent's activation requires, or stays silent, the IDMO withdraws those already accepted.
 
 The values bound at instantiation are bound once. A change to an agent's objective, scope or service tree is made by a new agent, which replaces the incumbent as described in Chapter~\ref{sec:lc}. Scaling is a lifecycle operation on the running instance, applied by the owning management function on the recommendations of assurance, and leaves the descriptor unchanged.
 
@@ -705,16 +716,16 @@ A delegation, issued by the IDMO on the request of a global agent, assigns one d
 
 A DMO answers a delegation with accepted, rejected or escalated, together with a reason code. A DMO rejects or escalates any delegation, update or intent that would violate a local safety or regulatory constraint; local safety prevails over every delegation, and the IDMO handles a rejection as a normal outcome and reports it to the owning AI/ML domain. A repeated delegation, update, activation or termination request returns the existing state, so that the local agent is created once.
 
-A global agent obtains its delegations through delegation requests, which its Actuator sends to the IDMO over the management bus. A request names the agent and its generation, the service concerned and the change sought with its limits. The IDMO checks the request against its own copy of the agent's authority, which sets the domains the agent may act on and how far, and refuses a request from a retired generation as stale. From its service map the IDMO finds the domains the service crosses, prepares one delegation for each and issues them all or none: where one DMO refuses its delegation, the IDMO withdraws the others and the service stays as it was. The DMOs report on every delegation to the IDMO, and the owning AI/ML domain follows those reports, with the IDMO's service map and registries, through its read link.
+A global agent obtains its delegations through delegation requests, which its Actuator sends to the IDMO over the management bus. A request names the agent and its generation, the service concerned and the change sought with its limits. The IDMO checks the request against its own copy of the agent's authority, which sets the domains the agent may act on and how far, and refuses a request from a retired generation as stale. From its service map the IDMO finds the domains the service crosses, prepares one delegation for each and issues them all or none, in two steps. It first offers each delegation to its DMO, which answers it and, on accepting it, prepares it in the domain, ready for activation; silence at the deadline counts as a refusal. Once every delegation that the agent's activation requires is accepted, the IDMO activates them all together; where one DMO refuses its delegation or stays silent, the IDMO withdraws those already accepted and the service stays as it was. The two steps give the rule its meaning: each domain acts on its delegation only once every required domain has accepted its own. The DMOs report on every delegation to the IDMO, and the owning AI/ML domain follows those reports, with the IDMO's service map and registries, through its read link.
 
 \hypertarget{sec:registryentry}{%
 \subsubsection{Resolved configuration and registry entry}\label{sec:registryentry}}
 
-On realizing an agent instance, the DMO --- or, for a global agent, its owning AI/ML domain --- returns the resolved configuration. It records the identities of the realized instance and its generation; the realization pattern selected; for each capability, whether it was deployed, bound to a discovered provider agent or reused from an existing capability; the placement of each capability, as its tier and host; the endpoint of each capability; for each binding, its flow, kind, endpoints, state and measured status; the effective latency class and budget assigned at admission; the current authority state and ceiling; and the warnings recorded at admission, such as a lowered latency class or an action type demoted to unverifiable.
+On realizing an agent instance, the DMO --- or, for a global agent, its owning AI/ML domain --- returns the resolved configuration. It records the identities of the realized instance and its generation; the realization pattern selected; for each capability, whether it was deployed, bound to a discovered provider agent or reused from an existing capability; the placement of each capability, as its tier and host; the endpoint of each capability; for each binding, its flow, kind, endpoints, state and measured status; the effective latency class and budget assigned at admission; the current authority state and ceiling; and the warnings recorded at admission, such as a lowered latency class or an action type demoted to unverifiable. The configuration of each capability is resolved from the admitted descriptor, the catalog, the instance with its identity, generation and bound scopes, the placement fixed for it with its class and deadlines, and the facts its site declares, and from these alone; a value that none of them holds is a problem, reported to its source with every other problem found (Section~\ref{sec:structure}). The settings the site holds for each source and controller binding are written into the configuration by the DMO, and credentials, kept apart from the configuration, are issued for each generation from the platform's secret store.
 
-The registry entry of each instance is held in the authority records of the AI/ML domain that admitted the agent, its only writer, and is mirrored read-only in the other AI/ML domains, so that the registry is one logical store across them. It holds the identity of the instance, of its descriptor and of the descriptor's content hash, and, where applicable, of the global agent, the delegation and the owning AI/ML domain; the current generation; the classification; the authority state, ceiling and priority band; the granted scopes and the registered action space with its bounds as narrowed by the granted authority; the registration with the conflict fabric, with its control parameters and KPIs, its conflict-resolution policy, its action envelope grants with their bounds and expiry, and the version of any distributed policy granted; the timing, as the operating mode, the effective class and budget and the declared and measured latency of each capability; the failure policy and stability controls; the binding records with their measured status; and references to the instance's assurance record and evaluation windows.
+The registry entry of each instance is held in the authority records of the AI/ML domain that admitted the agent, its only writer, and is mirrored read-only in the other AI/ML domains, so that the registry is one logical store across them. It holds the identity of the instance, of its descriptor and of the descriptor's content hash, and, where applicable, of the global agent, the delegation and the owning AI/ML domain; the current generation; the classification; the authority state, ceiling and priority band; the demotion thresholds and promotion criteria fixed in the grant; the granted scopes and the registered action space with its bounds as narrowed by the granted authority; the registration with the conflict fabric, with its control parameters and KPIs, its conflict-resolution policy, its action envelope grants with their bounds and expiry, and the version of any distributed policy granted; the timing, as the operating mode, the effective class and budget and the declared and measured latency of each capability; the failure policy and stability controls; the binding records with their measured status; and references to the instance's assurance record and evaluation windows. The grant fixes the thresholds and the criteria as the admitting AI/ML domain's decision: each demotion threshold names a kind of event, a count within a window and the state to which it lowers the enforced copy, and the promotion criteria, where the domain's policy names them, state what evaluation must find over a whole window before it raises the agent one state.
 
-The DMO holds the enforced copy of the entry for a local agent, and the owning AI/ML domain for a global agent, whose authority the IDMO also keeps in a copy of its own to check every delegation request. The registry entry is the single source of truth about authority: the conflict fabric resolves against it, through the merged view of the AI/ML domains, and the capability runtimes consult its enforced copy --- through a cache refreshed at every change of generation --- for the authority state, the bounds and the grants of the instance.
+The DMO holds the enforced copy of the entry for a local agent, and the owning AI/ML domain for a global agent, whose authority the IDMO also keeps in a copy of its own to check every delegation request. The enforced copy is lowered locally and at once, and raised only by a signed authority record of the admitting AI/ML domain, which also carries a demotion on divergence; the enforced copies and the IDMO's copy verify each record before they apply it. The registry entry is the single source of truth about authority: the conflict fabric resolves against it, through the merged view of the AI/ML domains, and the capability runtimes consult its enforced copy --- through a cache that follows every version of the copy and holds it under a lease --- for the authority state, the bounds and the grants of the instance. Authority that a runtime cannot confirm within the lease --- before the first version arrives, after the lease of a lost copy runs out, or on a version for another instance or generation --- is unknown, and unknown authority stops the emission of decisions until it is known again.
 
 \hypertarget{sec:catalog}{%
 \subsection{The type catalog}\label{sec:catalog}}
@@ -732,7 +743,7 @@ The type catalog holds the definitions to which descriptors refer. A descriptor 
 \item
   \textbf{insight types}, each with its schema, its meaning and the class of object it is about;
 \item
-  \textbf{objective KPIs}, each with its definition, unit and measurement methodology in the form of the UNITY-6G KPI definitions, and its link to the UNITY-6G KPIs;
+  \textbf{objective KPIs}, each with its definition, unit and measurement methodology in the form of the UNITY-6G KPI definitions, the metric whose observations are its samples and the way a window's value is formed from them, and its link to the UNITY-6G KPIs;
 \item
   \textbf{verification methods}, each with its read-back path --- observation by the Monitoring System or a query of the controller's state --- and its typical latency;
 \item
@@ -740,12 +751,12 @@ The type catalog holds the definitions to which descriptors refer. A descriptor 
 \item
   \textbf{source kinds}, each with its protocol and its guarantee of read-only access;
 \item
-  \textbf{reason codes}, each with its category --- decision, mediation, actuation or lifecycle --- and its meaning;
+  \textbf{reason codes}, each with its category --- decision, mediation, actuation, lifecycle or runtime, the last for what a capability runtime does with a message at its ingress and egress and in observation and analysis --- and its meaning;
 \item
   \textbf{service contracts}, each with its contribution class, provider, interface and version and, for a platform service, the point at which the platform consumes it.
 \end{itemize}
 
-Entries are versioned and owned. Domain owners own the metrics, control parameters, action types, controller bindings and source kinds of their domains; the framework owns its reason codes and verification methods; objective KPIs and their measurement methodology are owned by the UNITY-6G KPI definitions. An entry version referred to by an admitted descriptor is immutable. Extension types declared in descriptors are candidates for adoption into the catalog under the path of promotion described in Section~\ref{sec:extension}. The initial content of the catalog is part of the companion implementation specification.
+Entries are versioned and owned. Domain owners own the metrics, control parameters, action types, controller bindings and source kinds of their domains; the framework owns its reason codes and verification methods; objective KPIs and their measurement methodology are owned by the UNITY-6G KPI definitions. Every entry is exact and carries its provenance, naming its sources precisely enough for them to be found again --- the controller's own declarations at a named version, a data model at its revision, a standard, or a clause of this specification or of its companion implementation specification --- and what a controller declares is read from the controller's own definitions. An entry that depends on a device is verified for the equipment on which it has been exercised and provisional for all other equipment. An entry version referred to by an admitted descriptor is immutable, and admission records the digest of every entry a descriptor uses, so that the vocabulary under which an agent was admitted is fixed and can be audited. Extension types declared in descriptors are candidates for adoption into the catalog under the path of promotion described in Section~\ref{sec:extension}. The initial content of the catalog is part of the companion implementation specification.
 
 \hypertarget{sec:running}{%
 \subsection{Execution model}\label{sec:running}}
@@ -755,16 +766,20 @@ Entries are versioned and owned. Domain owners own the metrics, control paramete
 
 Every capability of an agent instance consists of contributed logic hosted by a capability runtime. The runtime is supplied by the platform and is the same for every agent. It may be linked into the capability's process as a library or placed beside it with a local interface to the contributed logic; the choice leaves its obligations unchanged. The runtime performs every exchange on the capability's bindings, computes every field the platform vouches for, operates every gate, holds every counter, rate limit and timer, and performs every southbound submission. Contributed logic performs its function: it receives inputs from the runtime and returns outputs to it.
 
-Contributed logic opens no bindings, bus sessions or controller sessions of its own. Two forms of input and output are permitted to it, both declared in the descriptor: a Monitoring System may read, read-only and within its observation scope, from the data sources declared in its function, and a Decision Engine of generative technique may call the read-only tools declared in its function. The only path from an agent to the network is an intent executed by its Actuator.
+Contributed logic opens no bindings, bus sessions or controller sessions of its own. Two forms of input and output are permitted to it, both declared in the descriptor: a Monitoring System may read, read-only and within its observation scope, from the data sources declared in its function, and an Analytics Engine or a Decision Engine of generative technique may call the read-only tools declared in its function, each reached through the runtime and resolving in the catalog. The only path from an agent to the network is an intent executed by its Actuator.
 
-Each invocation of contributed logic passes through five stages (Figure~\ref{fig:cycle}). On ingress the runtime validates the envelope, the schema and the generation of every input. Before the logic, a gate applies the checks that decide whether the logic is invoked at all --- the authority state, the quality of the evidence, the validity of the model's input and the budgets --- and executes the declared failure behavior instead where a check fails. The contributed logic then runs under its function contract and within its deadline. After the logic, a gate checks the output against its contract, the agent's bounds and its stability controls, and performs mediation for intents. On egress the runtime computes the fields the platform vouches for, stamps the envelope and publishes on the permitted binding.
+Each invocation of contributed logic passes through five stages (Figure~\ref{fig:cycle}). On ingress the runtime validates the envelope, the schema and the generation of every input. Before the logic, a gate applies the checks that decide whether the logic is invoked at all --- the authority state, the quality of the evidence, the validity of the model's input and the budgets --- and executes the declared failure behavior instead where a check fails. The contributed logic then runs under its function contract and within its deadline. After the logic, a gate checks the output against its contract, the agent's bounds and its stability controls, and performs mediation for intents. On egress the runtime computes the fields the platform vouches for, stamps the envelope and publishes on the permitted binding. A response the runtime forms itself in place of the logic's output, such as a declared safe intent, passes the gate after the logic, mediation and egress exactly as an output of the logic does.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/runtime.pdf}
-\caption{The five stages around every invocation of contributed logic}
+\caption{The runtime around contributed logic: five stages in every invocation,
+and the five terms of the effective loop latency checked against the
+budget of the class}
 \label{fig:cycle}
 \end{figure}
+
+A capability runtime emits only while it is ready: while its copy of the agent's authority is known, its contributed logic reports the build and the parameters that the descriptor pins, every binding its configuration names is realized and open, and, for a Decision Engine or an Actuator, its state store answers and, for a Decision Engine, its mediation endpoint serves. The safety of what the runtime emits depends on every one of these conditions. Each change of readiness is reported to the DMO, and a runtime that loses one of these conditions stops at once, failing closed, and resumes when the condition returns; the loss of mediation, of the state store or of the enforced copy leaves the authority state as it is (Section~\ref{sec:ceilings}).
 
 \hypertarget{sec:cycles}{%
 \subsubsection{Function contracts and cycle order}\label{sec:cycles}}
@@ -787,7 +802,7 @@ The runtime executes the cycle of each capability in a fixed order. A step that 
 
 The \textbf{Monitoring System} cycle supplies the window and the view of the granted scope, invokes the collection within its deadline, discards every record outside the scope --- recording each as a conformance fault --- and validates metric identities and units against the observation contract. It then computes the scope coverage, marks records older than the staleness threshold as stale, stamps the envelope and publishes, pseudonymizing the scope tags that identify a tenant or a slice where the binding crosses a trust boundary.
 
-The \textbf{Analytics Engine} cycle assembles the inputs received for the trigger and computes the quality of the input from their coverage and age. Where coverage is below the declared minimum or the age above the declared maximum, it executes the declared input behavior without invoking the logic. It evaluates the validity conditions over the input features and sets the validity state; where the input lies outside the conditions and the declared behavior is to report that no insight is available, it does so without invoking the logic. It then invokes the analysis within its deadline, checks each returned insight against the declared types and their schemas, rejects any content shaped like an action, attaches the input quality, the validity state and the model's provenance, records the inference latency, stamps the envelope and publishes.
+The \textbf{Analytics Engine} cycle assembles the inputs received for the trigger and computes the quality of the input from their coverage and age. It evaluates the validity conditions over the input features and sets the validity state. It then takes the declared situations in the order of Section~\ref{sec:ae-failure}: thin input, an unavailable model, drift, stale input, which is input older than the freshness its input flow declares, and input outside the model's validity; the first declared response that withholds the insight ends the cycle without invoking the logic. Where the cycle continues, it invokes the analysis within its deadline, checks each returned insight against the declared types and their schemas, rejects any content shaped like an action, attaches the input quality, the validity state and the model's provenance, records the inference latency, stamps the envelope and publishes.
 
 The \textbf{Decision Engine} cycle runs one cycle at a time for each agent instance:
 
@@ -861,7 +876,7 @@ An invocation that exceeds its deadline is abandoned by the runtime and treated 
 
 Contributed logic may hold state. That state is private to one capability of one agent instance and is keyed by the instance. Where the physical deployment declares a capability stateful, its state is persisted in the state store that the DMO provides; where it declares the state retained, the state is restored into each new generation; otherwise a new generation starts with empty state.
 
-The runtime's own safety state --- the budgets of re-decisions, the retry counters, the windows of the rate limits, the timers of cooldown and reversal, and the table of open correlations --- is held in the state store and survives every restart, migration and change of generation. A new generation inherits it: restarting an agent leaves every limit the agent has reached in place.
+The runtime's own safety state --- the budgets of re-decisions, the retry counters, the windows of the rate limits, the timers of cooldown and reversal, and the table of open correlations --- is held in the state store and survives every restart, migration and change of generation. A new generation inherits it: restarting an agent leaves every limit the agent has reached in place. A runtime enforces those limits only while it can reach its safety state, so it emits decisions only while the state store answers: while the store is out of reach, its stability checks suppress and its budget checks refuse. An operation on the safety state whose answer was lost is left unrepeated, because it may have taken effect, and each reservation of a rate or a budget is counted on its own, so that replicas reserving at the same instant stay within the limit together.
 
 Agent instances share no state. A read-only collector of a Monitoring System may serve several instances only where the service trees of the instances it serves declare the collection service shared and read-only, and it then publishes a separately scoped logical stream for each instance.
 
@@ -895,7 +910,7 @@ The real-time class carries the tightest commitments of UNITY-6G: real-time reco
 \hypertarget{sec:looptime}{%
 \subsubsection{Loop time and reconfiguration time}\label{sec:looptime}}
 
-Loop time is the time from the event time of the earliest observation that contributed to a decision to the enforcement of the resulting action at the managed object. Reconfiguration time is the time from the emission of the intent to the same enforcement. Verification establishes enforcement: its time is the application time reported in the read-back evidence or, where the managed object reports none, the time of the controller's acknowledgement of the change that verification confirmed. A cycle whose outcome is other than acknowledged and verified has no established time of enforcement; it is excluded from the statistics of loop time and reconfiguration time and counted separately. The KPIs on real-time reconfiguration are measured as reconfiguration time, and the KPI on Open RAN control loops as loop time.
+Loop time is the time from the event time of the earliest observation that contributed to a decision to the enforcement of the resulting action at the managed object. Reconfiguration time is the time from the formation of the intent to the same enforcement. Verification establishes enforcement: its time is the application time reported in the read-back evidence or, where the managed object reports none, the time of the controller's acknowledgement of the change that verification confirmed. A cycle whose outcome is other than acknowledged and verified has no established time of enforcement; it is excluded from the statistics of loop time and reconfiguration time and counted separately. The KPIs on real-time reconfiguration are measured as reconfiguration time, and the KPI on Open RAN control loops as loop time.
 
 \hypertarget{sec:assign}{%
 \subsubsection{Effective latency and class assignment}\label{sec:assign}}
@@ -922,6 +937,8 @@ The effective class governs composition, deadlines and the commitments the platf
 
 An agent holds the real-time class only if every flow of its loop meets a latency bound within the loop budget, every action type of its action space is covered by an envelope or a policy, and the verification of every action type is deferred with a declared deadline. A local runtime binding is presumed to meet its bound and is declared without further evidence. Any other binding is admissible on a flow of a real-time loop where the descriptor declares the bound the flow achieves and admission receives evidence for it --- a measurement on the proposed placement, or a commitment of the transport that carries the flow --- sufficient for the sum of the bounds of the loop's flows to lie within the loop budget. The class is a property of the latency the loop achieves, whatever the placement by which it achieves it, and a flow admitted on declared evidence is subject to the same runtime reassignment as any other. An intent of a real-time agent that falls outside its live action envelope remains permitted: it is submitted for mediation, and its cycle is recorded as outside the commitment of the class.
 
+Holding the real-time class also requires a domain able to host it. A domain that cannot run capability runtimes at the real-time class answers a request for a real-time agent as infeasible and refuses its realization, each time naming why, so that an agent holding the real-time class runs at that class wherever it is placed.
+
 \hypertarget{sec:ntn}{%
 \subsubsection{Non-terrestrial segments}\label{sec:ntn}}
 
@@ -943,7 +960,7 @@ An action of an agent is permitted if, and only if, it lies within every one of 
 \item
   \textbf{The granted authority} --- the granted control scope, narrowed bounds, priority band and authority ceiling, and, for a delegation, the authority envelope --- is set by the AI/ML domain at admission or by the IDMO in a delegation, and held in the registry. It is checked at the same three points.
 \item
-  \textbf{The authority state} is lowered at once beside the loop, by the activation gate, demotion and suspension in the DMO or the owning AI/ML domain, and raised by the AI/ML domain through evaluation, promotion and the lifecycle. It is held in the registry and checked at the gate before the decision logic in every cycle and at the last-mile check.
+  \textbf{The authority state} is lowered at once beside the loop, by the activation gate, demotion and suspension in the DMO or the owning AI/ML domain, and raised by the AI/ML domain through evaluation, promotion and the lifecycle, where evaluation also lowers it on divergence from an objective. It is held in the registry and checked at the gate before the decision logic in every cycle and at the last-mile check.
 \item
   \textbf{Mediation} --- a verdict, an action envelope or a distributed policy --- is set by the conflict fabric; grants are held in the registry and verdicts are referenced in the message. It is checked at the gate after the decision logic and at the last-mile check, against the live grant.
 \item
@@ -956,7 +973,7 @@ Each bound may narrow what the bounds before it permit and stays within them. In
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/bounds.pdf}
 \caption{The bound stack: an action goes ahead when it lies within all five
-bounds}
+bounds; envelopes authorize a region of action in advance}
 \label{fig:bounds}
 \end{figure}
 
@@ -979,9 +996,13 @@ The architecture accommodates several ways of realizing a managed service, and s
 
 A domain in which no agent is instantiated is managed without one: no tuple artifact is instantiated there, and the framework leaves the services of that domain as they are. Because instantiating agents is independent of service orchestration, one end-to-end service may span agent-managed and conventionally managed domains.
 
+Three of the rules that follow rest on one mechanism, the hold, of which there are three kinds: a \emph{reserved} hold on a control parameter that a function outside the framework acts on, a \emph{manual} hold on a parameter that an operator holds ahead of every agent, and a \emph{target} hold on a managed object whose state an Actuator cannot establish. A hold withdraws its entry, a parameter of an object or a whole object, at once from the granted control scope of every agent whose scope contains it, whatever the agent's class, and names the instances affected; an agent realized while a hold stands takes it from its creation. The release of a hold restores the entry wherever it was the last hold standing on that entry, and records who released it and when.
+
 An automated control function outside the framework, such as a legacy optimization function or a loop internal to a controller, that acts on control parameters in a domain where agents hold control scope either takes part in conflict mediation, submitting its actions as an agent does, or has the control parameters it acts on reserved. A reserved parameter is registered with the conflict fabric as held by an external controller and is kept out of the control scope of every agent. The DMO applies this rule at realization, when it checks the granted control scope against the facts of its domain.
 
-A manual intervention by an operator on control parameters within an agent's granted control scope takes precedence over the agent. The DMO withdraws those parameters from the agent's granted control scope from the moment of the intervention and holds them withdrawn until control over them is explicitly returned. The hold lasts until a person returns it: a human decision stands until a human reverses it, whatever time elapses, objectives are restored or the agent proposes. A held parameter is registered with the conflict fabric as held, and the DMO raises a standing assurance signal, from the moment of the hold until its return, naming the parameter, the agent whose scope it left and the time the hold began, so that a hold left in place is visible to operations. The agent continues to operate on the remainder of its granted control scope where its declared objectives remain achievable without the held parameter; otherwise the agent enters the degraded operation its failure policy declares, and the cause recorded is the hold. Any action envelope held against a withdrawn parameter ends. An operator who applies a recommendation of an open-loop agent performs such an intervention.
+A manual intervention by an operator on control parameters within an agent's granted control scope takes precedence over every agent whose scope contains them. The DMO places a manual hold on those parameters, withdrawing them from the granted control scope of every such agent from the moment of the intervention until control over them is explicitly returned. The hold lasts until a person returns it: a human decision stands until a human reverses it, whatever time elapses, objectives are restored or the agent proposes. A held parameter is registered with the conflict fabric as held, and the DMO raises a standing assurance signal, from the moment of the hold until its return, naming the parameter, the agents whose scope it left and the time the hold began, so that a hold left in place is visible to operations. A manual hold also carries a review interval, and one that stands beyond its interval is flagged to operations as overdue for review. Each agent concerned continues to operate on the remainder of its granted control scope where its declared objectives remain achievable without the held parameter; otherwise the agent enters the degraded operation its failure policy declares, and the cause recorded is the hold. Any action envelope held against a withdrawn parameter ends. An operator who applies a recommendation of an open-loop agent performs such an intervention.
+
+A target hold arises inside the framework. Where an Actuator cannot establish the state of its target (Section~\ref{sec:act-concurrency}), the object is held for every agent whose scope contains it, the transaction being its holder, until that transaction releases the target.
 
 A lifecycle operation of the orchestration layer on an agent's underlying domain service --- migration, scaling or termination --- is a lifecycle event for the agent: the generation is incremented, decision authority is suspended from the moment the operation begins, and any action envelope held against the affected scope ends (Chapter~\ref{sec:lc}).
 
@@ -1014,11 +1035,18 @@ domains only to the agent's own global agent.}
 class and permitted bindings shall be taken only from its admitted
 descriptor, the values bound at its instantiation and the delegation it
 realizes, where it realizes one; values reported by the agent at runtime
-shall leave them unchanged.}
+shall leave them unchanged. The configuration of each capability shall
+be resolved only from the admitted descriptor, the catalog, the
+instance, the placement fixed for it and the facts its site declares,
+and a required value that none of them holds shall be reported to its
+source as a problem; a configuration, or any other document of the
+platform, that lacks a required value shall be refused.}
 \reqitem{Descriptor structure}{A descriptor shall contain the parts required for its composition class
 and no part excluded for that class, and shall follow the version of the
 descriptor structure it declares; its conditions shall follow the fixed
-structure for conditions, evaluable without an interpreter.}
+structure for conditions, evaluable without an interpreter, and shall be
+evaluated in three-valued logic, every caller acting only on a condition
+that holds.}
 \reqitem{Descriptor levels}{A local agent shall be described by a local agent descriptor owned by a
 DMO, and a global agent by a global agent descriptor and run by its
 owning AI/ML domain. A global agent shall address a domain only through
@@ -1029,7 +1057,8 @@ shall remain with their DMOs.}
 \reqitem{Agent service tree}{A descriptor shall declare the service tree of its tuples. Each
 realizing orchestrator shall instantiate the declared services and bind
 them before the agent is activated, and the IDMO shall resolve the tree
-of a global agent into one delegation per domain, issued all or none. A
+of a global agent into one delegation per domain, issued all or none in
+two steps, every required delegation accepted before any is activated. A
 resource-facing service shall carry no agent content.}
 \reqitem{Classification}{Every contribution shall declare its contribution class at registration
 in the catalog, and every descriptor its technique class for each
@@ -1045,14 +1074,17 @@ descriptor that fails any rule shall stay unadmitted.}
 \reqitem{Versioning and immutability}{An admitted version of a descriptor shall be immutable: any change to
 its content, artifacts, models or parameters shall produce a new
 version, admitted as a new descriptor. The registry shall record the
-content hash of every admitted version, and every instance shall refer
-to exactly one version.}
+content hash of every admitted version, the catalog shall register each
+published version once and keep it as registered, and every instance
+shall refer to exactly one version.}
 \reqitem{Integrity}{A descriptor shall carry a hash of its content in canonical form and the
 signature of its publisher; every artifact shall be referred to by
 digest, with a software bill of materials pinning each dependency, and
 every platform service required shall be declared with a minimum
 version. A descriptor whose hash or signature fails to verify shall be
-rejected before any other check.}
+rejected before any other check. Contributed logic shall carry the
+signature of its publisher and a capability runtime that of the
+platform, each verified at admission.}
 \reqitem{Bounded extension}{Extension fields shall appear only at the top level of the descriptor,
 in the capability functions and in the model hooks. A descriptor
 containing any extension field or type shall be of extension conformance
@@ -1061,7 +1093,11 @@ and shall enter at the advisory state.}
 verification method, controller binding, source kind and reason code
 used in a descriptor shall be a catalog entry referred to by identity
 and version, or an extension type; an entry version referred to by an
-admitted descriptor shall be immutable.}
+admitted descriptor shall be immutable, and admission shall record the
+digest of every entry a descriptor uses. Every catalog entry shall name
+its provenance, and an entry that depends on a device shall be marked
+verified for the equipment on which it has been exercised and
+provisional for all other equipment.}
 \reqitem{Normative conformance}{Contributions should use the types of the catalog and the normative
 structure, and an extension agent should be proposed for promotion, and
 its extension types for adoption, once evaluation shows sustained
@@ -1079,18 +1115,29 @@ read-only, with a separately scoped stream for each.}
 IDMO each global agent instance on the request of its owning AI/ML
 domain before the new deployment goes live; the generation shall
 increase at every placement, restart, migration, model update and change
-of binding, and at migration or termination of the underlying domain
-service. Every message shall carry its producer's generation; a receiver
-shall discard a message of an older generation than its binding record,
-and shall refresh the record from the registry before accepting one of a
-newer generation.}
+of what a flow is bound to, and at migration or termination of the
+underlying domain service, and a binding realized again for the same
+flow shall carry a new version of its realization and leave the
+generation unchanged. Every message shall carry its producer's
+generation; a receiver shall discard a message of an older generation
+than its binding record, and shall refresh the record from the registry
+before accepting one of a newer generation.}
 \reqitem{Hosted contributed logic}{Contributed logic shall execute within the runtime of its capability,
 which shall perform all exchanges, fields computed by the platform,
 gates, counters, rate limits and southbound submissions. Contributed
-logic shall open no binding or session; its only input and output beyond
-the runtime shall be the read-only access of a Monitoring System to its
-declared sources and the declared read-only tools of a generative
-Decision Engine.}
+logic shall open no binding or session; besides its function contract,
+its only input and output shall be the read-only access of a Monitoring
+System to its declared sources and the declared read-only tools of a
+generative Analytics Engine or Decision Engine, reached through the
+runtime.}
+\reqitem{Readiness of a capability runtime}{A capability runtime shall emit only while its authority is known, its
+contributed logic matches the build and parameters the descriptor pins,
+every binding its configuration names is realized and open, and, for a
+Decision Engine or an Actuator, its state store answers and, for a
+Decision Engine, its mediation endpoint serves; every change of
+readiness shall be reported to the DMO. The loss of mediation, of the
+state store or of the enforced copy shall stop decisions at once and
+leave the authority state as it is.}
 \reqitem{Function contracts and deadlines}{The runtime shall invoke contributed logic only through the function
 contract of its capability, in the order of its cycle and within its
 deadline. An overrun or an error shall be treated as the capability's
@@ -1106,10 +1153,11 @@ Translation shall be performed by deterministic logic, or by
 optimization with deterministic execution.}
 \reqitem{Technique admissibility}{Contributed logic shall declare its technique class for each capability
 and shall be admitted only under the conditions of its technique. A
-generative Decision Engine shall hold only read-only tools. Adaptation
-that changes model weights shall produce a new model identity and take
-effect only through an update controlled by generation; adaptation by
-accumulated context shall declare its bound and reset condition.}
+generative Analytics Engine or Decision Engine shall hold only read-only
+tools. Adaptation that changes model weights shall produce a new model
+identity and take effect only through an update controlled by
+generation; adaptation by accumulated context shall declare its bound
+and reset condition.}
 \reqitem{Common time base}{The clocks of the components of one loop shall be synchronized to within
 100 µs in the real-time class, 1 ms in the near-real-time class and 10
 ms in the non-real-time class, and an event time not supplied by its
@@ -1134,7 +1182,9 @@ verification of every action type is deferred with a declared deadline.
 A binding other than the local runtime shall be admitted on such a flow
 only with evidence of its bound. A loop whose path crosses a
 non-terrestrial segment shall hold a class no faster than
-near-real-time.}
+near-real-time. A domain that cannot run the real-time class shall
+answer a request for a real-time agent as infeasible and refuse its
+realization, naming why.}
 \end{reqgroup}
 
 \begin{reqgroup}{Authority}
@@ -1146,8 +1196,13 @@ platform.}
 \reqitem{Authority states}{Every agent instance shall occupy exactly one of the seven authority
 states, held in the registry and consulted in every cycle, within its
 authority ceiling. Promotion shall require the activation gate; demotion
-shall be automatic on declared thresholds; every transition shall be a
-lifecycle event reported in assurance.}
+shall be automatic on the thresholds declared in the grant, and an
+objective not met over a whole window of evaluation shall lower the
+authority one state, down to advisory at the lowest; every transition
+shall be a lifecycle event reported in assurance. Authority shall be
+raised only by a signed authority record of the admitting AI/ML domain,
+which every copy of the agent's authority shall verify before applying
+it.}
 \reqitem{Scope nesting}{The control scope of every agent shall be contained in its
 observation-justified scope, which shall be contained in its declared
 domain scope, which shall be contained in its trust domain, and the same
@@ -1162,10 +1217,15 @@ to it. An automated control function outside the framework that acts on
 parameters where agents hold control scope shall take part in mediation
 or have those parameters reserved, and a reserved parameter shall be
 kept out of every agent's scope. An operator's intervention within an
-agent's scope shall withdraw the affected parameters until control is
-explicitly returned, a standing assurance signal shall name every held
-parameter, the agent and the time of the hold, and the agent shall
-continue on its remaining scope where its objectives permit.}
+agent's scope shall withdraw the affected parameters from every agent
+whose scope contains them until control is explicitly returned, a
+standing assurance signal shall name every held parameter, the agents
+and the time of the hold, the hold shall carry a review interval beyond
+which it is flagged to operations as overdue, and each agent shall
+continue on its remaining scope where its objectives permit. A target
+whose state an Actuator cannot establish shall be held for every agent
+whose scope contains it until the transaction releases it, and the
+release of every hold shall be recorded with who released it.}
 \end{reqgroup}
 
 \hypertarget{sec:fwkpis}{%

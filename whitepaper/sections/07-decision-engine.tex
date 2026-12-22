@@ -12,7 +12,7 @@ The second boundary is the one on which the framework's safety rests, and it hol
 \hypertarget{sec:de-topology}{%
 \subsection{Topology}\label{sec:de-topology}}
 
-Decisions on the resources of a domain are taken in that domain, by the Decision Engines of its agents, each within its own authority envelope and within the delegation its domain received. An agent that spans domains is a federation of closed loops, one per domain, and its global part decides how responsibility is divided between the domains, on the non-real-time timescale; its decisions reach the domains as delegations issued by the IDMO. The framework admits no global Decision Engine acting at runtime on the resources of the domains.
+Decisions on the resources of a domain are taken in that domain, by the Decision Engines of its agents, each within its own authority envelope and within the delegation its domain received. An agent that spans domains is a federation of closed loops, one per domain, and its global part decides how responsibility is divided between the domains, on the non-real-time timescale; its decisions reach the domains as delegations issued by the IDMO. No global Decision Engine acts at runtime on the resources of the domains.
 
 Coherence across domains comes from two mechanisms. When a global agent is instantiated, its end-to-end objective is resolved once by the IDMO into one delegation per domain, which establishes what each domain is to achieve. At runtime the conflict fabric arbitrates between decisions that contend, whether over a shared control parameter or between objectives that pull against each other. The first mechanism aligns objectives before anything runs; the second resolves contention while things run.
 
@@ -31,9 +31,9 @@ The tier at which the Decision Engine is deployed follows the decision latency t
 \hypertarget{sec:de-mediation}{%
 \subsubsection{Mediation as a property of the runtime}\label{sec:de-mediation}}
 
-The Decision Engine runtime submits each intent to the conflict fabric through the fabric's own interface, which returns one of four verdicts: allow, modify, defer or deny, and hands the mediated intent to the Actuator over the loop's binding. The fabric's interface is bound at activation and is a precondition of the agent being granted the emission of decisions at all; an agent whose conflict binding is unresolved is granted no emission.
+The Decision Engine runtime submits each intent to the conflict fabric through the fabric's own interface, which returns one of four verdicts: allow, modify, defer or deny, and hands the mediated intent to the Actuator over the loop's binding. The fabric's interface is bound at activation and is a precondition of the agent being granted the emission of decisions at all; an agent whose conflict binding is unresolved is granted no emission. While the agent runs, the loss of that binding stops its decisions at once in the runtime: the loss is reported as a fault of the binding, the authority state is left as it is, and decisions resume as soon as mediation returns (Section~\ref{sec:running}).
 
-Many intents require no arbitration. Where the parameters an intent touches lie in an action space held exclusively by one agent, and no KPI they affect is registered as another agent's objective, there is no contention to resolve, and the fabric returns allow without an arbitration cycle. Exclusive control of a parameter is, however, only half of the condition: two agents acting on distinct parameters conflict in their intents when the KPIs those parameters move are objectives the agents pursue against each other. The platform makes this determination from the action spaces and objectives declared in the intent contracts of the admitted agents, and the emitting agent has no say in it; an agent permitted to judge its own decision uncontested would hold self-approval under another name. Exclusivity is therefore a property the platform computes. Where it holds, the step of mediation is structurally absent, which is what keeps the fast path viable for the tightest latency classes.
+Many intents require no arbitration. Where the parameters an intent touches lie in an action space held exclusively by one agent, and no KPI they affect is registered as another agent's objective, there is no contention to resolve, and the fabric returns allow without an arbitration cycle. Exclusive control of a parameter is, however, only half of the condition: two agents acting on distinct parameters conflict in their intents when the KPIs those parameters move are objectives the agents pursue against each other. The platform makes this determination from the action spaces and objectives declared in the intent contracts of the admitted agents, and the emitting agent has no say in it; an agent permitted to judge its own decision uncontested would hold self-approval under another name. Exclusivity is therefore a property the platform computes. Where it holds, the step of mediation is structurally absent, which is what keeps the fast path viable for the tightest latency classes. The Decision Engine checks its candidates against the screening basis that the fabric maintains, and the check approves nothing: a verdict comes only from a submission, and until the fabric serves a screening basis, every intent is submitted (Section~\ref{sec:cg-screening}).
 
 The Decision Engine's work is the same either way. It forms intents, accumulates them against its objectives and hands them to actuation whether or not an arbitration cycle intervened; mediation governs egress, and the formation of decisions remains the agent's.
 
@@ -49,7 +49,9 @@ The runtime surrounds the decision logic with gates that apply in a fixed order 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{figures/decision.pdf}
-\caption{The gates around every decision}
+\caption{The gates around every decision: evidence before the logic, contract and
+stability after it, then mediation, with a modified intent checked again
+against the agent's own bounds}
 \label{fig:degate}
 \end{figure}
 
@@ -73,6 +75,13 @@ The general principle is the one the framework applies throughout: a declared bo
 The Decision Engine runtime evaluates the input quality of the insight it consumed before the decision logic runs. Where the degraded-input flag is set, or coverage falls below the minimum the agent declared, the declared behavior for degraded evidence executes, and the contributed decision logic is not invoked for that cycle.
 
 The ordering is the substance of the rule. Were the evaluation of input quality left inside contributed logic, a publisher could ignore the field, and the chain that begins with coverage computed at the Monitoring System would end one step short of the capability that acts. Gating before the logic runs makes the check unskippable and completes the propagation of evidence quality across the whole loop: the Monitoring System computes coverage against a resolved scope, the Analytics Engine derives input quality from the envelopes consumed, and the Decision Engine acts on it structurally, whatever the model's cooperation.
+
+\hypertarget{sec:de-state}{%
+\subsection{The current state of the targets}\label{sec:de-state}}
+
+The Decision Engine reads the current state of its targets --- their metrics, and the current value of each control parameter whose catalog entry reads it back by observation --- through the Monitoring System of its own agent, by a read like the one through which the Actuator verifies its actions (Section~\ref{sec:ms-position}). The Monitoring System answers at once with the latest reading it holds, and the read stays unpublished: what the Decision Engine decided on reaches the Data Continuum as the rationale of its intents and their events. Where the agent has no Monitoring System of its own, the hosting domain supplies the state, and a Decision Engine with neither source is refused at realization.
+
+A target without a reading is unknown, and a read that is refused or left unanswered leaves every target unknown. A constraint or a stability control that needs an unknown state fails, so a proposal proceeds only where the state it depends on was observed.
 
 \hypertarget{sec:de-rationale}{%
 \subsection{Decision rationale}\label{sec:de-rationale}}
@@ -118,7 +127,7 @@ One invariant governs all five: where a declared failure behavior is ambiguous o
 \hypertarget{sec:de-extension}{%
 \subsection{Experimental Decision Engines}\label{sec:de-extension}}
 
-A Decision Engine whose logic the normative structure cannot yet describe --- a reinforcement learner that keeps learning, for instance --- is admitted as an extension, at reduced authority: a narrower control scope, tighter bounds on its action space and a lower priority in arbitration. It uses the same egress path, the same conflict mediation, the same enforcement of stability and the same requirements of rationale as any other agent.
+A Decision Engine whose logic the normative structure cannot yet describe --- a reinforcement learner that keeps learning, for instance --- is admitted as an extension: it enters at the advisory state and, once promoted, acts at reduced authority, with a narrower control scope, tighter bounds on its action space and a lower priority in arbitration. It uses the same egress path, the same conflict mediation, the same enforcement of stability and the same requirements of rationale as any other agent.
 
 The freedom applies to the algorithm, and the guardrails are those of every agent. The extension path exists so that an unsupported algorithm can be tried on the platform, and it offers no weaker safety: containment that varied with conformance would make the extension path the cheapest route past the constraints. Sustained conformant operation under evaluation is the route to promotion into the normative structure and to full authority, so the extension path leads into the standard.
 
@@ -167,7 +176,10 @@ by one agent shall be allowed without an arbitration cycle.}
 \reqitem{Mediation as a property of egress}{Intent shall leave the Decision Engine only after mediation through the
 conflict fabric's interface, bound at activation as a precondition of
 the emission of decisions, and shall reach the Actuator over the loop's
-binding.}
+binding. Where the binding to mediation is lost while the agent runs,
+decisions shall stop at once in the runtime, the loss shall be reported
+as a fault of the binding, and the authority state shall be left as it
+is.}
 \reqitem{Bounded modification}{A modified intent shall be checked again against the agent's own
 declared action space and constraints before egress; a modification
 outside them shall be treated as a denial and shall trigger the declared
@@ -182,6 +194,13 @@ control shall be suppressed and a conformance fault recorded.}
 logic runs, and where the degraded-input flag is set or coverage falls
 below the declared minimum, the declared behavior for degraded evidence
 shall execute and the logic shall not be invoked for that cycle.}
+\reqitem{Current state through the agent’s own Monitoring System}{The Decision Engine shall read the current state of its targets through
+its own agent's Monitoring System, which shall answer with the latest
+reading it holds and leave the read unpublished; where the agent has no
+Monitoring System of its own, the state shall be supplied by the hosting
+domain, and a Decision Engine with neither shall be refused. A target
+without a reading shall be unknown, and a constraint or a stability
+control that needs an unknown state shall fail.}
 \end{reqgroup}
 
 \begin{reqgroup}{Fails safe}
@@ -213,11 +232,12 @@ IDMO.}
 \end{reqgroup}
 
 \begin{reqgroup}{The same guardrails for all}
-\reqitem{Identical containment for extension agents}{A Decision Engine admitted as an extension shall be granted reduced
-authority, through a narrower control scope, tighter bounds and a lower
-priority in arbitration, and shall use the same egress path, mediation,
-enforcement of stability and rationale as any other agent; sustained
-conformant operation under evaluation shall be the route to promotion.}
+\reqitem{Identical containment for extension agents}{A Decision Engine admitted as an extension shall enter at the advisory
+state and, once promoted, act at reduced authority, through a narrower
+control scope, tighter bounds and a lower priority in arbitration, and
+shall use the same egress path, mediation, enforcement of stability and
+rationale as any other agent; sustained conformant operation under
+evaluation shall be the route to promotion.}
 \end{reqgroup}
 
 \hypertarget{sec:de-kpis}{%

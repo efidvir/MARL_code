@@ -20,7 +20,7 @@ Four positions in this framework follow directly from that origin.
 - **Decisions stay distributed.** The pattern exists because centralization did not scale, and a central decision engine coordinating the decentralized loops would undo the reason for having them. Coordination between domains is achieved through delegation and mediation (Chapters 6 and 10).
 - **Raw high-rate observation stays in the domain that produced it**, while summaries, features and derived products travel. The traffic saved by keeping raw telemetry local was part of what the decomposition was for, and the scalability argument holds only while observation stays distributed (Chapters 4 and 8).
 - **The relationship between management levels is delegation.** Higher layers set objectives and bounds, and the domains act within them on the fast loop. A hierarchy in which the upper layer issued binding instructions to equipment would amount to a central controller with extra steps (Chapters 3 and 10).
-- **The cost of every guardrail is accounted for.** The attention this framework pays to where its guardrails cost time, formalized as the cost classes of Chapter 12, comes from the same source. A guardrail placed on the per-decision path partially re-centralizes control, so its cost class is normative. A pattern adopted to relieve a scalability bottleneck must be implemented without creating a new one.
+- **The cost of every guardrail is accounted for.** The attention this framework pays to where its guardrails cost time, formalized as the cost classes of Chapter 12, comes from the same source. A guardrail placed on the per-decision path partially re-centralizes control, so its cost class is normative. A pattern adopted to relieve a scalability bottleneck stays free of new ones.
 
 ## The extension: from tuple to agent {#sec:tupleagent}
 
@@ -68,9 +68,9 @@ This framework is deliberately confined to the practice of the relevant standard
 
 The closed-loop automation levels and the intent-driven management interfaces of 3GPP supply the management vocabulary to which this framework binds. The operational states of the service lifecycle are adopted directly, as is the framing of service-level assurance.
 
-The open radio access network architecture supplies the timescale separation that this framework adopts for its latency classes, and the pattern of policy guidance between the non-real-time and near-real-time controllers is the precedent for the action envelopes of @sec:envelopes. The framework's actuation bindings target the standard interfaces of that architecture.
+The open radio access network architecture supplies the timescale separation that this framework adopts for its latency classes, and the pattern of policy guidance between the non-real-time and near-real-time controllers is the precedent for the envelopes of authority of @sec:envelopes. The framework's actuation bindings target the standard interfaces of that architecture.
 
-The framework goes beyond both in the multi-tenancy of the intelligence itself. Neither body currently specifies how an operator admits a decision-making component built by a third party, bounds what it may reach, mediates between several such components acting at once, and reports honestly on whether their actions took effect. These are the questions this framework answers, in the vocabulary of those standards.
+The framework goes beyond both in the multi-tenancy of the intelligence itself: how an operator admits a decision-making component built by a third party, bounds what it may reach, mediates between several such components acting at once, and reports honestly whether their actions took effect. These are the questions this framework answers, in the vocabulary of those standards.
 
 ## The standing of this framework {#sec:standing}
 
