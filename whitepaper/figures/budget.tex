@@ -1,0 +1,49 @@
+%% A 50 ms loop budget, drawn to the deadline rule of the execution model:
+%% L = bindings + overhead + sum of declared latencies + mediation + verification;
+%% S = B - L is shared in proportion to the declared latencies: deadline_i = d_i + S d_i / sum_j d_j.
+%% Illustrative values: d = 6, 8, 6, 10 ms; bindings 4 ms; overhead 2.5 ms (5% of B);
+%% mediation 3 ms; verification 6 ms; L = 45.5 ms, S = 4.5 ms.
+\begin{tikzpicture}[x=0.316cm,y=1.05cm,font=\sffamily\scriptsize]
+  \definecolor{bgMS}{HTML}{3B6EF5}\definecolor{bgAE}{HTML}{F0B92E}
+  \definecolor{bgDE}{HTML}{22A06B}\definecolor{bgACT}{HTML}{E0464B}
+  \definecolor{bgPF}{HTML}{CBD5DE}\definecolor{bgMed}{HTML}{BFE3DC}\definecolor{bgVer}{HTML}{CFDAFB}
+  \tikzset{seg/.style={draw=white,line width=0.6pt},lab/.style={align=center,text=wpnavy}}
+  % row 1: the effective loop latency L, booked before any slack
+  \node[anchor=west,text=wpnavy,font=\sffamily\footnotesize\bfseries] at (0,2.05) {Effective loop latency $L$: the time to act is booked first};
+  \def\y{1.15}
+  \fill[bgPF] (0,\y) rectangle (4,\y+0.6);          \node[lab] at (2,\y+0.3) {bindings};
+  \fill[bgPF!70] (4,\y) rectangle (6.5,\y+0.6);     \node[lab] at (5.25,\y+0.3) {over-\\head};
+  \fill[bgMS!35] (6.5,\y) rectangle (12.5,\y+0.6);  \node[lab] at (9.5,\y+0.3) {MS $d_1$};
+  \fill[bgAE!40] (12.5,\y) rectangle (20.5,\y+0.6); \node[lab] at (16.5,\y+0.3) {AE $d_2$};
+  \fill[bgDE!35] (20.5,\y) rectangle (26.5,\y+0.6); \node[lab] at (23.5,\y+0.3) {DE $d_3$};
+  \fill[bgACT!35] (26.5,\y) rectangle (36.5,\y+0.6);\node[lab] at (31.5,\y+0.3) {ACT $d_4$};
+  \fill[bgMed] (36.5,\y) rectangle (39.5,\y+0.6);   \node[lab] at (38,\y+0.3) {medi-\\ation};
+  \fill[bgVer] (39.5,\y) rectangle (45.5,\y+0.6);   \node[lab] at (42.5,\y+0.3) {verification};
+  \fill[pattern=north east lines,pattern color=wpteal] (45.5,\y) rectangle (50,\y+0.6);
+  \node[text=wpteal,font=\sffamily\scriptsize\bfseries] at (47.75,\y+0.85) {slack $S$};
+  \draw[wpnavy,line width=0.5pt] (0,\y) rectangle (50,\y+0.6);
+  % row 2: deadlines, each with its share of the slack
+  \node[anchor=west,text=wpnavy,font=\sffamily\footnotesize\bfseries] at (0,0.55) {Deadlines: each capability adds its share of the slack};
+  \def\y{-0.35}
+  \fill[bgPF] (0,\y) rectangle (4,\y+0.6);
+  \fill[bgPF!70] (4,\y) rectangle (6.5,\y+0.6);
+  \fill[bgMS!35] (6.5,\y) rectangle (12.5,\y+0.6);   \fill[bgMS!70] (12.5,\y) rectangle (13.4,\y+0.6);
+  \fill[bgAE!40] (13.4,\y) rectangle (21.4,\y+0.6);  \fill[bgAE!80] (21.4,\y) rectangle (22.6,\y+0.6);
+  \fill[bgDE!35] (22.6,\y) rectangle (28.6,\y+0.6);  \fill[bgDE!70] (28.6,\y) rectangle (29.5,\y+0.6);
+  \fill[bgACT!35] (29.5,\y) rectangle (39.5,\y+0.6); \fill[bgACT!70] (39.5,\y) rectangle (41,\y+0.6);
+  \fill[bgMed] (41,\y) rectangle (44,\y+0.6);
+  \fill[bgVer] (44,\y) rectangle (50,\y+0.6);
+  \draw[wpnavy,line width=0.5pt] (0,\y) rectangle (50,\y+0.6);
+  \node[lab] at (2,\y+0.3) {bindings}; \node[lab] at (5.25,\y+0.3) {over-\\head};
+  \node[lab] at (42.5,\y+0.3) {medi-\\ation}; \node[lab] at (47,\y+0.3) {verification};
+  \node[lab] at (9.95,\y+0.3) {MS 6.9};  \node[lab] at (18,\y+0.3) {AE 9.2};
+  \node[lab] at (26.05,\y+0.3) {DE 6.9}; \node[lab] at (35.25,\y+0.3) {ACT 11.5};
+  % budget marker and scale
+  \draw[wpnavy,line width=1.2pt,dash pattern=on 3pt off 2pt] (50,-0.55) -- (50,1.95);
+  \node[anchor=north east,text=wpnavy,font=\sffamily\scriptsize\bfseries] at (50.4,-0.55) {budget $B = 50$ ms};
+  \foreach \t in {0,10,20,30,40} {\draw[wpgray] (\t,-0.42) -- (\t,-0.5); \node[anchor=north,text=wpgray] at (\t,-0.5) {\t\,ms};}
+  % the rule
+  \node[anchor=north west,text=wpgray,align=left,font=\sffamily\scriptsize] at (0,-1.0)
+    {$S = B - L$ \quad deadline$_i = d_i + S\,d_i / \sum_j d_j$ \quad Darker tails: each capability's margin.
+     \quad Illustrative values: $L = 45.5$ ms, $S = 4.5$ ms.};
+\end{tikzpicture}

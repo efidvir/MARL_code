@@ -1,0 +1,165 @@
+<!-- fw8 -->
+# Lifecycle {#sec:lc}
+
+An agent that has been admitted is not yet an agent that may act. Between the acceptance of a descriptor and the first decision that reaches the network there is a sequence of checks, and this chapter specifies it. The preceding chapters described contracts an agent declares; this chapter is where those declarations become verified bindings, because a declaration remains an assertion of its contributor until the platform has tested it, and only then becomes a property of the system.
+
+The chapter also specifies what happens after activation: the authority states an agent can occupy, how it moves between them, what the party that instantiated the agent is told, and what happens when the objective cannot be met.
+
+## From descriptor to running agent {#sec:lc-chain}
+
+The chain has seven steps, in a fixed order:
+
+1. **Issue.** A descriptor is issued for instantiation to the shared platform pipeline of an AI/ML domain, together with the values it leaves to that moment: the target values of the objectives bound at instantiation and the concrete identities of its scopes.
+2. **Admit.** The pipeline admits the descriptor against the checks of @sec:lc-admission, grants the agent its authority and records the grant in the authority records of the registry.
+3. **Resolve.** A local agent then goes to its DMO. A global agent stays with the AI/ML domain that admitted it, its owning AI/ML domain, which registers it with the IDMO; the IDMO resolves the service tree into one delegation per domain and issues each to the domain concerned. Resolution happens once, at instantiation, and a change is made by a new agent (@sec:lc-replace).
+4. **Realize.** The DMO runs the checks that need the domain's facts and instantiates the tuples and the services that its part of the service tree declares, assigning identity, generation, endpoints, credentials and the agent's topic, setting up the bindings of its loops, and holds the enforced copy of the agent's authority and bounds. For a global agent its owning AI/ML domain does the same, while the IDMO assigns the agent's identity and generation and keeps its own copy of the agent's authority.
+5. **Gate.** The activation gate of @sec:lc-gate runs, and only on its outcome is the agent permitted to emit decisions.
+6. **Run.** The loop cycles locally, without a round trip to an orchestrator in each cycle, and assurance is reported throughout to the requester — the party that issued the descriptor — as @sec:lc-assurance describes.
+7. **End.** At termination the agent's topics and bindings are closed, each checked off its resolved configuration, and the generation retired.
+
+Throughout this chapter, the owning AI/ML domain of a global agent takes the place that the DMO holds for a local agent, and reports each lifecycle operation on the agent to the IDMO before it takes effect. Service orchestration, in which a customer-facing service is decomposed into resource-facing services per domain, runs in parallel with this chain.
+
+## Admission {#sec:lc-admission}
+
+Admission checks the descriptor in the admission service of the AI/ML domain to which it is issued; the checks that need a domain's facts — free resources, support of the controller and the loop latency the proposed placement achieves — run at the DMO at realization. Every check rejects on failure, and none produces a warning that lets the agent through.
+
+The structural checks establish that the descriptor is well-formed and authentic: a supported version of the descriptor structure with its compatibility satisfied, a valid hash and signature, the attestations of the artifacts where the trust domain requires them, and every dependency available at the required version.
+
+The semantic checks establish that the declared agent is one the framework permits:
+
+- **Scopes contained.** The control scope lies within the scope its observations justify, which lies within the declared domain scope, which lies within the trust domain.
+- **Capabilities resolved.** Every delegated capability names a resolvable provider whose declared scope covers the consumer's, with a pinned interface profile and range of compatible versions, and every partial capability lists its subset.
+- **Clean contracts.** Insight contracts carry no action-shaped fields, intent contracts no controller-native commands, and observation contracts no model outputs.
+- **Behavior declared.** Validity conditions are conditions over observable features that a machine can evaluate; a typed failure policy without ambiguous values is present for every capability the agent performs; the effective loop latency can be computed from the distribution of the capabilities, and the effective class is assigned; and a conflict-resolution policy is present with its priority rules.
+- **Actions bounded.** Every permitted action carries bounds on its parameters, rate limits and a declared verification method, and unverifiable actions are declared as such, with the authority they allow capped accordingly.
+
+The consistent shape of these checks is that the platform is flexible about what may be declared and strict in requiring that it be declared. A contributor may describe an unusual agent; a contributor may not describe an agent incompletely and have the gaps filled by defaults of the platform, because a default unseen by the contributor would be behavior for which nobody had taken responsibility.
+
+## The activation gate {#sec:lc-gate}
+
+A running container proves only that an agent exists. Placement establishes nothing about whether the agent can observe what it claims to observe, reach what it claims to control, or have its actions verified. The activation gate is where each of those is proven, and the emission of decisions is enabled last.
+
+Nine checks run in order, operated by the DMO on evidence the platform verifies itself, and the outcome of the gate is recorded in the authority records of the AI/ML domain (@fig:lcgate):
+
+1. **Live observation.** The Monitoring System is publishing within its scope, with coverage at or above the declared minimum: data has been observed, beyond a process having started.
+2. **Model availability and compatibility.** The declared artifacts and endpoints can be resolved, within their pinned ranges of versions.
+3. **Actuation authority.** The control scope and the action space are registered and consistent with the authority granted at admission, within what the descriptor declares.
+4. **Controller reachability.** The southbound controller is reachable and its interface version lies within the pinned range.
+5. **Verification path.** A read-back route is proven for every action declared verifiable. An action that fails this check is either declared unverifiable, with its authority capped, or rejected.
+6. **Rollback capability.** A rollback route is proven wherever the failure policy declares one.
+7. **Conflict binding.** The endpoint of mediation is bound and responding, which turns approval outside the agent from a stated rule into a property that cannot be bypassed.
+8. **Feedback route.** The path of actuation feedback is proven to both the Decision Engine and the DMO.
+9. **Correlated dry run.** One end-to-end cycle is completed with the Actuator inhibited and the feedback correlated.
+
+![The activation gate: nine checks, then the first authority state](/home/claude/d24v8/figs/lc_gate.png){#fig:lcgate width=15.5}
+
+Each of these is a precondition of a safe decision. Enabling decisions before they hold would mean that the first decision of a new agent's life is taken under unverified conditions, at the single moment of highest risk in the agent's lifecycle. Failure of the gate leaves the agent admitted but not active, with nothing partly enabled.
+
+### The correlated dry run {#sec:lc-dryrun}
+
+A binding that carries executable intent is tested with actuation inhibited before it is activated, and acceptance requires one correlated end-to-end dry run. This is the platform's proof that the whole chain operates: observation, insight, decision, inhibited actuation and the correlation of feedback, exercised once with the network untouched. The dry run is what distinguishes eight checks that each pass on their own from a chain that actually carries a cycle end to end, since components can each be reachable and still fail to correlate.
+
+### Gate outcomes {#sec:lc-outcomes}
+
+The gate has four outcomes — full, restricted, advisory and observation only — which set the first authority state: full operation leads to the closed loop with full authority, restricted operation to the closed loop with reduced authority, advisory operation to the advisory state, in which intents are published as recommendations and proceed only when approved, and observation only to monitoring only.
+
+Advisory is the right outcome for a newly admitted experimental agent, and is the adopted entry state of the extension path. An agent that must prove itself is better placed where its decisions are visible and inert than excluded until someone is confident enough to grant it authority, because only the first arrangement produces the evidence on which confidence can be based.
+
+## Authority states {#sec:lc-states}
+
+An agent occupies exactly one of the seven authority states of @sec:ceilings, held in the registry. In the state *admitted but not active*, admission has passed and the gate is unsatisfied, and no decision is emitted. In *monitoring only*, the Monitoring System and the Analytics Engine are active and the Decision Engine is not invoked. In *advisory*, intents are published as recommendations, and one proceeds only when approved, as an intent carrying the reference of the approval and after mediation; this is the entry state of experimental agents. In the *closed loop with reduced authority*, decisions are enabled within a narrowed control scope, tighter bounds and a lower priority band; this is also the state of agents downgraded by evaluation. In the *closed loop with full authority*, the agent acts within its full granted authority. In *suspended*, the emission of decisions is withdrawn and actuation is inhibited, except to complete the verification and permitted rollback of transactions in flight, while monitoring and analytics may continue. *Terminated* is the end state.
+
+The transitions follow from the states. From admitted but not active, an agent moves to the state its gate outcome sets, or to termination. From monitoring only, it moves to a higher state within its ceiling on a gate outcome or a promotion. From advisory, it moves to the closed loop with reduced authority on sustained conformant evaluation, and from there to the closed loop with full authority on sustained conformance. From every active state it moves to a lower state automatically on its declared thresholds, and to suspension. From suspension, it returns to a state within its ceiling only by a decided act with a record, or it is terminated.
+
+Promotion requires the gate and, for experimental agents, sustained conformant evaluation as well; it is decided in the AI/ML domain and then sent to the enforced copy. Demotion is automatic on declared thresholds, takes effect at once in the enforced copy held by the DMO, is then reported to the authority records and requires no human step. Every transition is a lifecycle event to the DMO and appears in assurance.
+
+The states are deliberately reversible and deliberately explicit. An authority that could be granted, but withdrawn only by human intervention, would persist through exactly the conditions that should remove it.
+
+### Isolation of instances {#sec:lc-isolation}
+
+The unit of isolation is the agent instance, identified by its descriptor, its assigned domain and its own identity. Each instance holds separate policy state, model state, decision history, action correlation, evaluation windows and lifecycle, and its generation fence is its own. Instances that share physical resources remain separate agents. A read-only collector of the Monitoring System may be shared only where the service trees of the instances it serves declare it shared and read-only, with a separately scoped logical stream for each instance. The identity of the instance is what prevents state from colliding when several agent instances occupy one domain at the same time.
+
+The capabilities realized in a domain are those the descriptors instantiated there declare, so a closed-loop agent in one domain may coexist with an observation agent in another. The monitoring flag of a resource-facing service provisions a monitoring capability for service orchestration; a closed loop exists only where a descriptor declaring one is instantiated.
+
+## Assurance to the requester {#sec:lc-assurance}
+
+The requester — the party that issued the descriptor for instantiation — is entitled to learn that the agent is meeting its objectives and fully handling what it acts on, without inspecting the internals of the agent. Five things are reported:
+
+- **objective status** against the agent's declared objectives, as met, at risk or not met;
+- **an outcome summary** of actuation, including the counts of acknowledged but unverified and of unresolved outcomes;
+- **changes of authority state**, meaning any downgrade or suspension of a participating agent;
+- **events of unachievable objectives**, raised when a Decision Engine exhausts its budget of re-decisions;
+- **the rates of unresolved conflicts and of deferrals**.
+
+The second of these carries the weight. Unverified and unresolved outcomes are precisely those that would otherwise present as success, and an agent that reports healthy while achieving nothing physically is the exact failure this reporting exists to expose. Assurance is assembled in the assurance records of the AI/ML domain from lifecycle and feedback events that the platform emits and the DMOs report, for the same reason the activation gate uses platform evidence: a component reporting on its own health reports the health it believes it has. For a global agent, its owning AI/ML domain assembles assurance end to end, adding the DMOs' reports on its delegations, which it reads through the IDMO's read link.
+
+The vocabulary of assurance is adopted from the evaluation work of UNITY-6G. Its states and the recommendations associated with each are:
+
+- **healthy** — the objective is met with no adverse indicators: continue;
+- **observe** — indicators warrant closer watching: continue, or tune;
+- **degraded** — the objective is at risk or partially unmet: tune, or scale;
+- **restricted** — operating below the declared authority: tune, or restart a component;
+- **unsafe** — conditions under which continued action is unwarranted: suspend actions;
+- **failed** — the objective is not met, with no path to recovery within the binding: terminate.
+
+The evaluator, hosted in the AI/ML domain, provides the evidence and the urgency and leaves changes to infrastructure and network to the orchestrators: the owning DMO, or the owning AI/ML domain for a global agent, applies the authorized lifecycle operation. This is the same separation Chapter 5 reached from the side of analytics, and the two agree.
+
+## Replacement runs in parallel {#sec:lc-replace}
+
+Where an agent cannot meet its objective, it reports degraded, and a change of objective, scope or service tree is made by instantiating a new agent from a new descriptor; for a global agent, the same holds where its delegations cannot meet the end-to-end objective. The framework provides no fast re-planner at runtime, because such a re-planner would be a global decision engine under another name, holding authority across domains that the federation model grants only through the delegations of the IDMO.
+
+The objective remains served while the replacement is prepared. The incumbent continues operating throughout: it keeps observing, keeps deciding within its granted authority and keeps actuating, at the degraded objective it is able to meet. The replacement is admitted, instantiated and gated in parallel, against the same checks as any other agent. What the lifecycle path costs is therefore the cutover, while the preparation takes place alongside the running service.
+
+### Handover {#sec:lc-handover}
+
+Authority over an action space has one holder at a time. The incumbent instances retain authority until the replacement instances have satisfied the activation gate; only then is authority withdrawn from the incumbents and the replacements activated. Generation fencing on the agent instance is the mechanism: intents carrying a retired generation are refused at the conflict fabric, and delegation requests carrying a retired generation are refused by the IDMO as stale, so an incumbent that has not yet observed its own demotion cannot act after the point of handover.
+
+Where a replacement instance fails its gate, the incumbents keep their authority and continue, degraded. A handover that demoted the incumbents first would turn a failed replacement into an unserved objective.
+
+Should deployments later require adaptation faster than a gated handover allows, its natural home is a supporting orchestration application operating between domains, as the UNITY-6G architecture envisages; that decision is left to a later stage, and the framework is designed to accommodate it.
+
+## Termination {#sec:lc-end}
+
+Termination retires the generation, closes the agent's topics and bindings with their subscriptions, checking each off the agent's resolved configuration, and releases the identity; for a global agent, the owning AI/ML domain reports the termination to the IDMO first, which withdraws the agent's delegations and retires its generation. An agent in termination completes or abandons its outstanding transactions according to its declared failure behavior, and every action it takes to the end is mediated.
+
+Outstanding actuation transactions that remain unresolved at termination are reported as unresolved. A terminated agent that leaves a known fault behind it is far preferable to one that leaves the network in a state nobody recorded.
+
+## Requirements {#sec:lc-reqs}
+
+**Admission and gate**
+
+- **Admission rejects on failure.** Every structural and semantic check of admission shall reject the descriptor on failure; every element of a descriptor shall come from its declaration, with no defaults supplied by the platform.
+- **Emission of decisions enabled last.** The platform shall enable the emission of decisions for an agent instance only once every check of the activation gate is satisfied; failure of the gate shall leave the instance admitted but not active, with nothing partly enabled.
+- **The gate runs on evidence the platform verifies.** Every check of the gate shall be satisfied against evidence the platform observes; live observation shall mean data observed within scope at or above the declared minimum of coverage.
+- **A correlated dry run precedes activation.** A binding carrying executable intent shall complete one correlated end-to-end cycle with actuation inhibited before activation, and newly admitted experimental agents shall enter at the advisory state.
+
+**Authority states**
+
+- **One authority state, held in the registry.** An agent instance shall occupy exactly one authority state, held in the registry, and the gate through which intents leave shall consult that state in every cycle.
+- **Demotion automatic, promotion earned.** Demotion shall occur automatically on declared thresholds, take effect at once in the enforced copy and require no human step. Promotion shall be decided in the AI/ML domain and shall require the gate and, for experimental agents, sustained conformant evaluation. Every transition shall be emitted as a lifecycle event, recorded in the authority records and reported in assurance.
+
+**Isolation**
+
+- **Isolation of each instance.** The unit of isolation shall be the agent instance, identified by its descriptor, its assigned domain and its own identity, each holding separate state, history, correlation, evaluation windows and lifecycle, with generation fencing for each instance.
+
+**Assurance**
+
+- **Assurance reaches the requester.** The platform shall report to the requester, without exposing the agent's internals, the objective status, a summary of outcomes including the counts of unverified and unresolved actions, changes of authority state, events of unachievable objectives, and the rates of unresolved conflicts and deferrals.
+- **Evaluation recommends, the orchestrator acts.** The evaluation path shall provide evidence, a state of assurance and a recommendation, and leave changes to infrastructure and network to the orchestrators: the owning DMO shall apply the authorized lifecycle operation to a local agent, and the owning AI/ML domain to a global agent after reporting it to the IDMO.
+
+**Change and end**
+
+- **Termination leaves no silent state.** Termination shall retire the generation, close the agent's topics, bindings and subscriptions and release the identity; transactions unresolved at termination shall be reported as unresolved, and every action of a terminating agent shall remain mediated.
+- **Replacement runs in parallel with the incumbent.** A change of objective, scope or service tree shall be made by a new agent instantiated from a new descriptor, and the incumbent shall continue operating while the replacement is admitted, instantiated and gated in parallel.
+- **Gated handover with one holder at a time.** Authority over an action space shall have one holder at a time: the incumbents shall retain authority until the replacements have passed the activation gate, intents and delegation requests of a retired generation shall be refused, and where a replacement fails its gate the incumbents shall keep their authority.
+
+## Contribution to the UNITY-6G KPIs {#sec:lc-kpis}
+
+The lifecycle contributes to the UNITY-6G KPIs as follows.
+
+- **Four management entities deployable in each heterogeneous domain.** The gate turns declared contracts into verified bindings, which is what lets heterogeneous contributed agents share one platform.
+- **A 20% lower performance penalty from conflicts.** The conflict binding is proven before decisions are enabled, the registry's authority state is consulted at the exit of every intent, and a gated handover keeps one holder of authority over each action space.
+- **More management tasks resolved locally.** Isolation of each instance prevents state from colliding where several agent instances occupy one domain.
+- **Service recovery below 180 s.** Automatic demotion withdraws authority without a human step, and a gated handover keeps the incumbent serving while a replacement is prepared, so recovery costs the cutover.
+- **Service availability at 99.99999%.** Admission that rejects on failure keeps incompletely declared agents away from placement, and assurance assembled from platform events surfaces the outcomes that would otherwise present as success.
+- **70% shorter deployment of AI-based algorithms.** Entry at the advisory state lets a new AI-based contribution be deployed at once and produce evidence, instead of waiting outside the platform until it has earned authority.

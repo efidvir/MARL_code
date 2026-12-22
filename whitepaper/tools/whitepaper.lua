@@ -1,42 +1,10 @@
--- Pandoc Lua filter: turn the UNITY-6G T2.3 docx into whitepaper-ready LaTeX.
---  * strips manual heading numbers and converts ALL-CAPS headings to title case
---  * inserts \appendix before the first annex
---  * turns "ID / Req-... / Priority / ..." tables into \begin{requirement} boxes
---  * attaches "Table N-M." / "Figure N-M." paragraphs as real captions
---  * unwraps block quotes that Word list styles leave inside table cells
+-- Pandoc Lua filter: whitepaper LaTeX from the Markdown sources in source/.
+--  * @sec:, @fig:, @tbl: references become "Chapter/Section/Figure/Table~\ref{...}"
+--  * figures become floats with the vector drawings of figures/
+--  * the "Requirements" sections become requirement cards, one per group
+--  * tables get the whitepaper's table environment and a numbered caption
 
 local stringify = pandoc.utils.stringify
-
-local SMALL = {}
-for w in ("a an and are as at by for from in is of on or than that the to with"):gmatch("%S+") do SMALL[w] = true end
-local SPECIAL = { AI = "AI", JSON = "JSON", KPIS = "KPIs", ["UNITY-6G"] = "UNITY-6G",
-  ["AI-NATIVE"] = "AI-Native" }
-
-local function cap(w)
-  return w:sub(1, 1):upper() .. w:sub(2):lower()
-end
-
-local function titlecase(s)
-  local out, i = {}, 0
-  for w in s:gmatch("%S+") do
-    i = i + 1
-    local r
-    if SPECIAL[w] then
-      r = SPECIAL[w]
-    elseif i > 1 and SMALL[w:lower()] and not (out[#out] or ""):match(":$") then
-      r = w:lower()
-    else
-      -- hyphenated words: capitalize each part (Agent-Facing, Fail-Closed)
-      local parts = {}
-      for p in (w .. "-"):gmatch("([^-]*)-") do
-        parts[#parts + 1] = SPECIAL[p] or cap(p)
-      end
-      r = table.concat(parts, "-")
-    end
-    out[#out + 1] = r
-  end
-  return table.concat(out, " ")
-end
 
 local function latex(blocks)
   local s = pandoc.write(pandoc.Pandoc(blocks), "latex")
@@ -47,174 +15,169 @@ local function inline_latex(inlines)
   return latex({ pandoc.Plain(inlines) })
 end
 
-local function esc(s)
-  return (s:gsub("\\", "\\textbackslash{}"):gsub("([#%%&_{}%$])", "\\%1"))
+---------------------------------------------------------------- headings
+-- level of every heading, so a reference names a chapter or a section
+local levels = {}
+
+local function collect(doc)
+  doc:walk({
+    Header = function(h)
+      if h.identifier ~= "" then levels[h.identifier] = h.level end
+    end,
+  })
 end
 
--- unwrap BlockQuote anywhere inside a cell
-local unquote = { BlockQuote = function(b) return b.content end }
+---------------------------------------------------------------- references
+local WORD = { fig = "Figure", tbl = "Table" }
 
--- Word cells sometimes carry "• item" paragraphs instead of a real list;
--- turn each run of them into a BulletList.
-local function bulletize(blocks)
-  local out, items = {}, nil
-  local function flush()
-    if items then out[#out + 1] = pandoc.BulletList(items); items = nil end
+local function ref_word(id)
+  local kind = id:match("^(%a+):")
+  if kind == "sec" then
+    return (levels[id] == 1) and "Chapter" or "Section"
   end
-  for _, b in ipairs(blocks) do
-    local first = (b.t == "Para" or b.t == "Plain") and b.content[1]
-    if first and first.t == "Str" and first.text:match("^•") then
-      local inl = pandoc.List(b.content)
-      local rest = first.text:gsub("^•%s*", "")
-      if rest == "" then inl:remove(1) else inl[1] = pandoc.Str(rest) end
-      while #inl > 0 and (inl[1].t == "Space" or inl[1].t == "SoftBreak") do inl:remove(1) end
-      items = items or {}
-      items[#items + 1] = { pandoc.Plain(inl) }
-    else
-      flush()
-      out[#out + 1] = b
+  return WORD[kind]
+end
+
+local function Cite(c)
+  local parts = {}
+  for _, cit in ipairs(c.citations) do
+    local id = cit.id
+    local word = ref_word(id)
+    if not word then return nil end
+    parts[#parts + 1] = word .. "~\\ref{" .. id .. "}"
+  end
+  local out
+  if #parts == 1 then
+    out = parts[1]
+  else
+    out = table.concat(parts, ", ", 1, #parts - 1) .. " and " .. parts[#parts]
+  end
+  return pandoc.RawInline("latex", out)
+end
+
+---------------------------------------------------------------- figures
+-- source/ names each figure by its identifier; FIGFILE maps it to a drawing
+local function figure_latex(id, src, caption_inlines, width)
+  local w = width or "\\linewidth"
+  local body
+  if src:match("%.tex$") then
+    -- a drawing kept as TikZ source
+    body = "\\input{" .. src .. "}"
+  else
+    body = "\\includegraphics[width=" .. w .. ",height=0.46\\textheight,keepaspectratio]{" .. src .. "}"
+  end
+  local lines = {
+    "\\begin{figure}[tbp]",
+    "\\centering",
+    body,
+    "\\caption{" .. inline_latex(caption_inlines) .. "}",
+  }
+  if id and id ~= "" then lines[#lines + 1] = "\\label{" .. id .. "}" end
+  lines[#lines + 1] = "\\end{figure}"
+  return pandoc.RawBlock("latex", table.concat(lines, "\n"))
+end
+
+local function Figure(f)
+  local img
+  f:walk({ Image = function(i) img = i end })
+  if not img then return nil end
+  local caption = {}
+  for _, b in ipairs(f.caption.long) do
+    for _, x in ipairs(b.content or {}) do caption[#caption + 1] = x end
+  end
+  if #caption == 0 then caption = img.caption end
+  local id = f.identifier ~= "" and f.identifier or img.identifier
+  local width = img.attributes and img.attributes["texwidth"]
+  return figure_latex(id, img.src, caption, width)
+end
+
+---------------------------------------------------------------- tables
+local function Table(t)
+  -- "Caption {#tbl:id widths=...}": keep the caption, take the identifier
+  local id
+  local cap = {}
+  for _, b in ipairs(t.caption.long) do
+    for _, x in ipairs(b.content or {}) do cap[#cap + 1] = x end
+  end
+  local cut = nil
+  for i, x in ipairs(cap) do
+    if x.t == "Str" and x.text:match("^{#tbl:") then
+      id = x.text:match("^{#(tbl:[%w%-]+)")
+      cut = i
+      break
     end
   end
-  flush()
-  return out
-end
-
-local function cell_blocks(c)
-  local d = pandoc.Pandoc(c.contents):walk(unquote)
-  return bulletize(d.blocks)
-end
-
----------------------------------------------------------------- headings
-local in_annex = false
-function Header(h)
-  local text = stringify(h.content)
-  local annex = text:match("^ANNEX%s+%u%s+(.*)$")
-  local stripped = annex or text:match("^[%dA-Z]+%.[%d.]*%s+(.*)$") or text:match("^%d+%s+(.*)$")
-  if not stripped then return h end
-  -- only reformat if the heading was ALL CAPS
-  if stripped == stripped:upper() then stripped = titlecase(stripped) end
-  h.content = { pandoc.Str(stripped) }
-  if annex and not in_annex then
-    in_annex = true
-    return { pandoc.RawBlock("latex", "\\appendix"), h }
+  if cut then
+    local kept = {}
+    for i = 1, cut - 1 do kept[#kept + 1] = cap[i] end
+    while #kept > 0 and (kept[#kept].t == "Space" or kept[#kept].t == "SoftBreak") do
+      table.remove(kept)
+    end
+    cap = kept
   end
-  return h
+  if id == nil and t.identifier ~= "" then id = t.identifier end
+  -- the label rides in the caption, which longtable sets in the table's head
+  if id then cap[#cap + 1] = pandoc.RawInline("latex", "\\label{" .. id .. "}") end
+  t.caption = { long = { pandoc.Plain(cap) } }
+  t.attr = pandoc.Attr("", {}, {})
+  -- header cells in bold
+  for _, row in ipairs(t.head.rows) do
+    for _, cell in ipairs(row.cells) do
+      cell.contents = pandoc.Blocks(cell.contents):walk({
+        Plain = function(p) return pandoc.Plain({ pandoc.Strong(p.content) }) end,
+        Para = function(p) return pandoc.Para({ pandoc.Strong(p.content) }) end,
+      })
+    end
+  end
+  local wide = #t.colspecs >= 5
+  local open = "\\begin{wptable}" .. (wide and "\\footnotesize" or "")
+  return { pandoc.RawBlock("latex", open), t, pandoc.RawBlock("latex", "\\end{wptable}") }
 end
 
 ---------------------------------------------------------------- requirements
-local function is_requirement(t)
-  local h = t.head.rows[1]
-  if not h or #h.cells ~= 4 then return false end
-  return stringify(h.cells[1].contents) == "ID" and stringify(h.cells[2].contents):match("^Req%-") ~= nil
+local function is_group_title(b)
+  return b and (b.t == "Para" or b.t == "Plain") and #b.content == 1 and b.content[1].t == "Strong"
 end
 
-local function requirement(t)
-  local h = t.head.rows[1].cells
-  local id = stringify(h[2].contents)
-  local prio = stringify(h[4].contents)
-  local name, fields = "", {}
-  for _, body in ipairs(t.bodies) do
-    for _, row in ipairs(body.body) do
-      local label = stringify(row.cells[1].contents):gsub("%s+", " ")
-      local blocks = {}
-      for k = 2, #row.cells do
-        for _, b in ipairs(cell_blocks(row.cells[k])) do blocks[#blocks + 1] = b end
-      end
-      if label == "Name" then
-        name = latex(blocks)
-      else
-        label = label:gsub("Description/ ?Rationale", "Description / rationale")
-        fields[#fields + 1] = "\\reqfield{" .. esc(label) .. "}{%\n" .. latex(blocks) .. "}"
-      end
-    end
+local function req_item(item)
+  -- an item starts with **Name.** followed by the statement
+  local first = item[1]
+  if not first or (first.t ~= "Plain" and first.t ~= "Para") or first.content[1].t ~= "Strong" then
+    return "\\reqitem{}{" .. latex(item) .. "}"
   end
-  local out = "\\begin{requirement}{" .. esc(id) .. "}{" .. esc(prio) .. "}{" .. name .. "}\n"
-    .. table.concat(fields, "\n") .. "\n\\end{requirement}"
-  return pandoc.RawBlock("latex", out)
+  local name = stringify(first.content[1]):gsub("%.%s*$", "")
+  local rest = {}
+  for i = 2, #first.content do rest[#rest + 1] = first.content[i] end
+  while #rest > 0 and (rest[1].t == "Space" or rest[1].t == "SoftBreak") do table.remove(rest, 1) end
+  local body = { pandoc.Plain(rest) }
+  for i = 2, #item do body[#body + 1] = item[i] end
+  local esc = name:gsub("([#%%&_{}%$])", "\\%1")
+  return "\\reqitem{" .. esc .. "}{" .. latex(body) .. "}"
 end
 
----------------------------------------------------------------- captions
-local function caption_of(block, kind)
-  if not block or (block.t ~= "Para" and block.t ~= "Plain") then return nil end
-  local s = stringify(block.content)
-  local num, rest = s:match("^" .. kind .. " ([%u%d]+%-%d+)%.%s+(.*)$")
-  if not num or #s > 220 then return nil end
-  -- drop the leading "Table N-M." inlines, keep formatting of the rest
-  local inl, seen, out = block.content, 0, {}
-  local i = 1
-  while i <= #inl and seen < 2 do
-    if inl[i].t == "Str" then seen = seen + 1 end
-    i = i + 1
-  end
-  while i <= #inl and (inl[i].t == "Space" or inl[i].t == "SoftBreak") do i = i + 1 end
-  for j = i, #inl do out[#out + 1] = inl[j] end
-  return num, out
-end
-
-local function figure_latex(img_block, num, cap)
-  local img = nil
-  pandoc.Pandoc({ img_block }):walk({ Image = function(im) img = im end })
-  local src = img.src
-  local c = inline_latex(cap)
-  return pandoc.RawBlock("latex", table.concat({
-    "\\begin{figure}[htbp]",
-    "\\centering",
-    "\\includegraphics[width=\\linewidth,height=0.45\\textheight,keepaspectratio]{" .. src .. "}",
-    "\\captionnum{" .. num .. "}",
-    "\\caption{" .. c .. "}",
-    "\\label{fig:" .. num .. "}",
-    "\\end{figure}" }, "\n"))
-end
-
-local function has_image(b)
-  local found = false
-  if b.t == "Para" or b.t == "Plain" then
-    for _, x in ipairs(b.content) do if x.t == "Image" then found = true end end
-  elseif b.t == "Figure" then found = true end
-  return found
-end
-
-local function fix_table(t)
-  -- unwrap quotes and normalize "•" paragraphs in every cell
-  t = t:walk(unquote)
-  local function fix_rows(rows)
-    for _, row in ipairs(rows) do
-      for _, c in ipairs(row.cells) do c.contents = bulletize(c.contents) end
-    end
-  end
-  fix_rows(t.head.rows)
-  for _, body in ipairs(t.bodies) do fix_rows(body.body) end
-  return t
-end
-
-function Blocks(blocks)
-  local out = {}
-  local i = 1
+local function requirements(blocks)
+  local out, i = {}, 1
+  local in_reqs, req_level = false, nil
   while i <= #blocks do
     local b = blocks[i]
-    if b.t == "Table" then
-      if is_requirement(b) then
-        out[#out + 1] = requirement(b)
-      else
-        local num, cap = caption_of(blocks[i + 1], "Table")
-        b = fix_table(b)
-        local size = (#b.colspecs >= 7) and "\\footnotesize" or ""
-        if num then
-          b.caption = { long = { pandoc.Plain(cap) } }
-          i = i + 1
-        end
-        out[#out + 1] = pandoc.RawBlock("latex", "\\begin{wptable}{" .. (num or "") .. "}" .. size)
-        out[#out + 1] = b
-        out[#out + 1] = pandoc.RawBlock("latex", "\\end{wptable}")
+    if b.t == "Header" then
+      if in_reqs and b.level <= req_level then in_reqs = false end
+      if stringify(b.content):match("^Requirements") then
+        in_reqs, req_level = true, b.level
       end
-    elseif has_image(b) then
-      local num, cap = caption_of(blocks[i + 1], "Figure")
-      if num then
-        out[#out + 1] = figure_latex(b, num, cap)
-        i = i + 1
-      else
-        out[#out + 1] = b
-      end
+      out[#out + 1] = b
+    elseif in_reqs and is_group_title(b) and blocks[i + 1] and blocks[i + 1].t == "BulletList" then
+      local title = inline_latex(b.content[1].content)
+      local items = {}
+      for _, it in ipairs(blocks[i + 1].content) do items[#items + 1] = req_item(it) end
+      out[#out + 1] = pandoc.RawBlock("latex",
+        "\\begin{reqgroup}{" .. title .. "}\n" .. table.concat(items, "\n") .. "\n\\end{reqgroup}")
+      i = i + 1
+    elseif in_reqs and b.t == "BulletList" then
+      local items = {}
+      for _, it in ipairs(b.content) do items[#items + 1] = req_item(it) end
+      out[#out + 1] = pandoc.RawBlock("latex",
+        "\\begin{reqgroup}{}\n" .. table.concat(items, "\n") .. "\n\\end{reqgroup}")
     else
       out[#out + 1] = b
     end
@@ -223,26 +186,10 @@ function Blocks(blocks)
   return out
 end
 
--- let long identifiers (field.paths, snake_case) break after "." and "_"
-local function breakable(s)
-  if s.text == "KPIMARK" then return pandoc.RawInline("latex", "\\kpimark{}") end
-  if not s.text:match("_") and not (#s.text >= 14 and s.text:match("%l%.%l")) then
-    return nil
-  end
-  local out, buf = {}, ""
-  for ch in s.text:gmatch(utf8.charpattern) do
-    buf = buf .. ch
-    if ch == "_" or ch == "." then
-      out[#out + 1] = pandoc.Str(buf); buf = ""
-      out[#out + 1] = pandoc.RawInline("latex", "\\allowbreak{}")
-    end
-  end
-  if buf ~= "" then out[#out + 1] = pandoc.Str(buf) end
-  return out
+---------------------------------------------------------------- document
+function Pandoc(doc)
+  collect(doc)
+  doc = doc:walk({ Cite = Cite, Figure = Figure, Table = Table })
+  doc.blocks = requirements(doc.blocks)
+  return doc
 end
-
-return {
-  { Header = Header },
-  { Str = breakable },
-  { Blocks = Blocks },
-}

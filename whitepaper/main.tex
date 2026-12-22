@@ -1,16 +1,17 @@
 %% =====================================================================
 %%  UNITY-6G White Paper -- The AI-Native Agentic Framework
-%%  Source: T2.3 contribution to D2.4 (v3.1), converted to LaTeX.
-%%  Overleaf: upload the zip, keep the compiler on pdfLaTeX (default).
+%%  Built from the framework specification, version 8, with the decisions
+%%  recorded through 22 December 2026. Chapters are generated from source/
+%%  by tools/build.py. Overleaf: keep the compiler on pdfLaTeX (default).
 %% =====================================================================
 \documentclass[11pt,a4paper,oneside]{article}
 \usepackage{unity6g-whitepaper}
 
 \newcommand{\wptitle}{The AI-Native Agentic Framework}
 \newcommand{\wpsubtitle}{Contracts, Authority and Governance for Multi-Party\\Network Intelligence in UNITY-6G}
-\newcommand{\wpsource}{Based on the Task~2.3 contribution to Deliverable D2.4,\\
-  \emph{Final Release of the UNITY-6G Architecture and Trustworthiness}}
-\newcommand{\wpdate}{October 2026}
+\newcommand{\wpsource}{The framework specification, version 8, with the decisions\\
+  recorded through its realization up to 22 December 2026}
+\newcommand{\wpdate}{December 2026}
 
 \hypersetup{pdftitle={\wptitle},pdfsubject={UNITY-6G White Paper},
   pdfkeywords={6G, AI-native, agents, closed-loop automation, intent-driven management, governance}}
@@ -40,14 +41,14 @@
   \node[anchor=north west,text width=0.78\paperwidth,align=left]
     at ([xshift=24mm,yshift=-0.64\paperheight]current page.north west) {%
       \sffamily\color{wpnavy}
-      {\large\bfseries UNITY-6G Project}\\[2mm]
+      {\large\bfseries UNITY-6G}\\[2mm]
       {\color{wpgray}\wpsource}\\[10mm]
       {\color{wpgray}\wpdate}};
   \node[anchor=south west,text width=0.8\paperwidth,align=left]
     at ([xshift=24mm,yshift=18mm]current page.south west) {%
       \sffamily\scriptsize\color{wpgray}
-      \textcopyright{} 2025--2027 UNITY-6G. Public. Adapted from the UNITY-6G Task~2.3 contribution
-      to Deliverable D2.4 (draft v0.1).};
+      \textcopyright{} 2025--2027 UNITY-6G. Public. Edition of December 2026. The concepts follow the
+      framework specification of the UNITY-6G agentic framework, version 8 (deliverable D2.4).};
 \end{tikzpicture}
 \end{titlepage}
 
@@ -64,20 +65,19 @@
 
 %% ------------------------------------------------------------------ body
 \input{sections/01-introduction}
-\input{sections/02-lineage-and-state-of-the-art}
-\input{sections/03-the-ai-native-agent-framework}
-\input{sections/04-the-monitoring-system}
-\input{sections/05-the-analytics-engine}
-\input{sections/06-the-decision-engine}
-\input{sections/07-the-actuator}
-\input{sections/08-interconnection}
-\input{sections/09-lifecycle}
-\input{sections/10-conflict-resolution-and-governance}
-\input{sections/11-integration}
-\input{sections/12-key-performance-indicators-and-value-indicators}
-
-\appendix
-\input{sections/annex-a-json-schemas}
-\input{sections/annex-b-type-catalog}
+\input{sections/02-ai-native-approach}
+\input{sections/03-lineage}
+\input{sections/04-framework}
+\input{sections/05-monitoring-system}
+\input{sections/06-analytics-engine}
+\input{sections/07-decision-engine}
+\input{sections/08-actuator}
+\input{sections/09-interconnection}
+\input{sections/10-lifecycle}
+\input{sections/11-conflict-resolution-and-governance}
+\input{sections/12-integration}
+\input{sections/13-use-cases}
+\input{sections/14-kpis-and-value-indicators}
+\input{sections/15-realization}
 
 \end{document}

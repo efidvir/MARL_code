@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Build sections/*.tex from the Markdown sources in source/.
+
+Usage (from the whitepaper folder):  python3 -I tools/build.py
+Requires pandoc 3.1 or later. The sources are converted in one pandoc run, so that a
+reference names a chapter or a section correctly whichever file holds its target; the
+output is then split into one LaTeX file per chapter.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(HERE, "source")
+OUT = os.path.join(HERE, "sections")
+FILTER = os.path.join(HERE, "tools", "whitepaper.lua")
+
+# Chapter order of the whitepaper
+ORDER = [
+    "01-introduction",
+    "02-ai-native-approach",
+    "03-lineage",
+    "04-framework",
+    "05-monitoring-system",
+    "06-analytics-engine",
+    "07-decision-engine",
+    "08-actuator",
+    "09-interconnection",
+    "10-lifecycle",
+    "11-conflict-resolution-and-governance",
+    "12-integration",
+    "13-use-cases",
+    "14-kpis-and-value-indicators",
+    "15-realization",
+]
+
+# Plain "Chapter N" in the text of the framework specification, version 8, names its own
+# chapter numbers; each becomes a reference to the chapter's label.
+FW8_CHAPTERS = {
+    1: "sec:intro", 2: "sec:lineage", 3: "sec:framework", 4: "sec:ms", 5: "sec:ae",
+    6: "sec:de", 7: "sec:act", 8: "sec:ic", 9: "sec:lc", 10: "sec:cg", 11: "sec:in", 12: "sec:kp",
+}
+
+# Drawings: every figure identifier names its file in figures/
+FIGURES = {
+    "fig:arch": "figures/arch.pdf",
+    "fig:anatomy": "figures/anatomy.pdf",
+    "fig:scopes": "figures/scopes.pdf",
+    "fig:states": "figures/states.pdf",
+    "fig:chain": "figures/chain.pdf",
+    "fig:cycle": "figures/runtime.pdf",
+    "fig:budget": "figures/budget.tex",
+    "fig:bounds": "figures/bounds.pdf",
+    "fig:mstravel": "figures/monitoring.pdf",
+    "fig:aequality": "figures/analytics.pdf",
+    "fig:degate": "figures/decision.pdf",
+    "fig:actoutcomes": "figures/outcomes.pdf",
+    "fig:ictopics": "figures/topics.pdf",
+    "fig:lcgate": "figures/lifecycle.pdf",
+    "fig:cgsurface": "figures/fabric.pdf",
+    "fig:paths": "figures/paths.pdf",
+    "fig:inter": "figures/interconnect.pdf",
+    "fig:uc1life": "figures/uc1-lifecycle.pdf",
+    "fig:uc1map": "figures/uc1-map.pdf",
+    "fig:uc2life": "figures/uc2-lifecycle.pdf",
+    "fig:uc2map": "figures/uc2-map.pdf",
+    "fig:uc3life": "figures/uc3-lifecycle.pdf",
+    "fig:uc3map": "figures/uc3-map.pdf",
+    "fig:uc4life": "figures/uc4-lifecycle.pdf",
+    "fig:ucmeet": "figures/uc-meet.pdf",
+}
+
+NBSP = "\u00a0"
+
+
+def chapter_refs(text):
+    def one(n):
+        return "\\ref{" + FW8_CHAPTERS[int(n)] + "}"
+
+    def repl(m):
+        word, a, conj, b = m.group(1), m.group(2), m.group(3), m.group(4)
+        if b:
+            return f"{word}{NBSP}{one(a)} {conj} {one(b)}"
+        return f"{word}{NBSP}{one(a)}"
+
+    return re.sub(r"\b(Chapters?) (\d{1,2})(?: (and|to|or) (\d{1,2}))?\b", repl, text)
+
+
+def figures(text):
+    # ![caption](any/path.png){#fig:id ...}  ->  the drawing of figures/
+    def repl(m):
+        cap, ident, rest = m.group(1), m.group(2), m.group(3)
+        src = FIGURES.get(ident)
+        if src is None:
+            sys.exit(f"no drawing for {ident}")
+        return f"![{cap}]({src}){{#{ident}{rest}}}"
+
+    return re.sub(r"!\[([^\]]*)\]\([^)]*\)\{#(fig:[\w-]+)([^}]*)\}", repl, text)
+
+
+def tables(text):
+    # a "Table:" caption needs a blank line before the rows that follow it
+    return re.sub(r"^(Table: .*)\n(\|)", r"\1\n\n\2", text, flags=re.M)
+
+
+def prepare(name, text):
+    if "<!-- fw8 -->" in text:
+        text = chapter_refs(text.replace("<!-- fw8 -->\n", ""))
+    text = figures(text)
+    text = tables(text)
+    marker = "```{=latex}\n%%FILE: " + name + "\n```\n\n"
+    return marker + text.strip() + "\n\n"
+
+
+def main():
+    parts = []
+    for name in ORDER:
+        path = os.path.join(SRC, name + ".md")
+        if not os.path.exists(path):
+            sys.exit(f"missing source {path}")
+        with open(path, encoding="utf-8") as f:
+            parts.append(prepare(name, f.read()))
+    tmp = tempfile.mkdtemp()
+    src = os.path.join(tmp, "all.md")
+    out = os.path.join(tmp, "all.tex")
+    with open(src, "w", encoding="utf-8") as f:
+        f.write("".join(parts))
+    subprocess.run(["pandoc", src, "-f", "markdown", "-t", "latex", "--top-level-division=section",
+                    "--wrap=preserve", "--lua-filter", FILTER, "-o", out], check=True)
+    with open(out, encoding="utf-8") as f:
+        tex = f.read()
+    chunks = re.split(r"^%%FILE: (\S+)\n", tex, flags=re.M)
+    os.makedirs(OUT, exist_ok=True)
+    written = 0
+    for i in range(1, len(chunks), 2):
+        name, body = chunks[i], chunks[i + 1]
+        with open(os.path.join(OUT, name + ".tex"), "w", encoding="utf-8") as f:
+            f.write(f"%% {name}.tex -- generated by tools/build.py from source/{name}.md\n\n")
+            f.write(body.strip() + "\n")
+        written += 1
+    print(f"wrote {written} chapter files to sections/")
+
+
+if __name__ == "__main__":
+    main()
