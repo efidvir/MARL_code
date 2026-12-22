@@ -4,6 +4,5 @@
 *.toc
 *.lot
 *.lof
-*.pdf
-*.zip
+/main.pdf
 __pycache__/
