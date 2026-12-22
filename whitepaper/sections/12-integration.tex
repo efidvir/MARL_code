@@ -120,7 +120,7 @@ The framework is built on top of the UNITY-6G architecture as a set of component
 \item
   \textbf{In each AI/ML domain}, admission, the registry, the type catalog, evaluation, the endpoint of the conflict fabric for the cross-domain resolution and the host of the global agents the domain owns sit beside the domain's own model registry, pipelines and serving, which carry the lifecycle of every model the agents use.
 \item
-  \textbf{On the service-based management bus}, the agents' message types travel within the bus's existing structure and on its existing topics, and each agent instance has one topic of its own for its lifecycle and authority events (Section~\ref{sec:ic-topics}).
+  \textbf{On the service-based management bus}, the agents' message types travel within the bus's existing structure and on its existing topics, and each agent instance has one topic of its own for its lifecycle and authority events and the reports of its assurance (Section~\ref{sec:ic-topics}).
 \item
   \textbf{At the controllers}, southbound adapters with read-back sit in the runtime of each Actuator, which submits its changes through them; the controllers stay as they are.
 \item
@@ -148,7 +148,7 @@ Eight seams join this framework to the rest of the architecture. Each has an own
 \item
   \textbf{The path from the Decision Engine to the conflict fabric}, as specified in Chapter~\ref{sec:cg}: register, submit, verdict and notify; screening; bounded approval with stored validity; and the token checked at the Actuator. \emph{Owners: conflict resolution and the agent framework.}
 \item
-  \textbf{The path from the Analytics Engine to model logistics and to the evaluator}, both hosted in the AI/ML domain. Models are resolved by digest through bindings of the Data Continuum, carrying their input and output schemas, the version of their feature set and the metadata of their approved use. The evaluator consumes the platform's own evidence, decides the agent's changes of authority, which the enforced copy applies (Section~\ref{sec:lc-evaluation}), and recommends every change to infrastructure and network, on which the DMO, or the owning AI/ML domain for a global agent, acts. \emph{Owners: the AI/ML domain, which hosts model logistics and the evaluation function, and the agent framework.}
+  \textbf{The path from the Analytics Engine to model logistics and to the evaluator}, both hosted in the AI/ML domain. Models are resolved by digest through bindings of the Data Continuum, carrying their input and output schemas, the version of their feature set and the metadata of their approved use. The evaluator consumes the platform's own evidence, decides the agent's promotions and its demotions on divergence, which the enforced copy applies (Section~\ref{sec:lc-evaluation}), and recommends every change to infrastructure and network, on which the DMO, or the owning AI/ML domain for a global agent, acts. \emph{Owners: the AI/ML domain, which hosts model logistics and the evaluation function, and the agent framework.}
 \item
   \textbf{The mapping from application to tuple}, which is the classification of Section~\ref{sec:in-classes} together with the role contracts. \emph{Owners: the agent framework and the providers of applications.}
 \item

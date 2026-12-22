@@ -80,6 +80,9 @@
 %% ------------------------------------------------------------------ headings
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
+\renewcommand*\l@subsection{\@dottedtocline{2}{1.5em}{2.9em}}
+\renewcommand*\@pnumwidth{2em}
+\renewcommand*\@tocrmarg{3em}
 \titleformat{\section}[display]
   {\sffamily\bfseries\color{wpnavy}}
   {\color{wpteal}\fontsize{40}{40}\selectfont\thesection}
@@ -164,6 +167,8 @@
 
 %% ------------------------------------------------------------------ hyperlinks (last)
 \RequirePackage[hidelinks,bookmarksnumbered,bookmarksopen]{hyperref}
+\renewcommand{\theHtable}{\thesection.\arabic{table}}
+\renewcommand{\theHfigure}{\thesection.\arabic{figure}}
 \hypersetup{colorlinks=true,linkcolor=wpnavy,urlcolor=wpteal,citecolor=wpteal}
 \RequirePackage{bookmark}
 

@@ -34,6 +34,7 @@ Upload `unity6g-whitepaper-overleaf.zip` (New Project → Upload Project), keep 
 | `figures/*.pdf`, `figures/svg/` | The drawings as vector PDF, with their SVG sources |
 | `figures/budget.tex` | The loop-budget drawing, in TikZ |
 | `tools/build.py`, `tools/whitepaper.lua` | The converter from `source/` to `sections/` |
+| `CHANGES.md` | What changed in this edition, the decisions it follows, and the points left to the owner |
 
 ## Editing and rebuilding
 

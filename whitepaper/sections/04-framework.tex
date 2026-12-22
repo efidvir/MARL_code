@@ -779,7 +779,7 @@ budget of the class}
 \label{fig:cycle}
 \end{figure}
 
-A capability runtime emits only while it is ready: while its copy of the agent's authority is known, its contributed logic reports the build and the parameters that the descriptor pins, every binding its configuration names is realized and open, and, for a Decision Engine or an Actuator, its state store answers and, for a Decision Engine, its mediation endpoint serves. The safety of what the runtime emits depends on every one of these conditions. Each change of readiness is reported to the DMO, and a runtime that loses one of these conditions stops at once, failing closed, and resumes when the condition returns, a Decision Engine that loses its mediation endpoint continuing only the intents within an action envelope valid at the loss, until its expiry; the loss of mediation, of the state store or of the enforced copy leaves the authority state as it is (Section~\ref{sec:ceilings}).
+A capability runtime emits only while it is ready: while its copy of the agent's authority is known, its contributed logic reports the build and the parameters that the descriptor pins, every binding its configuration names is realized and open, and, for a Decision Engine or an Actuator, its state store answers and, for a Decision Engine, its mediation endpoint serves, apart from the intents within an action envelope valid at a loss of mediation, which continue until the envelope's expiry. The safety of what the runtime emits depends on every one of these conditions. Each change of readiness is reported to the DMO, and a runtime that loses one of these conditions stops at once, failing closed, and resumes when the condition returns; the loss of mediation, of the state store or of the enforced copy leaves the authority state as it is (Section~\ref{sec:ceilings}).
 
 \hypertarget{sec:cycles}{%
 \subsubsection{Function contracts and cycle order}\label{sec:cycles}}
@@ -1037,10 +1037,11 @@ descriptor, the values bound at its instantiation and the delegation it
 realizes, where it realizes one; values reported by the agent at runtime
 shall leave them unchanged. The configuration of each capability shall
 be resolved only from the admitted descriptor, the catalog, the
-instance, the placement fixed for it and the facts its site declares,
-and a required value that none of them holds shall be reported to its
-source as a problem; a configuration, or any other document of the
-platform, that lacks a required value shall be refused.}
+instance, the placement fixed for it, the facts its site declares and
+the fixed rules of the platform, and a required value that none of them
+holds shall be reported to its source as a problem; a configuration, or
+any other document of the platform, that lacks a required value shall be
+refused.}
 \reqitem{Descriptor structure}{A descriptor shall contain the parts required for its composition class
 and no part excluded for that class, and shall follow the version of the
 descriptor structure it declares; its conditions shall follow the fixed
@@ -1134,12 +1135,13 @@ runtime.}
 contributed logic matches the build and parameters the descriptor pins,
 every binding its configuration names is realized and open, and, for a
 Decision Engine or an Actuator, its state store answers and, for a
-Decision Engine, its mediation endpoint serves; every change of
-readiness shall be reported to the DMO. The loss of mediation, of the
-state store or of the enforced copy shall stop decisions at once and
-leave the authority state as it is; on a loss of mediation, the intents
-within an action envelope valid at the loss shall continue until its
-expiry.}
+Decision Engine, its mediation endpoint serves, apart from the intents
+within an action envelope valid at a loss of mediation, which shall
+continue until the envelope's expiry; every change of readiness shall be
+reported to the DMO. The loss of the state store or of the enforced copy
+shall stop every decision at once, and the loss of mediation every
+decision that needs a verdict; each loss shall leave the authority state
+as it is.}
 \reqitem{Function contracts and deadlines}{The runtime shall invoke contributed logic only through the function
 contract of its capability, in the order of its cycle and within its
 deadline. An overrun or an error shall be treated as the capability's

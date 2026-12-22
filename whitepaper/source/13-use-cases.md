@@ -37,7 +37,7 @@ Stage 2 begins when an event is detected, or when a predicted one crosses the th
 
 #### Stage 2: respond {#sec:uc1-s2}
 
-1. **Detection and protection.** Monitoring Systems detect the event through lost sources, power alarms and degraded links, and report what they still observe, with its coverage, so a partly blind domain is known as such; where the prediction agent foresaw the event, its insight selects the matching recovery plan. Agents with degraded evidence apply their declared behavior, diverging agents are demoted, energy saving is withdrawn, and the critical-flow assurance agent raises the priority of critical flows through the exposure services.
+1. **Detection and protection.** Monitoring Systems detect the event through lost sources, power alarms and degraded links, and report what they still observe, with its coverage, so a partly blind domain is known as such; where the prediction agent foresaw the event, its insight informs the restoration agents' choice of the matching recovery plan. Agents with degraded evidence apply their declared behavior, diverging agents are demoted, energy saving is withdrawn, and the critical-flow assurance agent raises the priority of critical flows through the exposure services.
 2. **Restoration with prepared authority.** Local restoration agents trigger the staged actions within their envelopes, and the DMOs deploy MEC units, activate RAN elements on non-terrestrial platforms and satellite backhaul, re-home functions and redistribute capacity among the nodes still active; because each action lies inside envelopes granted in advance, among them an action envelope that is itself a verdict of the fabric, it proceeds at once, at local latency, without a new verdict in its cycle.
 3. **Operation when cut off.** A domain cut off from the IDMO keeps operating (@sec:ic-unreachable): its DMO holds the enforced authority and delegations, its conflict fabric stays reachable, and a change needing a verdict from beyond the domain waits for contact, which realizes partial network activation.
 4. **Sharing under scarcity.** Competing demands are mediated within a domain (Type 1) and across domains (Type 2), and negotiated between the IDMO and a DMO (Type 3), under registered priorities and smart contracts, with outcomes on the ledger.
@@ -195,7 +195,7 @@ Five stages, from design and setup to service evolution, run across three partie
 
 #### Stage 1: modular digital twin design and setup {#sec:uc3-s1}
 
-Modular libraries for each domain, with observability through CAPIF, are composed by a DT Core through event-driven interfaces. A versioned composition profile per scenario fixes the libraries, parameters and coupling from the topology, policies and baseline telemetry, so that every run is reproducible, and Network Applications invoke what-if scenarios (flow a).
+Modular libraries for each domain, with their observability exposed through the Network Exposure Framework, are composed by a DT Core through event-driven interfaces. A versioned composition profile per scenario fixes the libraries, parameters and coupling from the topology, policies and baseline telemetry, so that every run is reproducible, and Network Applications invoke what-if scenarios (flow a).
 
 #### Stage 2: scenario simulation and conflict resolution {#sec:uc3-s2}
 
@@ -225,6 +225,8 @@ Models and policies are retrained on curated live and simulated data and validat
 
 The architecture supplies the twin, the data, the pipelines and the controls (@tbl:ucarch); the agents run the loops that use them, and the lifecycle of the framework carries the promotion of what UC3 validates. An agent of any use case asks the advisory scenario evaluation agent to test its candidate changes and receives a ranked recommendation, which is evidence for its decision and confers no authority; it decides, has its intent mediated, the verdict staying with the conflict fabric, and acts with its own Actuator. @tbl:uc3agents lists the agents of UC3, and @fig:uc3map places them in the architecture.
 
+![UC3 in the UNITY-6G architecture: the twin, the agents that use it, and the path by which validated artifacts reach the live network](figs/f76_uc3map.png){#fig:uc3map}
+
 Table: The agents of UC3 {#tbl:uc3agents}
 
 | Agent | Scope and placement | Capabilities and latency class | Authority | Stages |
@@ -247,15 +249,13 @@ Their Analytics Engines score KPIs, check regressions, run sensitivity analyses 
 
 In @fig:uc3map, the letters are the flows of @fig:uc3life: the scenario evaluation agent sends what-if requests to the twin (a), the scenarios run in the twin (b), and their results return through the validity gate (c); an artifact recommended for promotion passes the provenance, safety and twin-based gates in the AI/ML domain and reaches the domains over the bus (d), where the activation gate of each DMO checks its readiness and the artifact holds the authority it has earned so far; and the live state returns through the Data Continuum (e), where the twin synchronization agent recalibrates the twin.
 
-![UC3 in the UNITY-6G architecture: the twin, the agents that use it, and the path by which validated artifacts reach the live network](figs/f76_uc3map.png){#fig:uc3map}
-
 @tbl:uc3stages maps each stage to the architecture, to the operations it relies on and to its outputs.
 
 Table: UC3 stages mapped to the architecture and to the agentic framework {#tbl:uc3stages}
 
 | Stage | Architecture | Agentic operations | Outputs |
 |-------------------|--------------------------|-------------------------------|------------------------|
-| **1 Design and setup** | DT Core and libraries; Data Continuum for inventories and baseline telemetry; observability through CAPIF | Twin synchronization builds the baseline snapshot; composition profile per scenario | Versioned configuration of the twin |
+| **1 Design and setup** | DT Core and libraries; Data Continuum for inventories and baseline telemetry; observability exposed through the Network Exposure Framework | Twin synchronization builds the baseline snapshot; composition profile per scenario | Versioned configuration of the twin |
 | **2 Simulation and conflict resolution** | Scenario runner of the Digital Twin domain; conflict management | Scenario evaluation tests and ranks candidates and predicts conflicts, and, when asked, checks the candidates against the fabric's screening basis, which approves nothing; the resolver simulates the candidate actions of live agents | Ranked candidates with predicted KPI impact |
 | **3 Evaluation** | Evaluation harness; AI/ML domain | KPI scoring, regression and sensitivity checks; the twin-validity gate decides between advisory use and promotion | Ranked recommendation to the agent that asked; acceptance gates and refinement guidance |
 | **4 Deployment and synchronization** | Admission and registry; IDMO and DMOs; SMO and RAN intelligent controllers; Data Continuum | The agent that asked acts through its own mediation and Actuator; artifacts promoted through admission and the activation gate, as a canary at reduced authority, with a gated handover and rollback from a known state; recalibration of the twin | Applied changes, deployed artifacts and a synchronized twin |
@@ -287,7 +287,7 @@ Time-sensitive classes, targets and critical endpoints are defined. RAN nodes fo
 
 #### Stage B: TSN connectivity via both RATs {#sec:uc4-sb}
 
-Time-sensitive paths are bound to the flows on each RAT, with per-flow shaping, scheduling and admission control. Standby or parallel paths with duplication, a preferred RAT, client logic for fast switchover transparent to the application, and NEF exposure registered through CAPIF are put in place, and baseline KPIs are recorded for each flow.
+Time-sensitive paths are bound to the flows on each RAT, with per-flow shaping, scheduling and admission control. Standby or parallel paths with duplication, a preferred RAT, client logic for fast switchover transparent to the application, and the exposure of the flows through the Network Exposure Framework are put in place, and baseline KPIs are recorded for each flow.
 
 #### Stage C: monitoring traffic flows in real time {#sec:uc4-sc}
 
@@ -314,7 +314,7 @@ Table: The agents of UC4 {#tbl:uc4agents}
 | **Flow monitoring** | Local to the NPN, per flow across both RATs | MS and AE; near-real-time | Monitoring only: per-flow latency, jitter and loss, and the share of the budget each segment consumes |
 | **Cellular RAN tuning** | Local, beside the distributed unit of the cellular RAN | All four; real-time, with a near-real-time variant | Closed loop within action envelopes that cover every real-time action type |
 | **IEEE 802.11 tuning** | Local, at the IEEE 802.11 access points and their controller | All four; real-time, with a near-real-time variant | Closed loop within action envelopes that cover every real-time action type |
-| **Multi-RAT steering** | Local to the NPN, or hybrid across the two RAT domains | All four; near-real-time | Closed loop: preconditions checked first, each switch mediated against the objectives of each RAT domain and verified before traffic moves, with flapping bounded by stability controls |
+| **Multi-RAT steering** | Local to the NPN, or hybrid across the two RAT domains | All four; near-real-time | Closed loop: preconditions checked first, each switch mediated against the objectives of each RAT domain, its new path confirmed before traffic moves and the switch verified by read-back, with flapping bounded by stability controls |
 | **TSN configuration** | Local, through the controller of the deterministic segments | All four; non-real-time | Closed loop over the configuration of the deterministic segments, within the bounds of the deployment |
 
 With these agents, UC4 gains eight operations:
@@ -324,7 +324,7 @@ With these agents, UC4 gains eight operations:
 3. **Authority prepared in advance**: action envelopes for every real-time action type (@sec:advance), so both RATs are reconfigured within 10 ms of the decision.
 4. **Mediation** of each switch against the objectives of each RAT domain.
 5. **Guarded introduction** of new steering logic, which typically enters at the advisory state, the gate outcome setting its first state, and earns authority through evaluation.
-6. **Verified actuation**: a switch is verified before traffic moves.
+6. **Verified actuation**: the new path is confirmed before traffic moves, and each switch is verified by read-back.
 7. **Continuity under faults**: mediation fails closed, so traffic stays on its current path until a switch holds its verdict.
 8. **Evidence that keeps the tail visible**: missed deadlines and jitter reported apart from the mean.
 
@@ -353,7 +353,7 @@ Table: Architectural support across the four use cases {#tbl:ucarch}
 | **Data Continuum** | Measurements, energy status, forecasts | Network, compute and QoE telemetry | Live telemetry for calibration and synchronization | Per-flow latency, jitter and loss per RAT |
 | **AI/ML domain** | Prediction, planning and sharing models; global agents | QoE and semantic-aware models | Evaluation and promotion agents; training, including online reinforcement learning | Steering and scheduling models |
 | **Digital Twin domain** | What-if planning; choice of target state | Optional evaluation of placements | The core of the use case, a service to every agent | Evaluation of multi-RAT policies before runtime |
-| **Network Exposure Framework** | QoS and location for critical flows | QoS sessions for XR flows | Twin and KPI status through CAPIF | QoS monitoring and traffic influence for TSN flows |
+| **Network Exposure Framework** | QoS and location for critical flows | QoS sessions for XR flows | Twin and KPI status exposed to consumers | QoS monitoring and traffic influence for TSN flows |
 | **Trust Layer** | Smart contracts and ledger for sharing | Authorization of sessions and APIs | Audit of promoted artifacts | Authorization of industrial application functions |
 | **Energy functions** | Virtual Power Plant and microgrids | Energy efficiency of rendering and streaming | Energy as an evaluated KPI | Energy within determinism constraints |
 
@@ -367,7 +367,7 @@ The agentic framework turns the closed loops of every use case into governed ope
 4. **Mediation of competing intents** through the four interactions of the conflict fabric, with priorities bounded by the registry (@sec:cg).
 5. **Guarded introduction of new logic** through admission and the activation gate, with authority earned through evaluation (@sec:lc and @sec:in).
 6. **Verified actuation and assurance**: four outcomes established by read-back, and assurance assembled from the platform's own events (@sec:act-outcomes and @sec:lc-assurance).
-7. **Continuity under faults**: declared failure behavior, mediation that fails closed with the authority state left as it is, operation when cut off, and replacement with a gated handover (@sec:cg-sync, @sec:ic-unreachable and @sec:lc-replace).
+7. **Continuity under faults**: declared failure behavior, mediation that fails closed with the authority state left as it is, operation when cut off, and replacement with a gated handover (@sec:cg-sync, @sec:kp-degradation, @sec:ic-unreachable and @sec:lc-replace).
 8. **Evidence for learning and accountability**: rationales and outcomes kept for evaluation, model governance and audit (@sec:de-rationale and @sec:cg-evidence).
 
 @tbl:ucops shows how each use case relies on these operations.
@@ -380,8 +380,8 @@ Table: Operations of the AI-native approach used by each use case {#tbl:ucops}
 | **Coordination across domains** | Energy and restoration agents with local parts in every domain at risk | Session assurance across RAN, transport, core and edge | Changes promoted to several domains at once, all or none | Steering across the cellular and IEEE 802.11 domains |
 | **Authority prepared in advance** | Recovery actions staged in authority envelopes | Adaptation ladder within action envelopes | Envelopes derived from what the twin validated | Action envelopes for every real-time action type |
 | **Mediation** | Tenants, objectives and domains, under contracts | Sessions competing for GPUs and radio capacity | Candidate actions simulated by the resolver; candidates checked against the screening basis on request | RAT switching against the objectives of each RAT domain |
-| **Guarded introduction** | Plans and models admitted before the season of risk | New codecs, models and adaptation logic | Twin-trained agents enter at advisory and are promoted on evidence | New steering logic typically entering at advisory, the gate outcome setting its first state |
-| **Verified actuation** | Restoration counted once read back | QoE outcomes verified against session profiles | Observed outcomes compared with the predictions of the twin | Switching verified before traffic moves |
+| **Guarded introduction** | Plans and models admitted before the season of risk | New codecs, models and adaptation logic | Twin-trained agents typically enter at advisory, the gate outcome setting their first state, and are promoted on evidence | New steering logic typically entering at advisory, the gate outcome setting its first state |
+| **Verified actuation** | Restoration counted once read back | QoE outcomes verified against session profiles | Observed outcomes compared with the predictions of the twin | New path confirmed before traffic moves; each switch verified by read-back |
 | **Continuity under faults** | Domains cut off keep acting; parallel replacement | Session migration with gated handover | Rollback from a known state; safe default posture | Failing closed keeps deterministic traffic flowing |
 | **Evidence** | Outcomes and prediction errors feed the next plan | QoE outcomes feed the models | Evidence is the product of the use case | Missed deadlines and jitter reported apart from the mean |
 
