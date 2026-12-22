@@ -68,3 +68,11 @@ the owner.
   different rule (every term scaled to the budget) that the owner has not reviewed.
 - A local agent's first generation stays assigned by the DMO, as in version 8; the realization fixes it in the
   grant at admission, an assumption still open.
+- On a loss of mediation, the paper keeps the intents within an action envelope valid at the loss running until the
+  envelope's expiry (version 8 and the implementation specification's handling of an unreachable fabric), with the
+  authority state left as it is. The readiness rule recorded during realization does not name this exception;
+  the owner may wish to confirm it.
+- An agent whose objectives are all of unknown status derives *healthy* in its assurance report; the recorded rule
+  for the recommendation does not mention the unknown status.
+- The read-only tools of a generative component must resolve in the catalog, whose entry kinds include none for
+  tools (also in version 8).

@@ -105,7 +105,7 @@ The cost is acknowledged: mediation sits in the control path and consumes part o
 
 Mediation is invoked where a decision needs it. The Decision Engine screens each candidate against its cached bounds, the information on shared resources and the coupling between control parameters, and posts a request for resolution only where the action touches a shared resource, exceeds a bound, changes a parameter controlled by another agent, moves a KPI that another agent has registered as its objective, or creates an unresolved effect across domains.
 
-Screening is a filter on which candidates require a verdict, and it approves nothing. An action that requires authority proceeds only with a verdict, and the cached bounds against which screening tests are themselves authority granted earlier. This is the mechanism by which mediation remains compatible with tight loop budgets, and it is what keeps the case of exclusive parameters of Chapter~\ref{sec:de} a determination of the platform. Until the fabric serves a screening basis, the Decision Engine submits every intent, since screening narrows the submissions only against a basis that the fabric maintains.
+Screening is a filter on which candidates require a verdict, and it approves nothing. An action that requires authority proceeds only with a verdict, and the cached bounds against which screening tests are themselves authority granted earlier. This is the mechanism by which mediation remains compatible with tight loop budgets, and it is what keeps the case of exclusive parameters of Chapter~\ref{sec:de} a determination of the platform. While the Decision Engine holds no current screening basis, it submits every intent, since screening narrows the submissions only against a basis that the fabric maintains.
 
 What makes screening safe over time is that the basis it tests against is maintained by the fabric, while the agent's copy follows it. Because registration records which agents hold which control parameters and which KPIs each pursues, the fabric knows the moment a parameter ceases to be exclusive, and the moment an agent's parameters come to move another agent's objective. When a second agent registers against a parameter that one agent previously held alone, or registers an objective on a KPI that the incumbent's parameters affect according to the association matrix, the fabric notifies the incumbent, and the notification carries one of two things: that the parameter is now contested and actions touching it are submitted from this point, or a revised set of bounds within which each agent may continue to operate without submission. The fabric invalidates the screening basis at the moment it changes.
 
@@ -245,14 +245,14 @@ validity shall be rejected.}
 \end{reqgroup}
 
 \begin{reqgroup}{Escalation}
-\reqitem{Escalation held by the platform}{Type 1 conflicts shall be resolved at the DMO, Type 2 conflicts shall be
-escalated by the DMO to the cross-domain conflict resolution at the
-AI/ML domain, through its own interface, and Type 3 conflicts shall be
-negotiated between the IDMO and the DMO, as the architecture provides.
-An agent shall submit locally and receive one verdict, a global agent
-shall address the IDMO only with its delegation requests, and the
-members of a federated agent shall be mediated independently in their
-own domains.}
+\reqitem{Escalation held by the platform}{Type 1 conflicts shall be resolved at the endpoint of the fabric beside
+the DMO, Type 2 conflicts shall be escalated by the DMO to the
+cross-domain conflict resolution at the AI/ML domain, through its own
+interface, and Type 3 conflicts shall be negotiated between the IDMO and
+the DMO, as the architecture provides. An agent shall submit locally and
+receive one verdict, a global agent shall address the IDMO only with its
+delegation requests, and the members of a federated agent shall be
+mediated independently in their own domains.}
 \end{reqgroup}
 
 \begin{reqgroup}{Governance}
