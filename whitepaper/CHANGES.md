@@ -49,6 +49,13 @@ latency class it cannot host; the objective status *unknown*; the token's digest
 inputs and evaluation on demand; KPIs measured from the framework's records. Chapter 15 lists them with
 references.
 
+**Owner's decision (22 December)** — during an outage of the fabric, agents keep acting within a valid action
+envelope: on a loss of mediation, decisions that need a verdict stop at once, the intents within an action
+envelope valid at the loss continue until the envelope's expiry, and the authority state stays as it is. This
+keeps version 8's behavior and the implementation specification's handling of an unreachable fabric, and it adds
+the exception to the readiness of a capability runtime recorded during realization. A lost state store or copy
+of authority still stops every decision.
+
 ## Left out on purpose
 
 Proposals still waiting for the owner (the unavailable insight as a message, a silent resolver's handling,
@@ -68,10 +75,6 @@ the owner.
   different rule (every term scaled to the budget) that the owner has not reviewed.
 - A local agent's first generation stays assigned by the DMO, as in version 8; the realization fixes it in the
   grant at admission, an assumption still open.
-- On a loss of mediation, the paper keeps the intents within an action envelope valid at the loss running until the
-  envelope's expiry (version 8 and the implementation specification's handling of an unreachable fabric), with the
-  authority state left as it is. The readiness rule recorded during realization does not name this exception;
-  the owner may wish to confirm it.
 - An agent whose objectives are all of unknown status derives *healthy* in its assurance report; the recorded rule
   for the recommendation does not mention the unknown status.
 - The read-only tools of a generative component must resolve in the catalog, whose entry kinds include none for
