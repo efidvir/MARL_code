@@ -141,7 +141,7 @@ Eleven principles govern the framework. Each is realized by requirements of this
 \item
   \textbf{Bounds first.} The latency classes and the bounds derived from the UNITY-6G KPIs are fixed before agents are defined, and agents are defined to fit them. An agent holds a class whose bounds it can meet: it is admitted at a class it can sustain, or it is rejected.
 \item
-  \textbf{Every failure is visible.} Every actuation ends in one of four declared outcomes; a binding fault suspends the affected capability; and the requester receives objective status and actuation outcomes, including unverified and unresolved actuations, assembled by the platform.
+  \textbf{Every failure is visible.} Every actuation ends in one of four declared outcomes; a binding fault other than the loss of mediation suspends the affected capability, and the loss of mediation stops its decisions, apart from the intents within an action envelope valid at the loss; and the requester receives objective status and actuation outcomes, including unverified and unresolved actuations, assembled by the platform.
 \item
   \textbf{Coexistence.} Services managed conventionally, without agents, coexist with agent-managed services in the same deployment. The framework applies wherever an agent is requested, and it places conditions on conventionally managed functions only where they share control parameters with agents (Section~\ref{sec:coexist}).
 \end{itemize}
@@ -464,7 +464,7 @@ and falls one state per window, down to advisory, on divergence}
 
 The state is held in the registry --- in its authority records in the AI/ML domain, and in the enforced copy held by the DMO for local agents and by the owning AI/ML domain for global agents --- and the capability runtimes consult the enforced copy in every cycle. Promotion requires the activation gate and is decided in the AI/ML domain. Demotion is automatic on the thresholds the grant declares for it, takes effect at once in the enforced copy, is then reported to the authority records and requires no human step. Demotion on divergence from an objective is decided in the admitting AI/ML domain by evaluation: an objective not met over evaluation's whole window lowers authority one state, from full to reduced and from reduced to advisory, the lowest a divergence reaches, through a signed authority record that the enforced copy applies (Section~\ref{sec:lc-evaluation}). Every transition is a lifecycle event and is reported in assurance; the transitions are specified in Chapter~\ref{sec:lc}.
 
-The loss of mediation, of the state store or of the enforced copy is a fault of what the agent depends on, and it leaves the authority state as it is. The capability runtime concerned stops its decisions at once, failing closed (Section~\ref{sec:runtime}), and reports the cause, the loss of mediation also as a binding fault; decisions resume when the dependency returns, with nothing to restore. On a loss of mediation, the intents within an action envelope valid at the loss need no verdict, and they continue until the envelope's expiry (Section~\ref{sec:advance}).
+The loss of mediation, of the state store or of the enforced copy is a fault of what the agent depends on, and it leaves the authority state as it is. The capability runtime concerned stops its decisions at once, failing closed (Section~\ref{sec:runtime}), and reports the cause, the loss of mediation also as a binding fault; decisions resume when the dependency returns, with nothing to restore. On a loss of mediation, the intents within an action envelope valid at the loss hold their verdict already, given in advance, and they continue until the envelope's expiry (Section~\ref{sec:advance}); every other decision stops, including those that screening or a distributed policy would let proceed.
 
 In the advisory state a recommendation becomes an intent only when an approver registered for the domain approves it. Where the descriptor declares the authority mode advisory, the recommendation leaves the platform through its published contract, and any action that follows is taken outside the agent's authority. An approved intent is mediated, bounded and executed exactly as any other intent, and carries the reference of the approval in its rationale. Whatever the state, an action type declared unverifiable executes only under the restrictions of Section~\ref{sec:actionspace}.
 
@@ -1140,8 +1140,8 @@ within an action envelope valid at a loss of mediation, which shall
 continue until the envelope's expiry; every change of readiness shall be
 reported to the DMO. The loss of the state store or of the enforced copy
 shall stop every decision at once, and the loss of mediation every
-decision that needs a verdict; each loss shall leave the authority state
-as it is.}
+decision apart from the intents within an action envelope valid at the
+loss; each loss shall leave the authority state as it is.}
 \reqitem{Function contracts and deadlines}{The runtime shall invoke contributed logic only through the function
 contract of its capability, in the order of its cycle and within its
 deadline. An overrun or an error shall be treated as the capability's

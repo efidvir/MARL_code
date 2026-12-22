@@ -31,7 +31,7 @@ The tier at which the Decision Engine is deployed follows the decision latency t
 \hypertarget{sec:de-mediation}{%
 \subsubsection{Mediation as a property of the runtime}\label{sec:de-mediation}}
 
-The Decision Engine runtime submits each intent to the conflict fabric through the fabric's own interface, which returns one of four verdicts: allow, modify, defer or deny, and hands the mediated intent to the Actuator over the loop's binding. The fabric's interface is bound at activation and is a precondition of the agent being granted the emission of decisions at all; an agent whose conflict binding is unresolved is granted no emission. While the agent runs, the loss of that binding stops at once in the runtime every decision that needs a verdict: the loss is reported as a fault of the binding, the authority state is left as it is, and decisions resume as soon as mediation returns (Section~\ref{sec:running}). The intents within an action envelope valid at the loss need no verdict, and they continue until the envelope's expiry (Section~\ref{sec:advance}).
+The Decision Engine runtime submits each intent to the conflict fabric through the fabric's own interface, which returns one of four verdicts: allow, modify, defer or deny, and hands the mediated intent to the Actuator over the loop's binding. The fabric's interface is bound at activation and is a precondition of the agent being granted the emission of decisions at all; an agent whose conflict binding is unresolved is granted no emission. While the agent runs, the loss of that binding stops at once in the runtime every decision apart from the intents within an action envelope valid at the loss: the loss is reported as a fault of the binding, the authority state is left as it is, and decisions resume as soon as mediation returns (Section~\ref{sec:running}). The intents within such an envelope hold their verdict already, given in advance, and they continue until the envelope's expiry (Section~\ref{sec:advance}).
 
 Many intents require no arbitration. Where the parameters an intent touches lie in an action space held exclusively by one agent, and no KPI they affect is registered as another agent's objective, there is no contention to resolve, and the fabric returns allow without an arbitration cycle. Exclusive control of a parameter is, however, only half of the condition: two agents acting on distinct parameters conflict in their intents when the KPIs those parameters move are objectives the agents pursue against each other. The platform makes this determination from the action spaces and objectives declared in the intent contracts of the admitted agents, and the emitting agent has no say in it; an agent permitted to judge its own decision uncontested would hold self-approval under another name. Exclusivity is therefore a property the platform computes. Where it holds, the step of mediation is structurally absent, which is what keeps the fast path viable for the tightest latency classes. The Decision Engine checks its candidates against the screening basis that the fabric maintains, and the check approves nothing: a verdict comes only from a submission, and while the runtime holds no current screening basis, every intent is submitted (Section~\ref{sec:cg-screening}).
 
@@ -177,9 +177,9 @@ by one agent shall be allowed without an arbitration cycle.}
 conflict fabric's interface, bound at activation as a precondition of
 the emission of decisions, and shall reach the Actuator over the loop's
 binding. Where the binding to mediation is lost while the agent runs,
-every decision that needs a verdict shall stop at once in the runtime,
-the intents within an action envelope valid at the loss continuing until
-the envelope's expiry, the loss shall be reported as a fault of the
+every decision shall stop at once in the runtime, apart from the intents
+within an action envelope valid at the loss, which shall continue until
+the envelope's expiry; the loss shall be reported as a fault of the
 binding, and the authority state shall be left as it is.}
 \reqitem{Bounded modification}{A modified intent shall be checked again against the agent's own
 declared action space and constraints before egress; a modification

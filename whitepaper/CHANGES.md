@@ -50,8 +50,9 @@ inputs and evaluation on demand; KPIs measured from the framework's records. Cha
 references.
 
 **Owner's decision (22 December)** — during an outage of the fabric, agents keep acting within a valid action
-envelope: on a loss of mediation, decisions that need a verdict stop at once, the intents within an action
-envelope valid at the loss continue until the envelope's expiry, and the authority state stays as it is. This
+envelope: on a loss of mediation, every decision stops at once apart from the intents within an action envelope
+valid at the loss, which continue until the envelope's expiry, and the authority state stays as it is. Every other
+intent stops, including those that screening or a distributed policy would let proceed, as version 8 has it. This
 keeps version 8's behavior and the implementation specification's handling of an unreachable fabric, and it adds
 the exception to the readiness of a capability runtime recorded during realization. A lost state store or copy
 of authority still stops every decision.
